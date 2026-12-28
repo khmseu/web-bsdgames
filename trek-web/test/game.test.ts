@@ -181,6 +181,37 @@ test('visual scans report quadrant edges, reject invalid input, and can end the 
   assert.match(command(game, 'v 90'), /Mission failed/)
 })
 
+test('visual scans trigger Klingon fire, shield absorption, and energy loss', () => {
+  const game = combatSector()
+  assert.match(command(game, 'visual 0', values(0, 0.5, 0)), /Klingon attack[\s\S]*Hit: 112 units from 4,6; shields absorb 112/)
+  assert.equal(game.enemies[0]!.power, 200)
+  assert.equal(game.shields, 1388)
+  assert.equal(game.energy, 5000)
+  game.shieldsUp = false
+  assert.match(command(game, 'visual 0', values(0, 0.5, 0)), /effective hit 90/)
+  assert.equal(game.energy, 4910)
+})
+
+test('Klingon fire respects cloak and docking and can critically damage devices', () => {
+  const safe = combatSector()
+  safe.cloaked = true
+  assert.doesNotMatch(command(safe, 'visual 0', values()), /attack/)
+  safe.cloaked = false
+  safe.docked = true
+  assert.match(command(safe, 'visual 0', values()), /Starbase shields protect/)
+
+  const game = combatSector()
+  game.enemies[0]!.power = 1000
+  game.shields = 200
+  game.deviceRepairs.shortScan = game.stardate + 5
+  const result = command(game, 'visual 0', values(0, 0.5, 0, 0.62, 0, 0.5))
+  assert.match(result, /Critical hit: Shield control damaged/)
+  assert.doesNotMatch(result, /units from/)
+  assert.equal(game.shieldsUp, false)
+  assert.notEqual(game.deviceRepairs.shields, null)
+  assert.ok(game.casualties >= 2)
+})
+
 test('timed actions regenerate energy and shields at the difficulty-dependent rate', () => {
   const game = openSector()
   game.energy = 1000

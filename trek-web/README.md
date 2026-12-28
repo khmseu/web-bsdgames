@@ -48,14 +48,15 @@ travel. A rounded course or an obstacle may prevent arrival at the exact target.
 Energy and shields regenerate on timed actions at a rate determined by skill.
 Cloaking consumes 1,000 energy per stardate before regeneration and prevents
 weapon fire and surrender requests. Docking lowers the cloak. It currently
-provides no defensive benefit because enemy attacks are not implemented.
+protects against the currently implemented enemy attacks.
 Regeneration happens before the energy-depletion check; time depletion still ends
 the mission first. Resting warns when it would use 70% or more of the remaining
 time; add `yes` or use the confirmation checkbox to proceed.
 Visual scans report the three adjacent sectors in the selected direction and
 take 0.05 stardates; `?` denotes a position outside the quadrant.
 
-This is not yet a complete port: enemy attacks, most events and device damage,
+This is not yet a complete port: enemy attacks are partial, and most events and
+other device damage sources and
 other original commands are not implemented. Browser saves are separate from
 the original Trek save format. Victory can award a
 promotion when the original score and collateral-damage requirements are met;
@@ -71,7 +72,9 @@ Scores cover the mechanics implemented so far and are shown on victory or defeat
 The ship status panel also shows current crew, casualties, and delivered captives.
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
 the last Klingon surrenders. Captives score only after delivery to a starbase.
-Commands do not trigger enemy attacks, tractor beams, or other random events.
+Visual scans can trigger Klingon attacks; retaliation after other commands and
+Klingon movement are not yet implemented. Tractor beams and other random events
+are not implemented.
 The distress list reports no active calls; distress events are not implemented.
 Device repair schedules progress on timed actions and take half as long while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and

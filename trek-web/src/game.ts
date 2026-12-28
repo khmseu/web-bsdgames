@@ -1,7 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
 // compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
-// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, help.c, dumpme.c, ram.c, and destruct.c.
+// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, help.c, dumpme.c, ram.c, destruct.c, and attack.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -85,7 +85,7 @@ export interface Game {
   won: boolean
   selfDestructed: boolean
   promotion: string | null
-  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | 'destruct' | 'lifeSupport' | 'crew' | 'barrier' | null
+  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | 'destruct' | 'lifeSupport' | 'crew' | 'barrier' | 'attack' | null
   warp: number
   showScanStatus: boolean
 }
@@ -519,6 +519,7 @@ export function lossDescription(reason: NonNullable<Game['lost']>): string {
   if (reason === 'destruct') return 'self-destruct sequence completed'
   if (reason === 'lifeSupport') return 'life support reserves exhausted'
   if (reason === 'barrier') return 'destroyed crossing the galactic barrier'
+  if (reason === 'attack') return 'destroyed by Klingon attack'
   if (reason === 'nova' || reason === 'supernova') return `destroyed by a ${reason}`
   return `ran out of ${reason}`
 }
@@ -743,6 +744,54 @@ function finishTimedAction(game: Game, message: string, elapsed: number): string
   return messages.join('\n')
 }
 
+function klingonAttack(game: Game, random: () => number): string[] {
+  if (game.enemies.length === 0 || game.cloaked || game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) return []
+  if (game.docked) return ['Starbase shields protect the Enterprise.']
+  const messages: string[] = []
+  let total = 0
+  let maximum = 0
+  for (const enemy of game.enemies) {
+    if (enemy.power < 20) continue
+    const distance = Math.hypot(game.sector[0] - enemy.x, game.sector[1] - enemy.y)
+    const hit = Math.trunc(enemy.power * (0.9 + 0.01 * randomValue(random)) ** distance * 0.5)
+    enemy.power *= 0.8 * (0.9 + 0.2 * randomValue(random))
+    const absorbed = game.shieldsUp ? Math.min(game.shields, Math.trunc(game.shields / 1500 * hit)) : 0
+    game.shields -= absorbed
+    const effective = hit - absorbed
+    if (messages.length === 0) messages.push(`Stardate ${game.stardate.toFixed(2)}: Klingon attack.`)
+    const location = game.deviceRepairs.shortScan === null ? ` from ${enemy.x},${enemy.y}` : ''
+    messages.push(`Hit: ${hit} units${location}; shields absorb ${absorbed}, effective hit ${effective}.`)
+    total += effective
+    maximum = Math.max(maximum, effective)
+    game.energy -= effective
+    if (effective >= (15 - (skills.indexOf(game.skill) + 1)) * (25 - randomInt(random, 12))) {
+      const weights = [70, 110, 110, 125, 125, 75, 150, 20, 35, 30, 20, 50, 80]
+      let selection = randomInt(random, 1000)
+      let index = 0
+      while (selection >= weights[index]!) selection -= weights[index++]!
+      const device = damageOrder[index]!
+      damageDevice(game, device, effective * Math.log(skills.indexOf(game.skill) + 1.5) / (75 + randomInt(random, 25)) + 0.5)
+      const name = device === 'warpRepairAt' ? 'Warp engines' : device === 'torpedoRepairAt' ? 'Torpedo tubes' : deviceNames[device]
+      messages.push(`Critical hit: ${name} damaged.`)
+      if (game.deviceRepairs.shields !== null) game.shieldsUp = false
+    }
+    if (game.energy <= 0) {
+      messages.push(lose(game, 'attack'))
+      return messages
+    }
+  }
+  if (maximum >= 200 || total >= 500) {
+    const casualties = Math.trunc(total * 0.015 * randomValue(random))
+    if (casualties >= 2) {
+      game.casualties += casualties
+      game.crew = Math.max(0, game.crew - casualties)
+      messages.push(`${casualties} casualties in the attack.`)
+    }
+  }
+  if (game.crew <= 0) messages.push(lose(game, 'crew'))
+  return messages
+}
+
 function rest(game: Game, duration: number, confirmed: boolean): string {
   if (!Number.isFinite(duration) || duration <= 0) return 'Rest duration must be a positive number.'
   const percent = Math.floor(100 * duration / game.timeLeft + 0.5)
@@ -751,7 +800,7 @@ function rest(game: Game, duration: number, confirmed: boolean): string {
   return finishTimedAction(game, `Rested for ${duration.toFixed(2)} stardates.`, duration)
 }
 
-function visualScan(game: Game, direction: number): string {
+function visualScan(game: Game, direction: number, random: () => number): string {
   if (!Number.isInteger(direction) || direction < 0 || direction > 360) return 'Visual scan direction must be an integer from 0 to 360.'
   const offsets = [
     [-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1],
@@ -766,7 +815,8 @@ function visualScan(game: Game, direction: number): string {
     return `${x},${y}: ${cell === ' ' ? 'black hole' : cell}`
   })
   const message = `Visual scan: ${cells.join(' | ')}`
-  return finishTimedAction(game, message, 0.05)
+  const result = finishTimedAction(game, message, 0.05)
+  return [result, ...(game.lost ? [] : klingonAttack(game, random))].join('\n')
 }
 
 function capture(game: Game, random: () => number): string {
@@ -1301,7 +1351,7 @@ export function command(game: Game, input: string, random = Math.random): string
   if (matches('st', 'status')) return args.length ? 'Usage: status' : status(game)
   if (matches('v', 'visual')) {
     if (args.length !== 1) return 'Usage: visual direction'
-    return visualScan(game, Number(args[0]))
+    return visualScan(game, Number(args[0]), random)
   }
   if (matches('s', 'srscan')) {
     if (args.length > 1 || (args[0] && !['y', 'ye', 'yes', 'n', 'no'].includes(args[0]))) return 'Usage: srscan [yes|no]'
