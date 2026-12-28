@@ -21,18 +21,23 @@ Eine Debian-Entwicklungsumgebung fuer Debian-Paketierung und Node.js-/TypeScript
 | ID | Anforderung | Erkenntnisstatus | Abstimmung | Quelle |
 | --- | --- | --- | --- | --- |
 | REQ-001 | Debian-Devcontainer mit ueblichen Paketierungs- und Entwicklungswerkzeugen sowie Node.js-/TypeScript-/Vue-Unterstuetzung. | Nutzerangabe | beauftragt | Aktuelle Unterhaltung; KP-001 |
-| REQ-002 | Die vollstaendige globale Git-Konfiguration soll im Projekt-Devcontainer dauerhaft verfuegbar sein. | Nutzerangabe | beauftragt | Nutzer-Klaerung in aktueller Unterhaltung; KP-003 |
+| REQ-002 | Die vollstaendige globale Git-Konfiguration soll im Projekt-Devcontainer dauerhaft verfuegbar sein. | Nutzerangabe | beauftragt | Nutzer-Klaerung in frueherer Unterhaltung; KP-003, KP-005 |
+| REQ-003 | Git soll im Devcontainer zugaenglich sein. | Nutzerangabe | beauftragt | Aktuelle Unterhaltung vom 2026-12-28; KP-004 |
 
 ## Aktuelle Entscheidungen
 
 | ID | Entscheidung | Status | Begruendung und Quelle |
 | --- | --- | --- | --- |
 | DEC-001 | Node-24-Image auf Debian Bookworm, Debian-Werkzeuge per APT, Vue- und ESLint-Erweiterungen; TypeScript und Vue projektlokal. | Umsetzung | Konkrete Ausgestaltung von REQ-001; KP-001 |
-| DEC-002 | Host-`~/.gitconfig` schreibgeschuetzt unter `/home/node/.gitconfig` einbinden, einschliesslich Credential-Helper-Einstellungen. | umgesetzt in Konfiguration; Laufzeit offen | Nutzer waehlte volle Konfiguration und dauerhafte Verfuegbarkeit; KP-003 |
+| DEC-002 | Host-`~/.gitconfig` schreibgeschuetzt unter `/home/node/.gitconfig` einbinden. | ersetzt durch DEC-003 | Frueherer Ansatz in KP-003; Konflikt mit schreibbarem Credential-Helper in KP-005 |
+| DEC-003 | Host-`~/.gitconfig` schreibgeschuetzt separat einbinden und durch die schreibbare globale Containerdatei einlesen. | umgesetzt; VS-Code-Weitergabe offen | REQ-002 und REQ-003, KP-005 |
 
 ## Offene Fragen, Widersprueche und Risiken
 
 - Q-001: Konkrete Projektabhaengigkeiten und gewuenschte Debian-/Node-Versionen wurden nicht genannt; die gewaehlten Versionen koennen spaeter angepasst werden.
+- Q-002: VS-Code-Credential-Weitergabe und authentifizierter Schreibzugriff
+  wurden noch nicht im laufenden Devcontainer geprueft. Host-spezifische Pfade
+  in der Git-Konfiguration koennen zusaetzliche Einrichtung erfordern.
 
 ## Arbeitsstand und Nachweise
 
@@ -41,15 +46,19 @@ Eine Debian-Entwicklungsumgebung fuer Debian-Paketierung und Node.js-/TypeScript
   24, npm, ausgewaehlte Paketierungswerkzeuge und sudo als `node` im Container
   geprueft. `devcontainer.json` wurde als JSON und auf zentrale Einstellungen
   geprueft. Einzelheiten: KP-002.
-- Git-Konfiguration: Mount in [devcontainer.json](../.devcontainer/devcontainer.json)
-  hinzugefuegt. Der Host muss `~/.gitconfig` bereitstellen; die Containerlaufzeit
-  und Credential-Helper wurden noch nicht geprueft. Einzelheiten: KP-003.
+- Git: [devcontainer.json](../.devcontainer/devcontainer.json) bindet die
+  Host-Git-Konfiguration separat schreibgeschuetzt ein; der
+  [Dockerfile](../.devcontainer/Dockerfile) bindet sie in Git ein. Ein
+  Docker-Test bestaetigte Host-Einstellungen, einen schreibbaren globalen
+  Credential-Helper und lesenden Zugriff auf `origin`. VS-Code-Integration und
+  authentifizierte Schreibzugriffe wurden nicht geprueft. Einzelheiten: KP-005.
 - Nicht geprueft: Oeffnen in VS Code, Installation der Erweiterungen und ein
   konkreter Vue-/TypeScript-Projektbuild.
 
 ## Naechste Schritte
 
 - Container in VS Code oeffnen; Projektabhaengigkeiten bei Bedarf im jeweiligen Projekt verwalten.
+- Container neu bauen und Git-Authentifizierung in VS Code pruefen.
 
 ## Einstieg fuer Folgechat
 

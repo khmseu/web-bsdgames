@@ -9,17 +9,17 @@ standard compiler and Debian packaging tools, including `debuild`, `dpkg-buildpa
 (`gh`). Rebuild the container to install changes to the image. The `node` user has
 passwordless sudo for installing additional development dependencies.
 
-The host user's `~/.gitconfig` is mounted read-only as `/home/node/.gitconfig`,
-so Git settings, including credential-helper configuration, are available in
-the container. The host config file must exist, and its settings are visible to
-processes running in the container.
+Git reads the host's `~/.gitconfig` through a read-only mount at
+`/home/node/.host-gitconfig`; the host file must exist. The container's own
+`~/.gitconfig` includes that file and remains writable so VS Code Dev Containers
+can configure its HTTPS credential-forwarding helper. SSH keys are not mounted;
+VS Code can forward a running host SSH agent. Host-specific paths and credential helpers
+referenced by the Git configuration may need additional setup in the container.
+Rebuild the container after changing the image or mounts.
 
-The host's `~/.ssh/id_rsa` and `~/.ssh/id_rsa.pub` are mounted read-only in
-`/home/node/.ssh`. Both files must exist on the host. The private key must be
-readable by the container's `node` user and have permissions accepted by SSH
-(typically `0600`). Container processes with access to the key can use or copy
-it, despite the read-only mount. Known hosts are stored separately in the
-container. Rebuild the container after changing the mounts or image.
+Check local and remote read access inside the container with `git status` and
+`git ls-remote origin HEAD`. Authenticated fetches and pushes also require a
+working forwarded credential or SSH agent and appropriate remote permissions.
 
 The Vue - Official and ESLint extensions are installed in the container. Add
 TypeScript, Vue, and other JavaScript tools to each application's own
