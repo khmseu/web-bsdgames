@@ -77,6 +77,7 @@ function showLatestLog() {
   if (!logElement.value) return
   followLog.value = true
   logElement.value.scrollTop = logElement.value.scrollHeight
+  logElement.value.focus()
 }
 
 function resetControls(mission: Game) {
