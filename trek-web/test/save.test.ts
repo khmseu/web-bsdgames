@@ -69,6 +69,16 @@ test('active starbase attacks survive save migration and reject malformed entrie
   assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
 })
 
+test('inhabited-system distress survives saving and rejects mismatched systems', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const target = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y }))).find(({ q }) => q.system !== null)!
+  game.systemDistresses.push({ quadrant: [target.x, target.y], system: target.q.system!, nextAt: game.stardate + 1, occupied: false, reported: true })
+  const saved = serializeMission(game)
+  assert.deepEqual(parseMission(saved), game)
+  game.systemDistresses[0]!.system = 'Unknown'
+  assert.throws(() => serializeMission(game), SaveError)
+})
+
 test('loading reports missing, corrupt, incompatible, and inconsistent saves', () => {
   const storage = new MemoryStorage()
   assert.throws(() => loadMission(storage), SaveError)

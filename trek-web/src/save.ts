@@ -44,6 +44,11 @@ function isGame(value: unknown): value is Game {
   if (!Array.isArray(value.baseAttacks) || !value.baseAttacks.every(attack =>
     object(attack) && position(attack.quadrant, 7) && finite(attack.destroyAt) && typeof attack.reported === 'boolean',
   )) return false
+  if (!Array.isArray(value.systemDistresses) || value.systemDistresses.length > 5 || !value.systemDistresses.every(call =>
+    object(call) && position(call.quadrant, 7) && typeof call.system === 'string' &&
+    (call.nextAt === null || finite(call.nextAt)) && typeof call.occupied === 'boolean' &&
+    typeof call.reported === 'boolean' && (call.occupied || call.nextAt !== null),
+  )) return false
   if (!['stardate', 'startDate', 'timeLeft', 'energy', 'shields', 'warp', 'lifeSupportReserves'].every(field => finite(value[field]))) return false
   if (!['klingons', 'klingonsKilled', 'basesDestroyed', 'systemsDestroyed', 'starsDestroyed', 'helpCalls', 'casualties',
     'klingonPower', 'torpedoes', 'crew', 'brigSpace', 'captivesDelivered'].every(field => integer(value[field], 0))) return false
@@ -89,6 +94,8 @@ function consistent(game: Game): boolean {
   if (new Set(game.baseLocations.map(location => location.join(','))).size !== game.baseLocations.length ||
       !game.baseLocations.every(([x, y]) => game.galaxy[x]![y]!.bases === 1)) return false
   if (new Set(game.baseAttacks.map(attack => attack.quadrant.join(','))).size !== game.baseAttacks.length) return false
+  if (new Set(game.systemDistresses.map(call => call.quadrant.join(','))).size !== game.systemDistresses.length ||
+      game.systemDistresses.some(call => game.galaxy[call.quadrant[0]]![call.quadrant[1]]!.system !== call.system)) return false
   if (new Set(game.pendingBaseLosses.map(location => location.join(','))).size !== game.pendingBaseLosses.length ||
       game.pendingBaseLosses.some(([x, y]) => game.galaxy[x]![y]!.bases !== 0)) return false
   if (quadrant.klingons !== game.enemies.length || cells.filter(cell => cell === 'K').length !== game.enemies.length ||
@@ -106,7 +113,7 @@ function consistent(game: Game): boolean {
 
 export function serializeMission(game: Game): string {
   if (!isGame(game) || !consistent(game)) throw new SaveError('Current mission state is invalid and was not saved.')
-  return JSON.stringify({ version: 12, game })
+  return JSON.stringify({ version: 13, game })
 }
 
 export function saveMission(storage: Storage, game: Game): void {
@@ -131,11 +138,11 @@ export function parseMission(saved: string): Game {
     if (!(error instanceof SyntaxError)) throw error
     throw new SaveError('Saved mission is not valid JSON.')
   }
-  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10 && value.version !== 11 && value.version !== 12) {
+  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10 && value.version !== 11 && value.version !== 12 && value.version !== 13) {
     throw new SaveError('Saved mission is invalid or uses an unsupported version.')
   }
   let game = value.game
-  if (value.version !== 12 && object(game)) {
+  if (value.version !== 13 && object(game)) {
     const skill = ['novice', 'fair', 'good', 'expert', 'commodore', 'impossible'].indexOf(String(game.skill))
     if (skill < 0) throw new SaveError('Saved mission is invalid or uses an unsupported version.')
     game = {
@@ -150,7 +157,8 @@ export function parseMission(saved: string): Game {
       ...(value.version < 9 ? { baseAttackAt: null } : {}),
       ...(value.version < 10 ? { baseAttacks: [] } : {}),
       ...(value.version < 11 ? { pendingBaseLosses: [] } : {}),
-      systemDistressAt: null,
+      ...(value.version < 12 ? { systemDistressAt: null } : {}),
+      systemDistresses: [],
     }
   }
   if (!isGame(game) || !consistent(game)) throw new SaveError('Saved mission is invalid or uses an unsupported version.')

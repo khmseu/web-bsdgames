@@ -242,6 +242,24 @@ function addCurrentBase(game: Game): void {
   if (!game.baseLocations.some(([qx, qy]) => qx === x && qy === y)) game.baseLocations.push([x, y])
 }
 
+test('inhabited systems issue distress and become occupied if Klingons remain', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1, bases: 0, holes: 0 })
+  game.systemDistressAt = game.stardate + 0.01
+  const output = command(game, 'rest 0.1', values(0.5, 0.25, 0.25, Math.exp(-0.02 / 4)))
+  assert.match(output, /Talos IV in quadrant 2,2 is under Klingon attack[\s\S]*lost contact with starsystem Talos IV/)
+  assert.deepEqual(game.systemDistresses, [{ quadrant: [2, 2], system: 'Talos IV', nextAt: null, occupied: true, reported: true }])
+})
+
+test('distress resolves without occupation if the Klingons leave in time', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 0 })
+  game.systemDistresses.push({ quadrant: [2, 2], system: 'Talos IV', nextAt: game.stardate + 0.02, occupied: false, reported: true })
+  command(game, 'rest 0.1', values())
+  assert.deepEqual(game.systemDistresses, [])
+  assert.equal(game.galaxy[2]![2]!.system, 'Talos IV')
+})
+
 test('scheduled attacks threaten and destroy remote starbases without captain penalties', () => {
   const game = openSector()
   Object.assign(game.galaxy[2]![2]!, { stars: 1, system: null, klingons: 1, bases: 1, holes: 0, scanned: 111 })

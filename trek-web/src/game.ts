@@ -54,6 +54,14 @@ export interface BaseAttack {
   reported: boolean
 }
 
+export interface SystemDistress {
+  quadrant: [number, number]
+  system: string
+  nextAt: number | null
+  occupied: boolean
+  reported: boolean
+}
+
 export function knownBaseAttacks(game: Game): BaseAttack[] {
   return game.baseAttacks.filter(attack => attack.reported)
 }
@@ -74,6 +82,7 @@ export interface Game {
   tractorAt: number | null
   baseAttackAt: number | null
   systemDistressAt: number | null
+  systemDistresses: SystemDistress[]
   baseAttacks: BaseAttack[]
   pendingBaseLosses: [number, number][]
   klingons: number
@@ -245,6 +254,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     tractorAt: scheduleTractor(stardate, length, klingons, random),
     baseAttackAt: scheduleBaseAttack(stardate, length, random),
     systemDistressAt: scheduleBaseAttack(stardate, length, random),
+    systemDistresses: [],
     baseAttacks: [],
     pendingBaseLosses: [],
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
@@ -702,10 +712,17 @@ function destroySystem(game: Game, x: number, y: number): string {
   if (q.system === null || q.stars <= 0) throw new Error('Inhabited system is absent from the quadrant.')
   game.sectors[x]![y] = '.'
   const name = q.system
+  const distress = cancelSystemDistress(game, game.quadrant[0], game.quadrant[1])
   q.system = null
   q.stars--
   game.systemsDestroyed++
-  return `Inhabited starsystem ${name} at ${x},${y} destroyed.`
+  const message = `Inhabited starsystem ${name} at ${x},${y} destroyed.`
+  return distress ? `${message}\nDistress call for ${name} nullified.` : message
+}
+
+function cancelSystemDistress(game: Game, x: number, y: number): SystemDistress | undefined {
+  const index = game.systemDistresses.findIndex(call => call.quadrant[0] === x && call.quadrant[1] === y)
+  return index < 0 ? undefined : game.systemDistresses.splice(index, 1)[0]
 }
 
 function resolveNova(game: Game, x: number, y: number, random: () => number): { supported: boolean; messages: string[] } {
@@ -733,6 +750,8 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
       game.baseAttacks.splice(attack, 1)
       messages.push(`Distress call for starbase in quadrant ${game.quadrant.join(',')} nullified.`)
     }
+    const distress = cancelSystemDistress(game, game.quadrant[0], game.quadrant[1])
+    if (distress) messages.push(`Distress call for ${distress.system} nullified.`)
     q.stars = -1
     q.klingons = 0
     q.holes = 0
@@ -778,6 +797,38 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
     }
   }
   return { supported: true, messages }
+}
+
+function issueSystemDistress(game: Game, random: () => number): string[] {
+  game.systemDistressAt = scheduleBaseAttack(game.stardate, game.length, random)
+  if (game.systemDistresses.length >= 5) return []
+  for (let i = 0; i < 100; i++) {
+    const x = randomInt(random, 8)
+    const y = randomInt(random, 8)
+    const q = game.galaxy[x]![y]!
+    if (x === game.quadrant[0] && y === game.quadrant[1] || q.stars < 0 ||
+        q.system === null || q.klingons <= 0 ||
+        game.systemDistresses.some(call => call.quadrant[0] === x && call.quadrant[1] === y)) continue
+    const sample = Math.max(randomValue(random), Number.MIN_VALUE)
+    const delay = -0.5 * (6 * lengths[game.length] + 2) * Math.log(sample)
+    const nextAt = game.stardate + Math.max(delay, Math.abs(game.stardate) * Number.EPSILON)
+    const reported = game.deviceRepairs.radio === null
+    game.systemDistresses.push({ quadrant: [x, y], system: q.system, nextAt, occupied: false, reported })
+    return reported ? [`Starsystem ${q.system} in quadrant ${x},${y} is under Klingon attack.`] : []
+  }
+  return []
+}
+
+function occupySystem(game: Game, call: SystemDistress): string[] {
+  const [x, y] = call.quadrant
+  if (game.galaxy[x]![y]!.klingons <= 0) {
+    cancelSystemDistress(game, x, y)
+    return []
+  }
+  call.occupied = true
+  call.nextAt = null
+  call.reported = game.deviceRepairs.radio === null
+  return call.reported ? [`Starfleet has lost contact with starsystem ${call.system} in quadrant ${x},${y}.`] : []
 }
 
 function randomSupernova(game: Game, random: () => number): string[] {
@@ -827,6 +878,7 @@ function randomSupernova(game: Game, random: () => number): string[] {
   q.stars = -1
   q.klingons = 0
   q.holes = 0
+  cancelSystemDistress(game, qx, qy)
   q.system = null
   if (local) {
     game.enemies = []
@@ -945,15 +997,19 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
   }
   if (game.tractorAt === null) game.tractorAt = scheduleTractor(game.stardate, game.length, game.klingons, random)
   if (game.baseAttackAt === null && game.baseLocations.length > 0) game.baseAttackAt = scheduleBaseAttack(game.stardate, game.length, random)
+  if (game.systemDistressAt === null) game.systemDistressAt = scheduleBaseAttack(game.stardate, game.length, random)
   while (true) {
     const supernova = game.supernovaAt ?? Infinity
     const tractor = game.tractorAt
     const baseAttack = game.baseAttackAt ?? Infinity
+    const systemIssue = game.systemDistressAt
+    const occupation = game.systemDistresses.reduce<SystemDistress | undefined>((earliest, call) =>
+      call.nextAt !== null && (!earliest || call.nextAt < earliest.nextAt!) ? call : earliest, undefined)
     const destruction = game.baseAttacks.reduce<BaseAttack | undefined>((earliest, attack) =>
       !earliest || attack.destroyAt < earliest.destroyAt ? attack : earliest, undefined)
     const radioRepair = stopOnDistress && game.baseAttacks.some(attack => !attack.reported)
       ? game.deviceRepairs.radio ?? Infinity : Infinity
-    const next = Math.min(supernova, tractor, baseAttack, radioRepair, destruction?.destroyAt ?? Infinity)
+    const next = Math.min(supernova, tractor, baseAttack, systemIssue, radioRepair, destruction?.destroyAt ?? Infinity, occupation?.nextAt ?? Infinity)
     if (next >= target || next >= game.stardate + game.timeLeft) break
     const step = Math.max(0, next - game.stardate)
     remaining -= step
@@ -983,6 +1039,14 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
           return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true }
         }
       } else game.baseAttackAt = null
+    } else if (next === systemIssue) {
+      const reports = issueSystemDistress(game, random)
+      messages.push(...reports)
+      if (stopOnDistress && reports.length) {
+        const actual = elapsed - remaining
+        if (!spaceWarp && !deferResources) applyTimeResources(game, actual)
+        return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true }
+      }
     } else if (next === radioRepair) {
       game.deviceRepairs.radio = null
       messages.push(`${deviceNames.radio} repairs complete.`, ...receiveDistressReports(game))
@@ -990,7 +1054,10 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
       if (!spaceWarp && !deferResources) applyTimeResources(game, actual)
       return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true }
     } else if (destruction) {
-      messages.push(...finishBaseAttack(game, destruction))
+      if (next === destruction.destroyAt) messages.push(...finishBaseAttack(game, destruction))
+      else if (occupation) messages.push(...occupySystem(game, occupation))
+    } else if (occupation) {
+      messages.push(...occupySystem(game, occupation))
     }
   }
   const result = advanceTimeSegment(game, remaining)
@@ -1386,6 +1453,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
       galaxy: game.galaxy.map(row => row.map(q => ({ ...q }))),
       baseLocations: game.baseLocations.map(location => [...location]),
       baseAttacks: game.baseAttacks.map(attack => ({ ...attack, quadrant: [...attack.quadrant] })),
+      systemDistresses: game.systemDistresses.map(call => ({ ...call, quadrant: [...call.quadrant] })),
       pendingBaseLosses: game.pendingBaseLosses.map(location => [...location]),
       sectors: game.sectors.map(row => [...row]),
       enemies: game.enemies.map(enemy => ({ ...enemy })),
