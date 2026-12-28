@@ -79,6 +79,41 @@ test('inhabited-system distress survives saving and rejects mismatched systems',
   assert.throws(() => serializeMission(game), SaveError)
 })
 
+test('a system attack, occupation, and reinforcement remain saveable', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const target = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y })))
+    .find(({ q, x, y }) => q.system !== null && q.klingons > 0 && q.klingons < 9 &&
+      (x !== game.quadrant[0] || y !== game.quadrant[1]))!
+  const start = game.stardate
+  game.supernovaAt = game.tractorAt = game.baseAttackAt = start + 100
+  game.systemDistressAt = start + 0.01
+  const rolls = [0.5, (target.x + 0.5) / 8, (target.y + 0.5) / 8, 0.5]
+  assert.match(command(game, 'rest 0.05', () => rolls.shift()!), /under Klingon attack/)
+  game.systemDistresses[0]!.nextAt = game.stardate + 0.02
+  assert.match(command(game, 'rest 0.05', () => 0.5), /lost contact/)
+  game.systemDistresses[0]!.nextAt = game.stardate + 0.02
+  const before = game.klingons
+  command(game, 'rest 0.05', () => 0.5)
+  assert.equal(game.klingons, before + 1)
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+})
+
+test('saves reject Klingon populations above the original global limit', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  let remaining = 128 - game.enemies.length
+  for (let x = 0; x < 8; x++) {
+    for (let y = 0; y < 8; y++) {
+      if (x === game.quadrant[0] && y === game.quadrant[1]) continue
+      const count = Math.min(9, remaining)
+      game.galaxy[x]![y]!.klingons = count
+      remaining -= count
+    }
+  }
+  assert.equal(remaining, 0)
+  game.klingons = 128
+  assert.throws(() => serializeMission(game), SaveError)
+})
+
 test('queued system-loss notices round-trip and migrate older saves', () => {
   const game = newGame('short', 'novice', seeded(7))
   const target = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y }))).find(({ q }) => q.system === null)!

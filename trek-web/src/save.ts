@@ -82,7 +82,8 @@ function consistent(game: Game): boolean {
   if (game.selfDestructed && !game.won && game.lost !== 'destruct' || game.lost === 'destruct' && !game.selfDestructed) return false
   if (!game.won && game.lost === null && (game.energy <= 0 || game.timeLeft <= 0 || game.crew === 0 || game.lifeSupportReserves < 0 || quadrant.stars < 0)) return false
   if (!Number.isSafeInteger(game.energy) || !integer(game.shields, 0, 1500) ||
-      game.stardate < game.startDate || game.torpedoes > 10 || game.brigSpace > 400 || game.crew > 387) return false
+      game.stardate < game.startDate || game.klingons > 127 ||
+      game.torpedoes > 10 || game.brigSpace > 400 || game.crew > 387) return false
   if (game.galaxy.flat().some(q =>
     q.stars < 0
       ? q.klingons !== 0 || q.bases !== 0
