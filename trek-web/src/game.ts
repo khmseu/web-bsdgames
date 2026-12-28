@@ -1039,18 +1039,25 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
     return 'Torpedo burst angle must be an integer from 1 to 15.'
   }
   if (game.torpedoes <= 0) return 'All photon torpedoes expended.'
-  function finish(messages: string[]): string {
+  function finish(messages: string[], fired: boolean): string {
     if (!game.won && !game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
       messages.push(emergencyOverride(game, random))
+    } else if (fired && !game.won && !game.lost) {
+      messages.push(...klingonAttack(game, random))
     }
     return messages.join('\n')
   }
-  if (spread === null) return finish([fireTorpedo(game, course, random).text])
-  if (game.torpedoes < 3) return finish(['No-burst mode selected: fewer than three torpedoes available.', fireTorpedo(game, course, random).text])
+  if (spread === null || game.torpedoes < 3) {
+    const shot = fireTorpedo(game, course, random)
+    const prefix = spread === null ? [] : ['No-burst mode selected: fewer than three torpedoes available.']
+    return finish([...prefix, shot.text], shot.fired)
+  }
 
   const messages: string[] = []
+  let fired = false
   for (let i = 0; i < 3; i++) {
     const shot = fireTorpedo(game, course + (i - 1) * spread, random)
+    fired ||= shot.fired
     messages.push(`Torpedo ${i + 1}:\n${shot.text}`)
     if (!shot.fired) {
       messages.push(i === 0 ? 'Burst stopped; no shots fired.' : 'Burst stopped; earlier shots remain in effect.')
@@ -1062,7 +1069,7 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
       break
     }
   }
-  return finish(messages)
+  return finish(messages, fired)
 }
 
 function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number, ram = false): string {

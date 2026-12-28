@@ -72,7 +72,7 @@ Scores cover the mechanics implemented so far and are shown on victory or defeat
 The ship status panel also shows current crew, casualties, and delivered captives.
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
 the last Klingon surrenders. Captives score only after delivery to a starbase.
-Visual scans, surrender requests, and phaser fire can trigger Klingon attacks; retaliation after other commands and
+Visual scans, surrender requests, and weapons fire can trigger Klingon attacks; retaliation after other commands and
 Klingon movement are not yet implemented. Tractor beams and other random events
 are not implemented.
 The distress list reports no active calls; distress events are not implemented.

@@ -1266,8 +1266,8 @@ test('enemy power is reinitialized when a quadrant is re-entered', () => {
 test('single torpedoes damage and destroy Klingons with shared kill accounting', () => {
   const game = combatSector()
   game.enemies[0]!.power = 800
-  assert.match(command(game, 't 90 no', values(0.5, 0.5, 0)), /extensive damage/)
-  assert.equal(game.enemies[0]!.power, 300)
+  assert.match(command(game, 't 90 no', values(0.5, 0.5, 0, 0, 0.5, 0)), /extensive damage[\s\S]*Klingon attack/)
+  assert.equal(game.enemies[0]!.power, 240)
   assert.equal(game.torpedoes, 9)
   assert.match(command(game, 'torpedo 90 n', values(0.5, 0.5, 0)), /destroyed/)
   assert.equal(game.torpedoes, 8)
@@ -1298,7 +1298,7 @@ test('raised shields increase the random torpedo course deviation', () => {
   game.enemies[0]!.y = 9
   const shieldsDown = structuredClone(game)
   shieldsDown.shieldsUp = false
-  assert.match(command(game, 't 90 no', values(0.75, 0.5)), /missed/)
+  assert.match(command(game, 't 90 no', values(0.75, 0.5, 0, 0.5, 0)), /missed/)
   assert.equal(game.enemies.length, 1)
   assert.match(command(shieldsDown, 't 90 no', values(0.75, 0.5, 0)), /destroyed/)
   assert.equal(shieldsDown.enemies.length, 0)
@@ -1803,10 +1803,10 @@ test('torpedo bursts fire three independently deviated shots and stop on victory
   const game = combatSector()
   game.shieldsUp = false
   game.enemies[0]!.power = 1600
-  const output = command(game, 'torpedo 90 yes 5', values(0.5, 0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0))
-  assert.match(output, /Torpedo 1:[\s\S]*Torpedo 2:[\s\S]*Torpedo 3:/)
+  const output = command(game, 'torpedo 90 yes 5', values(0.5, 0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, 0, 0.5, 0))
+  assert.match(output, /Torpedo 1:[\s\S]*Torpedo 2:[\s\S]*Torpedo 3:[\s\S]*Klingon attack/)
   assert.equal(game.torpedoes, 7)
-  assert.equal(game.enemies[0]!.power, 100)
+  assert.equal(game.enemies[0]!.power, 80)
 
   const final = combatSector()
   final.klingons = 1

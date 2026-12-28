@@ -361,7 +361,7 @@ function destruct() {
       <section class="panel weapons" aria-labelledby="weapons-title">
         <p class="eyebrow">TACTICAL CONTROL</p>
         <h2 id="weapons-title">Weapons</h2>
-        <p class="hint">Phasers require shields down. Weapons and surrender requests are unavailable while cloaked. Phaser fire can trigger retaliation.</p>
+        <p class="hint">Phasers require shields down. Weapons and surrender requests are unavailable while cloaked. Firing can trigger retaliation.</p>
         <div class="actions">
           <button @click="run('computer trajectory')">Klingon trajectories</button>
           <button @click="run('capture')">Request surrender</button>
