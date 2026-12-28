@@ -277,6 +277,12 @@ function browseHistory(direction: -1 | 1) {
   input.value = commandHistory.value[historyIndex.value]!
 }
 
+function handleCommandKey(event: KeyboardEvent) {
+  if (event.isComposing || event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+  event.preventDefault()
+  browseHistory(event.key === 'ArrowUp' ? -1 : 1)
+}
+
 function clearHistory() {
   if (!window.confirm('Clear command history? The current input and log will be kept.')) return
   commandHistory.value = []
@@ -645,7 +651,7 @@ function destruct() {
         <p v-if="logNotice" role="status">{{ logNotice }}</p>
         <form @submit.prevent="submitCommand">
           <label for="command" class="visually-hidden">Trek command</label>
-          <input id="command" v-model="input" autocomplete="off" placeholder="Enter a Trek command" @keydown.up.prevent="browseHistory(-1)" @keydown.down.prevent="browseHistory(1)" />
+          <input id="command" v-model="input" autocomplete="off" placeholder="Enter a Trek command" @keydown="handleCommandKey" />
           <button type="submit">Send</button>
           <button type="button" :disabled="!commandHistory.length" @click="clearHistory">Clear history</button>
         </form>
