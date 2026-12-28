@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { command, condition, longScan, newGame } from '../src/game.ts'
-import type { Length, Skill } from '../src/game.ts'
+import type { Game, Length, Sector, Skill } from '../src/game.ts'
 
 function seeded(seed: number) {
   return () => {
@@ -72,9 +72,77 @@ test('commands accept original abbreviations and reject unsupported or malformed
   assert.match(command(game, 's ye'), /Stardate/)
   assert.match(command(game, 'srscan yes'), /Stardate/)
   assert.match(command(game, 'srscan maybe'), /Usage/)
-  assert.match(command(game, 'move 90 1'), /not implemented/)
+  assert.match(command(game, 'phasers'), /not implemented/)
   assert.match(command(game, '?'), /Implemented commands/)
   assert.match(command(game, ''), /Enter a command/)
+})
+
+function openSector(): Game {
+  const game = newGame('short', 'novice', seeded(7))
+  game.quadrant = [3, 3]
+  game.sector = [4, 5]
+  game.sectors = Array.from({ length: 10 }, () => Array<Sector>(10).fill('.'))
+  game.sectors[4]![5] = 'E'
+  return game
+}
+
+test('warp and impulse navigation update position, energy, and time', () => {
+  const game = openSector()
+  const initialDate = game.stardate
+  assert.match(command(game, 'm 90 0.3'), /arrived/)
+  assert.deepEqual(game.sector, [4, 8])
+  assert.equal(game.sectors[4]![5], '.')
+  assert.equal(game.sectors[4]![8], 'E')
+  assert.equal(game.energy, 4925)
+  assert.ok(Math.abs(game.stardate - initialDate - 0.12) < 1e-9)
+  assert.ok(Math.abs(game.timeLeft - 7.88) < 1e-9)
+  assert.match(command(game, 'i 270 0.2'), /arrived/)
+  assert.deepEqual(game.sector, [4, 6])
+  assert.equal(game.energy, 4885)
+  assert.ok(Math.abs(game.timeLeft - (7.88 - 0.2 / 0.095)) < 1e-9)
+})
+
+test('navigation stops before obstacles and charges the original stopping penalty', () => {
+  const game = openSector()
+  game.sectors[4]![7] = '*'
+  assert.match(command(game, 'move 90 0.5'), /navigation error/)
+  assert.deepEqual(game.sector, [4, 6])
+  assert.equal(game.sectors[4]![7], '*')
+  assert.equal(game.energy, 4850)
+  assert.ok(Math.abs(game.timeLeft - 7.96) < 1e-9)
+})
+
+test('crossing a quadrant initializes its sectors and respects the galactic barrier', () => {
+  const game = openSector()
+  game.sectors[4]![5] = '.'
+  game.sector = [4, 8]
+  game.sectors[4]![8] = 'E'
+  assert.match(command(game, 'move 90 0.3', seeded(44)), /arrived/)
+  assert.deepEqual(game.quadrant, [3, 4])
+  assert.deepEqual(game.sector, [4, 1])
+  assert.equal(game.sectors[4]![1], 'E')
+  assert.equal(game.sectors.flat().filter(cell => cell === 'K').length, game.galaxy[3]![4]!.klingons)
+
+  game.quadrant = [3, 7]
+  game.sectors[4]![1] = '.'
+  game.sector = [4, 9]
+  game.sectors[4]![9] = 'E'
+  const before = structuredClone(game)
+  assert.match(command(game, 'move 90 0.3'), /galactic barrier/)
+  assert.deepEqual(game, before)
+})
+
+test('navigation rejects unsupported and invalid actions without changing game state', () => {
+  const game = openSector()
+  assert.match(command(game, 'warp 7'), /above warp 6/)
+  const before = structuredClone(game)
+  assert.match(command(game, 'move 90 1'), /not yet implemented/)
+  assert.match(command(game, 'impulse 361 1'), /Course must/)
+  assert.match(command(game, 'move 90 -1'), /distance must/)
+  assert.match(command(game, 'warp 11'), /between 1 and 10/)
+  assert.deepEqual(game, before)
+  assert.match(command(game, 'warp 5'), /set to 5.0/)
+  assert.match(command(game, 'impulse 90 1'), /confirmation/)
 })
 
 test('invalid mission settings and random values are rejected', () => {

@@ -7,6 +7,9 @@ const length = ref<Length>('short')
 const skill = ref<Skill>('novice')
 const game = ref<Game | null>(null)
 const input = ref('')
+const course = ref(90)
+const distance = ref(0.1)
+const warpFactor = ref(5)
 const log = ref<string[]>([])
 const logElement = ref<HTMLElement | null>(null)
 const labels: Record<Sector, string> = {
@@ -19,6 +22,7 @@ watch(log, () => {
 
 function start() {
   game.value = newGame(length.value, skill.value)
+  warpFactor.value = game.value.warp
   log.value = [`Mission initialized. ${game.value.klingons} Klingons remain.`, shortScan(game.value)]
 }
 
@@ -41,8 +45,8 @@ function run(value: string) {
     </header>
 
     <p class="notice">
-      Early implementation: mission setup and sensor reports only. Movement, combat,
-      enemy attacks, events, and victory or defeat are not yet implemented.
+      Early implementation: navigation is available with limitations. Combat, enemy
+      attacks, events, and victory or defeat are not yet implemented.
     </p>
 
     <section class="setup panel" aria-labelledby="setup-title">
@@ -95,6 +99,28 @@ function run(value: string) {
           </div>
         </section>
       </div>
+
+      <section class="panel navigation" aria-labelledby="navigation-title">
+        <p class="eyebrow">HELM CONTROL</p>
+        <h2 id="navigation-title">Navigation</h2>
+        <p class="hint">Course: 0° north, 90° east. Distance is in quadrants.</p>
+        <form class="navigation-form" @submit.prevent="run(`warp ${warpFactor}`)">
+          <label>Warp factor
+            <input v-model.number="warpFactor" type="number" min="1" max="10" step="0.1" required />
+          </label>
+          <button type="submit">Set warp</button>
+        </form>
+        <form class="navigation-form" @submit.prevent="run(`move ${course} ${distance}`)">
+          <label>Course
+            <input v-model.number="course" type="number" min="0" max="360" step="1" required />
+          </label>
+          <label>Distance
+            <input v-model.number="distance" type="number" min="0.01" max="15" step="any" required />
+          </label>
+          <button type="submit">Warp travel</button>
+          <button type="button" @click="run(`impulse ${course} ${distance}`)">Impulse</button>
+        </form>
+      </section>
 
       <section class="panel console" aria-labelledby="console-title">
         <div class="section-heading"><div><p class="eyebrow">BRIDGE COMMUNICATIONS</p><h2 id="console-title">Command log</h2></div><span class="hint">Enter ? for commands</span></div>

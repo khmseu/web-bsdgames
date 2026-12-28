@@ -38,6 +38,10 @@ dl div { display: flex; justify-content: space-between; gap: 1rem; border-bottom
 dt { color: #a7b5ca; } dd { margin: 0; font-variant-numeric: tabular-nums; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 .actions button { font-size: .8rem; }
+.navigation { margin-top: 1rem; }
+.navigation .hint { margin: 0; font-size: .85rem; }
+.navigation-form { flex-wrap: wrap; align-items: end; }
+.navigation-form input { width: 9rem; }
 .console { margin-top: 1rem; }
 .log { background: #09121f; border: 1px solid #293b53; border-radius: .35rem; height: 18rem; overflow: auto; padding: .75rem; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #bed4e8; font: .85rem/1.5 ui-monospace, monospace; margin: 0 0 .7rem; }

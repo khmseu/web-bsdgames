@@ -1,4 +1,5 @@
-// Derived from BSD Trek's setup.c, initquad.c, srscan.c, and lrscan.c.
+// Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
+// warp.c, impulse.c, and setwarp.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -63,6 +64,28 @@ function scanValue(q: Quadrant): number {
   return q.klingons * 100 + q.bases * 10 + q.stars
 }
 
+function initializeSectors(current: Quadrant, sector: [number, number], random: () => number): Sector[][] {
+  const sectors: Sector[][] = Array.from({ length: 10 }, () => Array<Sector>(10).fill('.'))
+  sectors[sector[0]]![sector[1]] = 'E'
+  function place(symbol: Sector, count: number) {
+    for (let i = 0; i < count; i++) {
+      let x = randomInt(random, 10)
+      let y = randomInt(random, 10)
+      while (sectors[x]![y] !== '.') {
+        x = randomInt(random, 10)
+        y = randomInt(random, 10)
+      }
+      sectors[x]![y] = symbol
+    }
+  }
+  place('K', current.klingons)
+  place('#', current.bases)
+  place('@', current.system ? 1 : 0)
+  place(' ', current.holes)
+  place('*', current.stars - (current.system ? 1 : 0))
+  return sectors
+}
+
 export function newGame(length: Length, skill: Skill, random = Math.random): Game {
   const lengthValue = lengths[length]
   const skillValue = skills.indexOf(skill) + 1
@@ -111,24 +134,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     remaining -= group
   }
   const current = galaxy[quadrant[0]]![quadrant[1]]!
-  const sectors: Sector[][] = Array.from({ length: 10 }, () => Array<Sector>(10).fill('.'))
-  sectors[sector[0]]![sector[1]] = 'E'
-  function place(symbol: Sector, count: number) {
-    for (let i = 0; i < count; i++) {
-      let x = randomInt(random, 10)
-      let y = randomInt(random, 10)
-      while (sectors[x]![y] !== '.') {
-        x = randomInt(random, 10)
-        y = randomInt(random, 10)
-      }
-      sectors[x]![y] = symbol
-    }
-  }
-  place('K', current.klingons)
-  place('#', current.bases)
-  place('@', current.system ? 1 : 0)
-  place(' ', current.holes)
-  place('*', current.stars - (current.system ? 1 : 0))
+  const sectors = initializeSectors(current, sector, random)
   current.scanned = scanValue(current)
   return {
     length, skill, galaxy, sectors, quadrant, sector, stardate,
@@ -186,10 +192,101 @@ export function longScan(game: Game): string {
   return rows.join('\n')
 }
 
-export function command(game: Game, input: string): string {
+function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, random: () => number): string {
+  if (!Number.isInteger(course) || course < 0 || course > 360 || !Number.isFinite(distance) || distance <= 0 || distance > 15) {
+    return 'Course must be an integer from 0 to 360; distance must be greater than 0 and at most 15 quadrants.'
+  }
+  if (engine === 'warp' && game.warp > 6) return 'Warp travel above factor 6 is not yet implemented.'
+  const speed = engine === 'warp' ? game.warp ** 2 / 10 : 0.095
+  const estimatedPower = engine === 'warp' ? (distance + 0.05) * game.warp ** 3 : Math.trunc(20 + 100 * distance)
+  if (Math.floor(100 * estimatedPower / game.energy + 0.5) >= 85 ||
+      Math.floor(100 * distance / speed / game.timeLeft + 0.5) >= 85) {
+    return 'This course requires an energy or time warning confirmation, which is not yet implemented.'
+  }
+
+  const angle = course * 0.0174532925
+  let dx = -Math.cos(angle)
+  let dy = Math.sin(angle)
+  const bigger = Math.max(Math.abs(dx), Math.abs(dy))
+  dx /= bigger
+  dy /= bigger
+  const steps = Math.floor(10 * distance * bigger + 0.5)
+  const [startX, startY] = game.sector
+  let x = startX + 0.5
+  let y = startY + 0.5
+  let sector: [number, number] = [startX, startY]
+  let quadrant: [number, number] = game.quadrant
+  let crossed = false
+  let stopped = false
+  for (let i = 0; i < steps; i++) {
+    x += dx
+    y += dy
+    if (x < 0 || y < 0 || x >= 10 || y >= 10) {
+      const targetX = game.quadrant[0] * 10 + startX + dx * 10 * distance * bigger
+      const targetY = game.quadrant[1] * 10 + startY + dy * 10 * distance * bigger
+      const absoluteX = targetX < 0 ? -1 : Math.floor(targetX + 0.5)
+      const absoluteY = targetY < 0 ? -1 : Math.floor(targetY + 0.5)
+      if (absoluteX < 0 || absoluteX >= 80 || absoluteY < 0 || absoluteY >= 80) {
+        return 'Crossing the galactic barrier is not yet implemented.'
+      }
+      quadrant = [Math.floor(absoluteX / 10), Math.floor(absoluteY / 10)]
+      sector = [absoluteX % 10, absoluteY % 10]
+      crossed = true
+      break
+    }
+    const ix = Math.trunc(x)
+    const iy = Math.trunc(y)
+    if (game.sectors[ix]![iy] !== '.' && (ix !== startX || iy !== startY)) {
+      sector = [Math.trunc(x - dx), Math.trunc(y - dy)]
+      stopped = true
+      break
+    }
+    sector = [ix, iy]
+  }
+
+  const traveled = crossed || steps === 0 ? distance : Math.hypot(sector[0] - startX, sector[1] - startY) / 10
+  const elapsed = traveled / speed
+  let energy = stopped ? Math.trunc(game.energy - 50 * speed) : game.energy
+  energy = engine === 'warp'
+    ? Math.trunc(energy - traveled * game.warp ** 3 * (game.shieldsUp ? 2 : 1))
+    : Math.trunc(energy - (20 + 100 * traveled))
+  if (energy <= 0 || elapsed >= game.timeLeft) {
+    return 'Mission-ending energy or time depletion is not yet implemented; course cancelled.'
+  }
+
+  if (crossed) {
+    const destination = game.galaxy[quadrant[0]]![quadrant[1]]!
+    if (destination.stars < 0) return 'Entering a supernova quadrant is not yet implemented.'
+    const sectors = initializeSectors(destination, sector, random)
+    game.quadrant = quadrant
+    game.sectors = sectors
+  } else {
+    game.sectors[startX]![startY] = '.'
+    game.sectors[sector[0]]![sector[1]] = 'E'
+  }
+  game.sector = sector
+  game.energy = energy
+  game.stardate += elapsed
+  game.timeLeft -= elapsed
+  const prefix = stopped ? 'Computer reports navigation error; Enterprise stopped' : 'Enterprise arrived'
+  return `${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`
+}
+
+export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status. All other Trek commands are not yet implemented.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, warp factor, move course distance, impulse course distance. Navigation has limitations; see the notice.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
+  if (matches('w', 'warp')) {
+    if (args.length !== 1 || !args[0] || !Number.isFinite(Number(args[0]))) return 'Usage: warp factor (1 to 10)'
+    const factor = Number(args[0])
+    if (factor < 1 || factor > 10) return 'Warp factor must be between 1 and 10.'
+    game.warp = factor
+    return `Warp factor set to ${factor.toFixed(1)}.${factor > 6 ? ' Travel above warp 6 is not yet implemented.' : ''}`
+  }
+  if (matches('m', 'move') || matches('i', 'impulse')) {
+    if (args.length !== 2 || args.some(arg => arg === '' || !Number.isFinite(Number(arg)))) return `Usage: ${word} course distance`
+    return navigate(game, word.startsWith('m') ? 'warp' : 'impulse', Number(args[0]), Number(args[1]), random)
+  }
   if (matches('st', 'status')) return args.length ? 'Usage: status' : status(game)
   if (matches('s', 'srscan')) {
     if (args.length > 1 || (args[0] && !['y', 'ye', 'yes', 'n', 'no'].includes(args[0]))) return 'Usage: srscan [yes|no]'
