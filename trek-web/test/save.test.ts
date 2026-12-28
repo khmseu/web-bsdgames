@@ -204,6 +204,10 @@ test('active starbase attacks survive save migration and reject malformed entrie
   saved.version = 10
   delete saved.game.pendingBaseLosses
   assert.deepEqual(parseMission(JSON.stringify(saved)), { ...game, systemDistressAt: null, snapshotAt: null })
+  const withoutBase = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y }))).find(({ q }) => q.bases === 0)!
+  saved.game.baseAttacks[0].quadrant = [withoutBase.x, withoutBase.y]
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  saved.game.baseAttacks[0].quadrant = game.baseLocations[0]
   saved.game.baseAttacks[0].destroyAt = null
   assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
 })

@@ -112,7 +112,8 @@ function consistent(game: Game): boolean {
   if (game.baseLocations.length !== game.galaxy.flat().reduce((sum, q) => sum + q.bases, 0)) return false
   if (new Set(game.baseLocations.map(location => location.join(','))).size !== game.baseLocations.length ||
       !game.baseLocations.every(([x, y]) => game.galaxy[x]![y]!.bases === 1)) return false
-  if (new Set(game.baseAttacks.map(attack => attack.quadrant.join(','))).size !== game.baseAttacks.length) return false
+  if (new Set(game.baseAttacks.map(attack => attack.quadrant.join(','))).size !== game.baseAttacks.length ||
+      game.baseAttacks.some(attack => game.galaxy[attack.quadrant[0]]![attack.quadrant[1]]!.bases !== 1)) return false
   if (new Set(game.systemDistresses.map(call => call.quadrant.join(','))).size !== game.systemDistresses.length ||
       game.systemDistresses.some(call => game.galaxy[call.quadrant[0]]![call.quadrant[1]]!.system !== call.system)) return false
   if (new Set(game.pendingSystemLosses.map(loss => loss.quadrant.join(','))).size !== game.pendingSystemLosses.length ||
