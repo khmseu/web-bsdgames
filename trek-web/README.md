@@ -24,7 +24,7 @@ the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `computer move qx,qy/sx,sy [yes|no]` (or `computer move /sx,sy [yes|no]`),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`, `computer distresslist`,
-`capture`, `help`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no] [stop]`, `warp factor`, `move|ram course distance [yes|no]`,
+`capture`, `help`, `abandon`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no] [stop]`, `warp factor`, `move|ram course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
 in the command field. Commands accept the original
@@ -65,6 +65,14 @@ are not yet modeled.
 Calling for help selects a nearest starbase (ties use starbase list order), attempts
 rematerialization up to three times, and docks on success. Each call costs 100
 points and disqualifies promotion; failure to rematerialize ends the mission.
+Abandoning the Enterprise in flight requires a working shuttlecraft. The crew
+survives only if there is an inhabited system in the quadrant and the transporter
+works. An exchange requires a surviving starbase and at least 20 delivered
+captives per skill level; otherwise the captain is captured and the mission ends.
+An exchange supplies the Fairie Queene at a randomly selected starbase, with
+3,000 energy, 1,250 shields and six torpedoes. It has no cloak or shuttlecraft,
+cannot be abandoned, and disqualifies promotion. Its sector marker remains `E`.
+The button asks for confirmation; entering `abandon` executes it immediately.
 Self-destruct requires confirmation rather than the original password and
 applies the original blast, casualty, and score rules.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.

@@ -174,6 +174,11 @@ function travel(engine: 'move' | 'impulse' | 'ram') {
   confirmRisk.value = false
 }
 
+function abandonShip() {
+  if (!window.confirm('Abandoning ship may cost the crew and end the mission. Proceed?')) return
+  run('abandon')
+}
+
 function computerTravel() {
   run(`computer move ${targetQuadrantX.value},${targetQuadrantY.value}/${targetSectorX.value},${targetSectorY.value}${confirmRisk.value ? ' yes' : ''}`)
   confirmRisk.value = false
@@ -282,6 +287,7 @@ function destruct() {
             <button @click="run('damages')">Damage report</button>
             <button @click="run('computer score')">Score</button>
             <button @click="run('help')">Call starbase for help</button>
+            <button :disabled="game.ship === 'fairie' || game.won || game.lost !== null" @click="abandonShip">Abandon ship</button>
             <button @click="run(`shield ${game.shieldsUp ? 'down' : 'up'}`)">
               {{ game.shieldsUp ? 'Lower shields' : 'Raise shields' }}
             </button>
