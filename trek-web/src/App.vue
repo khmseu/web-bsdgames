@@ -155,6 +155,10 @@ function save() {
   }
 }
 
+function victoryNotice(mission: Game): string {
+  return `Mission complete.${mission.selfDestructed ? ` The ${shipName(mission)} was destroyed.` : ''}${mission.promotion ? ` ${mission.promotion}` : ''}`
+}
+
 function restore(mission: Game, source: 'saved' | 'imported'): void {
   game.value = mission
   length.value = mission.length
@@ -166,7 +170,7 @@ function restore(mission: Game, source: 'saved' | 'imported'): void {
   resetControls(mission)
   followLog.value = true
   const notice = source === 'saved' ? 'Saved mission loaded.' : 'Imported mission loaded.'
-  const outcome = mission.won ? `Mission complete.${mission.selfDestructed ? ` The ${shipName(mission)} was destroyed.` : ''}${mission.promotion ? ` ${mission.promotion}` : ''}` :
+  const outcome = mission.won ? victoryNotice(mission) :
     mission.lost ? `Mission failed: ${lossDescription(mission.lost)}.` :
       mission.terminated ? 'Mission terminated.' : null
   log.value = [notice, ...(outcome ? [outcome] : []), status(mission), ...(outcome ? [score(mission)] : [])]
@@ -439,7 +443,7 @@ function destruct() {
     </section>
 
     <template v-if="game">
-      <p v-if="game.won" class="notice" role="status">Mission complete. <template v-if="game.selfDestructed">The {{ shipName(game) }} was destroyed. </template><template v-if="game.promotion">{{ game.promotion }} </template>Start a new mission to play again.</p>
+      <p v-if="game.won" class="notice" role="status">{{ `${victoryNotice(game)} Start a new mission to play again.` }}</p>
       <p v-if="game.lost" class="notice" role="status">Mission failed: {{ lossDescription(game.lost) }}. Start a new mission to play again.</p>
       <p v-if="game.terminated" class="notice" role="status">Mission terminated. Start a new mission to play again.</p>
       <p v-if="starbaseEquipment.length" class="notice" role="status">
