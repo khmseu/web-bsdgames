@@ -26,7 +26,7 @@ the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `computer move qx,qy/sx,sy [yes|no] [raise]` (or `computer move /sx,sy [yes|no] [raise]`),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`, `computer distresslist`,
-`capture`, `help`, `abandon`, `terminate yes|no`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no] [stop]`, `warp factor`, `move|ram course distance [yes|no] [raise]`,
+`capture`, `help`, `abandon`, `terminate yes|no`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no] [stop] [raise]`, `warp factor`, `move|ram course distance [yes|no] [raise]`,
 `impulse course distance [yes|no] [raise]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
 in the command field. Commands accept the original
@@ -51,7 +51,8 @@ For navigation, append `raise` to request shields on entry into a
 Klingon-occupied quadrant. This requires working computer, short-range scanners,
 and shield control. Raising costs 40 energy; the arrival attack gets partial
 shield protection, and warp travel is charged with shields up.
-The same choice applies if a tractor beam interrupts the travel.
+The same choice applies if a tractor beam interrupts travel; append `raise` to
+rest commands to make this choice for an interrupted rest.
 The navigation panel offers the same option and clears it after each travel
 attempt, just like the risk confirmation checkbox.
 Computer-directed moves use the same warp checks and obstacle handling as manual
