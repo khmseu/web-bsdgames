@@ -712,6 +712,68 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
   return { supported: true, messages }
 }
 
+function randomSupernova(game: Game, random: () => number): string[] {
+  let qx: number
+  let qy: number
+  let q: Quadrant
+  do {
+    qx = randomInt(random, 8)
+    qy = randomInt(random, 8)
+    q = game.galaxy[qx]![qy]!
+  } while (q.stars <= 0)
+  const local = qx === game.quadrant[0] && qy === game.quadrant[1]
+  const messages: string[] = []
+  if (local) {
+    let remaining = randomInt(random, q.stars)
+    let star: [number, number] | null = null
+    for (let x = 0; x < 10 && !star; x++) {
+      for (let y = 0; y < 10; y++) {
+        if (game.sectors[x]![y] === '*' || game.sectors[x]![y] === '@') {
+          if (--remaining <= 0) { star = [x, y]; break }
+        }
+      }
+    }
+    if (!star) throw new Error('Supernova quadrant has no corresponding star.')
+    messages.push(`Red alert: supernova at ${star.join(',')}.`)
+    if ((star[0] - game.sector[0]) ** 2 + (star[1] - game.sector[1]) ** 2 <= 2) {
+      messages.push(lose(game, 'supernova'))
+      return messages
+    }
+  } else if (game.deviceRepairs.radio === null) {
+    messages.push(`Starfleet reports a supernova in quadrant ${qx},${qy}.`)
+  }
+  if (local || game.deviceRepairs.radio === null) q.scanned = 1000
+  const previousKlingons = game.klingons
+  game.klingons -= q.klingons
+  if (q.bases) {
+    if (local) {
+      const baseX = game.sectors.findIndex(row => row.includes('#'))
+      const baseY = baseX < 0 ? -1 : game.sectors[baseX]!.indexOf('#')
+      if (baseX < 0 || baseY < 0) throw new Error('Supernova starbase is absent from the sector map.')
+      messages.push(destroyBase(game, baseX, baseY, false))
+    } else {
+      const index = game.baseLocations.findIndex(([x, y]) => x === qx && y === qy)
+      if (index < 0) throw new Error('Supernova starbase is absent from the starbase list.')
+      const last = game.baseLocations.pop()!
+      if (index < game.baseLocations.length) game.baseLocations[index] = last
+      q.bases = 0
+    }
+  }
+  q.stars = -1
+  q.klingons = 0
+  q.holes = 0
+  q.system = null
+  if (local) {
+    game.enemies = []
+    for (const row of game.sectors) {
+      for (let i = 0; i < row.length; i++) if (row[i] !== 'E') row[i] = '.'
+    }
+  }
+  if (game.klingons === 0) messages.push(...win(game))
+  else game.timeLeft *= previousKlingons / game.klingons
+  return messages
+}
+
 function applyTimeResources(game: Game, elapsed: number): void {
   if (game.cloaked) game.energy = Math.trunc(game.energy - 1000 * elapsed)
   const regenFactor = Math.max(0, (4 - skills.indexOf(game.skill)) * 0.05)
@@ -721,7 +783,7 @@ function applyTimeResources(game: Game, elapsed: number): void {
   if (!game.docked && game.deviceRepairs.lifeSupport !== null) game.lifeSupportReserves -= elapsed
 }
 
-function advanceTime(game: Game, elapsed: number, spaceWarp = false, deferResources = false): { outOfTime: boolean; repaired: string[] } {
+function advanceTimeSegment(game: Game, elapsed: number): { outOfTime: boolean; repaired: string[] } {
   if (elapsed > 0) game.cloakReady = true
   const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
   const repaired: { date: number; message: string }[] = []
@@ -749,17 +811,43 @@ function advanceTime(game: Game, elapsed: number, spaceWarp = false, deferResour
   }
   game.stardate += elapsed
   game.timeLeft -= elapsed
-  if (!outOfTime && elapsed > 0 && !spaceWarp && !deferResources) applyTimeResources(game, elapsed)
   return { outOfTime, repaired: repaired.sort((a, b) => a.date - b.date).map(item => item.message) }
 }
 
-function finishTimedAction(game: Game, message: string, elapsed: number): string {
-  const { outOfTime, repaired } = advanceTime(game, elapsed)
+function advanceTime(game: Game, elapsed: number, random: () => number, spaceWarp = false, deferResources = false): { outOfTime: boolean; repaired: string[] } {
+  if (elapsed <= 0) return advanceTimeSegment(game, elapsed)
+  game.cloakReady = true
+  const target = game.stardate + elapsed
+  let remaining = elapsed
+  const messages: string[] = []
+  if (game.supernovaAt === null && game.galaxy.some(row => row.some(q => q.stars > 0))) {
+    game.supernovaAt = scheduleSupernova(game.stardate, game.length, random)
+  }
+  while (game.supernovaAt !== null && game.supernovaAt < target && game.supernovaAt < game.stardate + game.timeLeft) {
+    const step = Math.max(0, game.supernovaAt - game.stardate)
+    remaining -= step
+    const segment = advanceTimeSegment(game, step)
+    messages.push(...segment.repaired, ...randomSupernova(game, random))
+    if (game.won || game.lost) return { outOfTime: false, repaired: messages }
+    game.supernovaAt = game.galaxy.some(row => row.some(q => q.stars > 0))
+      ? scheduleSupernova(game.stardate, game.length, random) : null
+  }
+  const result = advanceTimeSegment(game, remaining)
+  messages.push(...result.repaired)
+  if (!result.outOfTime && !spaceWarp && !deferResources) applyTimeResources(game, elapsed)
+  return { outOfTime: result.outOfTime, repaired: messages }
+}
+
+function finishTimedAction(game: Game, message: string, elapsed: number, random: () => number): string {
+  const { outOfTime, repaired } = advanceTime(game, elapsed, random)
   const messages = [message]
   messages.push(...repaired)
+  if (game.won || game.lost) return messages.join('\n')
   if (outOfTime) messages.push(lose(game, 'time'))
   else if (game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
   else if (game.energy <= 0) messages.push(lose(game, 'energy'))
+  else if (game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random))
+  else messages.push(...klingonAttack(game, random))
   return messages.join('\n')
 }
 
@@ -918,15 +1006,15 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
   if (!Number.isFinite(percent) || !Number.isFinite(game.stardate + duration)) return 'Rest duration is too large.'
   if (!confirmed && percent >= 70) return `Warning: resting would take ${percent}% of remaining time. Add yes to confirm or no to cancel.`
   if (game.enemies.length === 0 || game.cloaked || duration <= 0.5) {
-    const result = finishTimedAction(game, `Rested for ${duration.toFixed(2)} stardates.`, duration)
-    return [result, ...(game.lost ? [] : klingonAttack(game, random))].join('\n')
+    return finishTimedAction(game, `Rested for ${duration.toFixed(2)} stardates.`, duration, random)
   }
   const messages: string[] = []
   let elapsed = 0
   while (duration - elapsed > 0.5) {
-    const outcome = advanceTime(game, 0.5, false, true)
+    const outcome = advanceTime(game, 0.5, random, false, true)
     elapsed += 0.5
     messages.push(...outcome.repaired)
+    if (game.won || game.lost) return messages.join('\n')
     if (outcome.outOfTime) {
       messages.push(lose(game, 'time'))
       return messages.join('\n')
@@ -934,14 +1022,16 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
     messages.push(...klingonAttack(game, random, false, undefined, false, true))
     if (game.lost) return messages.join('\n')
   }
-  const outcome = advanceTime(game, duration - elapsed, false, true)
+  const outcome = advanceTime(game, duration - elapsed, random, false, true)
   messages.push(...outcome.repaired)
+  if (game.won || game.lost) return messages.join('\n')
   if (outcome.outOfTime) messages.push(lose(game, 'time'))
   else {
     applyTimeResources(game, duration)
     messages.unshift(`Rested for ${duration.toFixed(2)} stardates.`)
     if (game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
     else if (game.energy <= 0) messages.push(lose(game, 'energy'))
+    else if (game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random))
     else messages.push(...klingonAttack(game, random))
   }
   return messages.join('\n')
@@ -962,8 +1052,7 @@ function visualScan(game: Game, direction: number, random: () => number): string
     return `${x},${y}: ${cell === ' ' ? 'black hole' : cell}`
   })
   const message = `Visual scan: ${cells.join(' | ')}`
-  const result = finishTimedAction(game, message, 0.05)
-  return [result, ...(game.lost ? [] : klingonAttack(game, random))].join('\n')
+  return finishTimedAction(game, message, 0.05, random)
 }
 
 function capture(game: Game, random: () => number): string {
@@ -984,8 +1073,7 @@ function capture(game: Game, random: () => number): string {
   } else {
     messages.push('Klingon refuses to surrender.')
   }
-  const result = finishTimedAction(game, messages.join('\n'), 0.05)
-  return [result, ...(game.lost ? [] : klingonAttack(game, random))].join('\n')
+  return finishTimedAction(game, messages.join('\n'), 0.05, random)
 }
 
 interface PhaserBank {
@@ -1349,8 +1437,9 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   if (spaceWarpDelay !== null) {
     messages.push(throughHole ? 'Enterprise falls into a black hole; space warp entered.' : 'Galactic barrier avoided; space warp entered.')
     delayRepairs(game, spaceWarpDelay)
-    const outcome = advanceTime(game, spaceWarpDelay, true)
+    const outcome = advanceTime(game, spaceWarpDelay, random, true)
     messages.push(...outcome.repaired)
+    if (game.won || game.lost) return messages.join('\n')
     if (outcome.outOfTime) {
       messages.push(lose(game, 'time'))
       return messages.join('\n')
@@ -1383,8 +1472,9 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
     return messages.join('\n')
   }
-  const { outOfTime, repaired } = advanceTime(game, elapsed)
+  const { outOfTime, repaired } = advanceTime(game, elapsed, random)
   messages.push(`${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`, ...repaired)
+  if (game.won || game.lost) return messages.join('\n')
   if (outOfTime) messages.push(lose(game, 'time'))
   else if (game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
   else if (game.energy <= 0) messages.push(lose(game, 'energy'))

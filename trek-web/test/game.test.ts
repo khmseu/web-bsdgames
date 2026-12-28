@@ -58,6 +58,76 @@ test('high generated enemy counts follow the original signed-char fallback', () 
       last = next()
       return last
     })
+
+    test('scheduled distant supernovas destroy local contents without captain penalties', () => {
+      const game = openSector()
+      const q = game.galaxy[2]![2]!
+      Object.assign(q, { stars: 2, system: null, klingons: 1, bases: 1, holes: 0, scanned: 112 })
+      if (!game.baseLocations.some(([x, y]) => x === 2 && y === 2)) game.baseLocations.push([2, 2])
+      game.klingons = 2
+      game.supernovaAt = game.stardate + 0.25
+      const result = command(game, 'rest 0.5', values(0.25, 0.25, 0.5))
+      assert.match(result, /reports a supernova in quadrant 2,2/)
+      assert.equal(q.stars, -1)
+      assert.equal(q.scanned, 1000)
+      assert.equal(q.bases, 0)
+      assert.equal(game.klingons, 1)
+      assert.equal(game.klingonsKilled, 0)
+      assert.equal(game.basesDestroyed, 0)
+      assert.ok(Math.abs(game.timeLeft - 15.25) < 1e-9)
+    })
+
+    test('supernova reports depend on whether the radio is repaired before the event', () => {
+      for (const [repairDelay, reported] of [[0.1, true], [0.4, false]] as const) {
+        const game = openSector()
+        const q = game.galaxy[2]![2]!
+        Object.assign(q, { stars: 2, system: null, klingons: 1, bases: 0, holes: 0, scanned: 102 })
+        game.klingons = 2
+        game.deviceRepairs.radio = game.stardate + repairDelay
+        game.supernovaAt = game.stardate + 0.25
+        const output = command(game, 'rest 0.5', values(0.25, 0.25, 0.5))
+        assert.equal(output.includes('Starfleet reports a supernova'), reported)
+        assert.equal(q.scanned, reported ? 1000 : 102)
+        assert.match(output, /radio repairs complete/i)
+      }
+    })
+
+    test('a scheduled supernova destroying the final Klingons wins without spending the remaining time', () => {
+      const game = openSector()
+      Object.assign(game.galaxy[2]![2]!, { stars: 1, system: null, klingons: 1, bases: 0, holes: 0 })
+      game.klingons = 1
+      const start = game.stardate
+      game.supernovaAt = start + 0.25
+      assert.match(command(game, 'rest 0.5', values(0.25, 0.25)), /supernova[\s\S]*Mission accomplished/)
+      assert.equal(game.won, true)
+      assert.equal(game.stardate, start + 0.25)
+    })
+
+    test('scheduled local supernovas destroy nearby ships or trigger emergency escape', () => {
+      const fatal = openSector()
+      Object.assign(fatal.galaxy[3]![3]!, { stars: 1, system: null, klingons: 0, bases: 0, holes: 0 })
+      fatal.sectors[4]![6] = '*'
+      fatal.supernovaAt = fatal.stardate + 0.01
+      assert.match(command(fatal, 'visual 0', values(0.4, 0.4, 0)), /supernova[\s\S]*Mission failed/)
+      assert.equal(fatal.lost, 'supernova')
+
+      const escape = openSector()
+      Object.assign(escape.galaxy[3]![3]!, { stars: 1, system: null, klingons: 0, bases: 0, holes: 0 })
+      Object.assign(escape.galaxy[3]![4]!, { stars: 0, system: null, klingons: 0, bases: 0, holes: 0 })
+      escape.sectors[4]![8] = '*'
+      escape.supernovaAt = escape.stardate + 0.01
+      assert.match(command(escape, 'visual 0', values(0.4, 0.4, 0, 0.5, 0.5, 0.25, 0.99)), /supernova[\s\S]*emergency override[\s\S]*arrived/)
+      assert.deepEqual(escape.quadrant, [3, 4])
+      assert.equal(escape.galaxy[3]![3]!.stars, -1)
+    })
+
+    test('scheduled supernovas at the exact action boundary wait until time advances again', () => {
+      const game = openSector()
+      Object.assign(game.galaxy[2]![2]!, { stars: 1, system: null, klingons: 0, bases: 0, holes: 0 })
+      game.supernovaAt = game.stardate + 0.05
+      assert.doesNotMatch(command(game, 'visual 0', values()), /supernova/)
+      assert.match(command(game, 'visual 0', values(0.25, 0.25, 0.5)), /supernova/)
+    })
     assert.ok(Math.abs(game.supernovaAt! - game.stardate + 4 * Math.log(last)) < 1e-9)
   })
   assert.equal(game.klingons, 120)
@@ -138,6 +208,7 @@ test('computer estimates reject invalid or unrepresentable values without changi
 
 function openSector(): Game {
   const game = newGame('short', 'novice', seeded(7))
+  game.supernovaAt = game.stardate + 1000000
   game.quadrant = [3, 3]
   game.sector = [4, 5]
   game.sectors = Array.from({ length: 10 }, () => Array<Sector>(10).fill('.'))

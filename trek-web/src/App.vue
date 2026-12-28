@@ -197,7 +197,7 @@ function destruct() {
 
     <p class="notice">
       Early implementation: phasers and torpedoes are available
-      with limitations; enemy attacks are partial, and events and other defeat causes are not yet implemented.
+      with limitations; enemy attacks are partial, and most random events and some defeat causes are not yet implemented.
     </p>
 
     <section class="setup panel" aria-labelledby="setup-title">
