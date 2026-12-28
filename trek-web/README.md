@@ -15,6 +15,7 @@ loading require confirmation before replacing an existing mission.
 Export mission downloads a JSON backup; Import mission restores a compatible
 backup after validation and confirmation. Mission files are limited to 1 MB.
 Imports reject Klingon power values inconsistent with the mission difficulty.
+They also reject energy above the current ship's capacity.
 Starting a new mission also asks for confirmation before discarding the current one.
 
 Implemented: mission setup, sector display, short-range, long-range and visual scans, galaxy chart, computer course

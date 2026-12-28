@@ -55,6 +55,24 @@ test('mission imports reject impossible Klingon power values', () => {
   assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
 })
 
+test('mission imports reject energy exceeding the current ship capacity', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const saved = JSON.parse(serializeMission(game))
+  assert.equal(parseMission(JSON.stringify(saved)).energy, 5000)
+  saved.game.energy = 5001
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+
+  game.ship = 'fairie'
+  game.captivesDelivered = 20
+  game.energy = 3000
+  game.shields = 1250
+  game.torpedoes = 6
+  const replacement = JSON.parse(serializeMission(game))
+  assert.equal(parseMission(JSON.stringify(replacement)).energy, 3000)
+  replacement.game.energy = 3001
+  assert.throws(() => parseMission(JSON.stringify(replacement)), SaveError)
+})
+
 test('mission setup completes and saves with repeated random choices', () => {
   const game = newGame('long', 'impossible', () => 0)
   assert.equal(game.galaxy.flat().filter(q => q.system !== null).length, 31)

@@ -89,7 +89,7 @@ function consistent(game: Game): boolean {
       game.captivesDelivered < exchangeCaptivesRequired(game))) return false
   if (game.selfDestructed && !game.won && game.lost !== 'destruct' || game.lost === 'destruct' && !game.selfDestructed) return false
   if (!game.won && game.lost === null && (game.energy <= 0 || game.timeLeft <= 0 || game.crew === 0 || game.lifeSupportReserves < 0 || quadrant.stars < 0)) return false
-  if (!Number.isSafeInteger(game.energy) || !integer(game.shields, 0, limits.shields) ||
+  if (!Number.isSafeInteger(game.energy) || game.energy > limits.energy || !integer(game.shields, 0, limits.shields) ||
       game.stardate < game.startDate || game.klingons > 127 ||
       game.torpedoes > limits.torpedoes || game.brigSpace > 400 || game.crew > 387 ||
       game.ship === 'fairie' && (game.cloaked || game.deviceRepairs.cloak !== null || game.deviceRepairs.shuttle !== null)) return false
