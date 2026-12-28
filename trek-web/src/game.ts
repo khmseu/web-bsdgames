@@ -1,7 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
 // compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
-// and visual.c.
+// visual.c, and rest.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -375,7 +375,23 @@ function advanceTime(game: Game, elapsed: number): boolean {
   const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
   game.stardate += elapsed
   game.timeLeft -= elapsed
+  if (!outOfTime && elapsed > 0) {
+    const regenFactor = Math.max(0, (4 - skills.indexOf(game.skill)) * 0.05)
+    const regenerated = 1 - Math.exp(-regenFactor * elapsed)
+    game.shields = Math.trunc(game.shields + (1500 - game.shields) * regenerated)
+    game.energy = Math.trunc(game.energy + (5000 - game.energy) * regenerated)
+  }
   return outOfTime
+}
+
+function rest(game: Game, duration: number, confirmed: boolean): string {
+  if (!Number.isFinite(duration) || duration <= 0) return 'Rest duration must be a positive number.'
+  const percent = Math.floor(100 * duration / game.timeLeft + 0.5)
+  if (!Number.isFinite(percent) || !Number.isFinite(game.stardate + duration)) return 'Rest duration is too large.'
+  if (!confirmed && percent >= 70) return `Warning: resting would take ${percent}% of remaining time. Add yes to confirm or no to cancel.`
+  const outOfTime = advanceTime(game, duration)
+  const message = `Rested for ${duration.toFixed(2)} stardates.`
+  return outOfTime ? `${message}\n${lose(game, 'time')}` : message
 }
 
 function visualScan(game: Game, direction: number): string {
@@ -706,7 +722,7 @@ function computerMove(game: Game, args: string[], random: () => number): string 
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, computer chart|trajectory|course|move|score|pheff|warpcost|impcost, capture, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, computer chart|trajectory|course|move|score|pheff|warpcost|impcost, capture, shield up|down, dock, undock, rest duration [yes|no], warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
@@ -738,6 +754,14 @@ export function command(game: Game, input: string, random = Math.random): string
   if (matches('sh', 'shields')) {
     if (args.length !== 1 || !args[0] || !['u', 'up', 'd', 'do', 'dow', 'down'].includes(args[0])) return 'Usage: shield up|down'
     return setShields(game, args[0].startsWith('u'))
+  }
+  if (matches('r', 'rest')) {
+    if (args.length < 1 || args.length > 2 || !args[0] || (args[1] !== undefined && !['y', 'yes', 'n', 'no'].includes(args[1]))) {
+      return 'Usage: rest duration [yes|no]'
+    }
+    if (!Number.isFinite(Number(args[0])) || Number(args[0]) <= 0) return 'Rest duration must be a positive number.'
+    if (args[1] === 'n' || args[1] === 'no') return 'Rest cancelled.'
+    return rest(game, Number(args[0]), args[1] === 'y' || args[1] === 'yes')
   }
   if (matches('c', 'computer')) {
     if (args.length === 1 && args[0] && args[0].length >= 2 && 'chart'.startsWith(args[0])) return chart(game)

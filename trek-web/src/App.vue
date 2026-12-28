@@ -12,6 +12,8 @@ const visualDirection = ref(0)
 const distance = ref(0.1)
 const warpFactor = ref(5)
 const confirmRisk = ref(false)
+const restDuration = ref(0.5)
+const confirmRest = ref(false)
 const targetQuadrantX = ref(0)
 const targetQuadrantY = ref(0)
 const targetSectorX = ref(0)
@@ -35,6 +37,7 @@ function start() {
   game.value = newGame(length.value, skill.value)
   warpFactor.value = game.value.warp
   confirmRisk.value = false
+  confirmRest.value = false
   targetQuadrantX.value = game.value.quadrant[0]
   targetQuadrantY.value = game.value.quadrant[1]
   targetSectorX.value = game.value.sector[0]
@@ -56,6 +59,11 @@ function travel(engine: 'move' | 'impulse') {
 function computerTravel() {
   run(`computer move ${targetQuadrantX.value},${targetQuadrantY.value}/${targetSectorX.value},${targetSectorY.value}${confirmRisk.value ? ' yes' : ''}`)
   confirmRisk.value = false
+}
+
+function rest() {
+  run(`rest ${restDuration.value}${confirmRest.value ? ' yes' : ''}`)
+  confirmRest.value = false
 }
 </script>
 
@@ -140,6 +148,14 @@ function computerTravel() {
               {{ game.docked ? 'Undock' : 'Dock' }}
             </button>
           </div>
+          <form class="navigation-form" @submit.prevent="rest">
+            <label>Rest duration (stardates)
+              <input v-model.number="restDuration" type="number" min="0" step="any" required />
+            </label>
+            <label class="risk-confirm"><input v-model="confirmRest" type="checkbox" /> Confirm time warning</label>
+            <button type="submit">Rest</button>
+          </form>
+          <p class="hint">Energy and shields regenerate over time at lower skill levels. Attacks and repairs during rest are not yet implemented.</p>
         </section>
       </div>
 

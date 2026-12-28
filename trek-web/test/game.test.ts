@@ -153,6 +153,62 @@ test('visual scans report quadrant edges, reject invalid input, and can end the 
   assert.match(command(game, 'v 90'), /Mission failed/)
 })
 
+test('timed actions regenerate energy and shields at the difficulty-dependent rate', () => {
+  const game = openSector()
+  game.energy = 1000
+  game.shields = 200
+  const date = game.stardate
+  assert.match(command(game, 'r 1'), /Rested for 1\.00 stardates/)
+  assert.equal(game.energy, 1725)
+  assert.equal(game.shields, 435)
+  assert.equal(game.stardate, date + 1)
+  assert.equal(game.timeLeft, 7)
+
+  const scan = openSector()
+  scan.energy = 1000
+  scan.shields = 200
+  command(scan, 'visual 0')
+  assert.equal(scan.energy, 1039)
+  assert.equal(scan.shields, 212)
+
+  const highSkill = openSector()
+  highSkill.skill = 'commodore'
+  highSkill.energy = 1000
+  highSkill.shields = 200
+  command(highSkill, 'rest 1')
+  assert.equal(highSkill.energy, 1000)
+  assert.equal(highSkill.shields, 200)
+})
+
+test('rest validates duration and uses the rounded 70 percent confirmation threshold', () => {
+  const game = openSector()
+  game.timeLeft = 100
+  const before = structuredClone(game)
+  for (const input of ['rest', 'r 0', 'r -1', 'r nope', 'r Infinity', 'r 1 maybe', 'r 1e308 yes']) {
+    assert.match(command(game, input), /Usage|positive number|too large/, input)
+    assert.deepEqual(game, before, input)
+  }
+  assert.match(command(game, 'r 69.5'), /70% of remaining time/)
+  assert.match(command(game, 'r 69.5 no'), /cancelled/)
+  assert.deepEqual(game, before)
+  assert.match(command(game, 'r 69.5 yes'), /Rested/)
+  assert.equal(game.timeLeft, 30.5)
+  const below = openSector()
+  below.timeLeft = 100
+  assert.match(command(below, 'r 69.49'), /Rested/)
+})
+
+test('time defeat during rest happens before regeneration', () => {
+  const game = openSector()
+  game.energy = 1000
+  game.shields = 200
+  game.timeLeft = 1
+  assert.match(command(game, 'rest 1 yes'), /Mission failed: ran out of time/)
+  assert.equal(game.energy, 1000)
+  assert.equal(game.shields, 200)
+  assert.equal(game.lost, 'time')
+})
+
 test('warp and impulse navigation update position, energy, and time', () => {
   const game = openSector()
   const initialDate = game.stardate
@@ -160,12 +216,12 @@ test('warp and impulse navigation update position, energy, and time', () => {
   assert.deepEqual(game.sector, [4, 8])
   assert.equal(game.sectors[4]![5], '.')
   assert.equal(game.sectors[4]![8], 'E')
-  assert.equal(game.energy, 4925)
+  assert.equal(game.energy, 4926)
   assert.ok(Math.abs(game.stardate - initialDate - 0.12) < 1e-9)
   assert.ok(Math.abs(game.timeLeft - 7.88) < 1e-9)
   assert.match(command(game, 'i 270 0.2'), /arrived/)
   assert.deepEqual(game.sector, [4, 6])
-  assert.equal(game.energy, 4885)
+  assert.equal(game.energy, 4925)
   assert.ok(Math.abs(game.timeLeft - (7.88 - 0.2 / 0.095)) < 1e-9)
 })
 
@@ -175,7 +231,7 @@ test('navigation stops before obstacles and charges the original stopping penalt
   assert.match(command(game, 'move 90 0.5'), /navigation error/)
   assert.deepEqual(game.sector, [4, 6])
   assert.equal(game.sectors[4]![7], '*')
-  assert.equal(game.energy, 4850)
+  assert.equal(game.energy, 4851)
   assert.ok(Math.abs(game.timeLeft - 7.96) < 1e-9)
 })
 
@@ -237,12 +293,13 @@ test('a single confirmation covers both impulse warnings', () => {
   assert.match(command(game, 'i 90 0.1 maybe'), /Usage/)
   assert.deepEqual(game, before)
   assert.match(command(game, 'i 90 0.1 y'), /arrived/)
-  assert.equal(game.energy, 5)
+  assert.equal(game.energy, 953)
   assert.ok(game.timeLeft > 0)
 })
 
 test('travel ends the mission on energy or time depletion, unless stopped first', () => {
   const fatal = openSector()
+  fatal.skill = 'commodore'
   fatal.energy = 30
   assert.match(command(fatal, 'i 90 0.1 yes'), /Mission failed: ran out of energy/)
   assert.deepEqual(fatal.sector, [4, 6])
@@ -251,6 +308,12 @@ test('travel ends the mission on energy or time depletion, unless stopped first'
   const after = structuredClone(fatal)
   assert.match(command(fatal, 'status'), /Mission failed/)
   assert.deepEqual(fatal, after)
+
+  const regenerated = openSector()
+  regenerated.energy = 30
+  assert.match(command(regenerated, 'i 90 0.1 yes'), /arrived/)
+  assert.equal(regenerated.energy, 949)
+  assert.equal(regenerated.lost, null)
 
   const outOfTime = openSector()
   outOfTime.timeLeft = 0.1 / 0.095

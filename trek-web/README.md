@@ -13,13 +13,13 @@ for a production build. Game state currently lives in the browser and resets on 
 
 Implemented: mission setup, sector display, short-range, long-range and visual scans, galaxy chart, computer course
 and Klingon trajectory calculations, travel-cost and phaser-effectiveness estimates, status and score reports,
-shield control, starbase docking, initial warp and impulse navigation,
+shield control, starbase docking, resting and resource regeneration, initial warp and impulse navigation,
 automatic and manual phasers, single torpedoes and bursts, surrender requests, and defeat from time or energy depletion. Use
 the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`, `computer chart`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `computer move qx,qy/sx,sy [yes|no]` (or `computer move /sx,sy [yes|no]`),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`,
-`capture`, `shield up|down`, `dock`, `undock`, `warp factor`, `move course distance [yes|no]`,
+`capture`, `shield up|down`, `dock`, `undock`, `rest duration [yes|no]`, `warp factor`, `move course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
 in the command field. Commands accept the original
@@ -34,7 +34,10 @@ Use `yes` (or the navigation checkbox) to confirm both warnings, or `no` to canc
 The checkbox resets after each travel attempt.
 Computer-directed moves use the same warp checks and obstacle handling as manual
 travel. A rounded course or an obstacle may prevent arrival at the exact target.
-Courses that deplete energy or time end the mission.
+Energy and shields regenerate on timed actions at a rate determined by skill.
+Regeneration happens before the energy-depletion check; time depletion still ends
+the mission first. Resting warns when it would use 70% or more of the remaining
+time; add `yes` or use the confirmation checkbox to proceed.
 Visual scans report the three adjacent sectors in the selected direction and
 take 0.05 stardates; `?` denotes a position outside the quadrant.
 
@@ -44,7 +47,8 @@ Enemy power is tracked within a quadrant and, as in the original, resets on re-e
 Scores cover the mechanics implemented so far and are shown on victory or defeat.
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
 the last Klingon surrenders. Captives score only after delivery to a starbase.
-Commands do not trigger enemy attacks or events, and docking does not yet
+Commands do not trigger enemy attacks or events, including attacks, tractor beams,
+or repairs during rest, and docking does not yet
 reschedule repairs or deliver radio messages. Torpedoes can destroy starbases and
 inhabited systems, with score penalties; destroying the base while docked undocks
 the ship. Non-damaging torpedo misfires increase course deviation; misfires that
