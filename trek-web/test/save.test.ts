@@ -328,6 +328,22 @@ test('missions remain saveable after a remote scheduled supernova', () => {
   assert.deepEqual(parseMission(serializeMission(game)), game)
 })
 
+test('real hidden system-loss reports remain saveable after a supernova', () => {
+  const game = startSeededMission('short', 'novice', 0).game
+  const target = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y })))
+    .find(({ q, x, y }) => q.system !== null && q.klingons > 0 && q.klingons < game.klingons &&
+      (x !== game.quadrant[0] || y !== game.quadrant[1]))!
+  const system = target.q.system!
+  game.deviceRepairs.radio = game.stardate + 2
+  game.systemDistresses.push({ quadrant: [target.x, target.y], system, nextAt: game.stardate + 1, occupied: false, reported: false })
+  game.supernovaAt = game.stardate + 0.01
+  game.tractorAt = game.stardate + 100
+  const rolls = [(target.x + 0.5) / 8, (target.y + 0.5) / 8, 0.5]
+  command(game, 'visual 0', () => rolls.shift() ?? 0.5)
+  assert.deepEqual(game.pendingSystemLosses, [{ quadrant: [target.x, target.y], system }])
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+})
+
 test('pending remote starbase loss reports survive saving and reject duplicates', () => {
   const game = newGame('short', 'novice', seeded(7))
   const [x, y] = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y })))
