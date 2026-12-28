@@ -536,7 +536,7 @@ function destruct() {
         <label class="risk-confirm"><input v-model="raiseOnEntry" type="checkbox" /> Raise shields on hostile quadrant entry</label>
         <form class="navigation-form" @submit.prevent="run(`warp ${warpFactor}`)">
           <label>Warp factor
-            <input v-model.number="warpFactor" type="number" min="1" max="10" step="0.1" required />
+            <input v-model.number="warpFactor" type="number" min="1" max="10" step="any" required />
           </label>
           <button type="submit">Set warp</button>
         </form>
