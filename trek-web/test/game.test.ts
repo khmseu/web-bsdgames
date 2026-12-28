@@ -341,6 +341,37 @@ test('remote starbase loss reports are queued while the radio is damaged', () =>
   assert.doesNotMatch(command(game, 'rest 0.1', values()), /starbase in quadrant 2,2/i)
 })
 
+test('a supernova removes hidden distress for the base it destroys', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: null, klingons: 1, bases: 1, holes: 0 })
+  game.baseLocations = [[2, 2]]
+  game.klingons = 2
+  game.deviceRepairs.radio = game.stardate + 0.03
+  game.baseAttacks.push({ quadrant: [2, 2], destroyAt: game.stardate + 1, reported: false })
+  game.supernovaAt = game.stardate + 0.01
+  const output = command(game, 'rest 0.1', values(0.25, 0.25, 0.5))
+  assert.match(output, /radio repairs complete[\s\S]*starbase in quadrant 2,2 was destroyed/i)
+  assert.doesNotMatch(output, /under Klingon attack/i)
+  assert.deepEqual(game.baseAttacks, [])
+  assert.match(command(game, 'computer distresslist'), /No known distress/)
+})
+
+test('destruction of a docked starbase ends the attack and reschedules repairs', () => {
+  const game = openSector()
+  addCurrentBase(game)
+  game.sectors[4]![6] = '#'
+  game.galaxy[3]![3]!.klingons = 1
+  game.docked = true
+  game.shieldsUp = false
+  const start = game.stardate
+  game.deviceRepairs.phasers = start + 1
+  game.baseAttacks.push({ quadrant: [3, 3], destroyAt: start + 0.02, reported: true })
+  assert.match(command(game, 'rest 0.1', values()), /Starbase at 4,6 destroyed/)
+  assert.equal(game.docked, false)
+  assert.deepEqual(game.baseAttacks, [])
+  assert.ok(Math.abs(game.deviceRepairs.phasers! - start - 1.98) < 1e-9)
+})
+
 test('tractor beams interrupt timed actions and pull the ship to a Klingon quadrant', () => {
   const game = openSector()
   for (const q of game.galaxy.flat()) q.klingons = 0

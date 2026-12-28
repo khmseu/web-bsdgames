@@ -666,11 +666,14 @@ function selfDestruct(game: Game): string {
 }
 
 function destroyBase(game: Game, x: number, y: number, penalize = true): string {
+  const knownDistress = game.baseAttacks.some(attack => attack.reported &&
+    attack.quadrant[0] === game.quadrant[0] && attack.quadrant[1] === game.quadrant[1])
   removeBase(game, game.quadrant[0], game.quadrant[1])
   game.sectors[x]![y] = '.'
   if (penalize) game.basesDestroyed++
   setDocked(game, false)
-  return `Starbase at ${x},${y} destroyed.`
+  const report = `Starbase at ${x},${y} destroyed.`
+  return knownDistress ? `${report}\nDistress call for starbase in quadrant ${game.quadrant.join(',')} nullified.` : report
 }
 
 function removeBase(game: Game, qx: number, qy: number): void {
@@ -681,6 +684,7 @@ function removeBase(game: Game, qx: number, qy: number): void {
   const last = game.baseLocations.pop()!
   if (index < game.baseLocations.length) game.baseLocations[index] = last
   q.bases = 0
+  game.baseAttacks = game.baseAttacks.filter(attack => attack.quadrant[0] !== qx || attack.quadrant[1] !== qy)
   if (game.deviceRepairs.radio === null) {
     if (q.scanned !== null && q.scanned < 1000) q.scanned = q.scanned >= 10 ? q.scanned - 10 : null
     else if (q.scanned !== null && q.scanned > 1000) q.scanned = null
