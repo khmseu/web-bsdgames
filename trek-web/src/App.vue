@@ -61,9 +61,9 @@ const labels: Record<Sector, string> = {
   '.': 'Empty sector', E: 'Enterprise', K: 'Klingon', '#': 'Starbase',
   '@': 'Inhabited system', '*': 'Star', ' ': 'Black hole',
 }
-watch(log, () => {
+watch([log, () => log.value.length], () => {
   if (logElement.value && followLog.value) logElement.value.scrollTop = logElement.value.scrollHeight
-}, { deep: true, flush: 'post' })
+}, { flush: 'post' })
 
 function updateLogFollow() {
   const element = logElement.value
