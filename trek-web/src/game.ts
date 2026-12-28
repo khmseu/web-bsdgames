@@ -1947,7 +1947,37 @@ function computerMove(game: Game, args: string[], random: () => number): string 
   return `Computer course ${course}  dist ${distance.toFixed(3)}.\n${navigate(game, 'warp', course, distance, confirmation === 'y' || confirmation === 'yes', random)}`
 }
 
+function clearLocalDistress(game: Game): string[] {
+  const [x, y] = game.quadrant
+  if (game.galaxy[x]![y]!.klingons !== 0) return []
+  const messages: string[] = []
+  const attack = game.baseAttacks.find(item => item.reported && item.quadrant[0] === x && item.quadrant[1] === y)
+  if (attack) {
+    game.baseAttacks.splice(game.baseAttacks.indexOf(attack), 1)
+    messages.push(`Distress call for starbase in quadrant ${x},${y} nullified.`)
+  }
+  const call = game.systemDistresses.find(item => item.reported && item.quadrant[0] === x && item.quadrant[1] === y)
+  if (call) {
+    cancelSystemDistress(game, x, y)
+    messages.push(`Distress call for ${call.system} in quadrant ${x},${y} nullified.`)
+  }
+  return messages
+}
+
 export function command(game: Game, input: string, random = Math.random): string {
+  const [x, y] = game.quadrant
+  const [sx, sy] = game.sector
+  const klingons = game.galaxy[x]![y]!.klingons
+  const stardate = game.stardate
+  const output = executeCommand(game, input, random)
+  if (game.won || game.lost || game.terminated) return output
+  if (game.quadrant[0] === x && game.quadrant[1] === y &&
+      game.sector[0] === sx && game.sector[1] === sy &&
+      game.galaxy[x]![y]!.klingons === klingons && game.stardate === stardate) return output
+  return [output, ...clearLocalDistress(game)].join('\n')
+}
+
+function executeCommand(game: Game, input: string, random: () => number): string {
   const parts = input.trim().toLowerCase().split(';')
   if (parts.length > 1) {
     const first = parts[0]!.trim().match(/^(\S+)\s+(.+)$/)

@@ -109,7 +109,8 @@ delivered on docking or radio repair; distress cancellations caused by remote
 supernovas are also queued while the radio is damaged. Occupied systems can produce additional
 Klingons, reducing the time remaining for the mission.
 Short-range scans identify a distressed local system even when its radio call
-was not received.
+was not received. Clearing a quadrant of Klingons nullifies known local
+starbase and inhabited-system distress calls after the action.
 Device repair schedules progress on timed actions and take half as long while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and
 torpedo misfires can damage warp engines and torpedo tubes respectively.

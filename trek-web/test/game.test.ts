@@ -431,6 +431,28 @@ test('distress resolves without occupation if the Klingons leave in time', () =>
   assert.equal(game.galaxy[2]![2]!.system, 'Talos IV')
 })
 
+test('clearing local Klingons nullifies known starbase and system distress calls', () => {
+  const game = combatSector()
+  game.galaxy[3]![3]!.system = 'Rigel III'
+  addCurrentBase(game)
+  game.sectors[5]![6] = '#'
+  game.systemDistresses.push({ quadrant: [3, 3], system: 'Rigel III', nextAt: game.stardate + 1, occupied: true, reported: true })
+  game.baseAttacks.push({ quadrant: [3, 3], destroyAt: game.stardate + 1, reported: true })
+  const result = command(game, 'torpedo 90', values(0.5, 0.5, 0.5))
+  assert.match(result, /starbase in quadrant 3,3 nullified[\s\S]*Rigel III in quadrant 3,3 nullified/)
+  assert.equal(game.systemDistresses.length, 0)
+  assert.equal(game.baseAttacks.length, 0)
+})
+
+test('invalid commands do not change outstanding local distress calls', () => {
+  const game = openSector()
+  game.galaxy[3]![3]!.system = 'Rigel III'
+  game.systemDistresses.push({ quadrant: [3, 3], system: 'Rigel III', nextAt: game.stardate + 1, occupied: false, reported: true })
+  const before = structuredClone(game)
+  assert.match(command(game, 'rest nope'), /positive number/)
+  assert.deepEqual(game, before)
+})
+
 test('short-range scans identify local distress even when its radio report is hidden', () => {
   const game = openSector()
   Object.assign(game.galaxy[3]![3]!, { system: 'Talos IV', stars: 1 })
