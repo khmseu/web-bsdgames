@@ -1722,7 +1722,7 @@ function fireManualPhasers(game: Game, args: string[], random: () => number): st
   return firePhasers(game, 'manual', banks.reduce((total, bank) => total + bank.units, 0), banks, random)
 }
 
-function fireTorpedo(game: Game, course: number, random: () => number): { text: string; fired: boolean } {
+function fireTorpedo(game: Game, course: number, random: () => number): string {
   let deviation = Math.trunc((randomValue(random) + randomValue(random) - 1) * 20)
   const misfire = Math.abs(deviation) > 12
   let repairDuration = 0
@@ -1787,7 +1787,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
     if (enemy.power > 0) messages.push(`Hit on Klingon at ${hitX},${hitY}: extensive damage.`)
     else messages.push(...destroyKlingon(game, enemyIndex))
   }
-  return { text: messages.join('\n'), fired: true }
+  return messages.join('\n')
 }
 
 function fireTorpedoes(game: Game, course: number, spread: number | null, random: () => number, raiseOnEntry = false): string {
@@ -1799,11 +1799,11 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
   }
   if (game.torpedoes <= 0) return 'All photon torpedoes expended.'
   const usingStarbase = game.docked && game.torpedoRepairAt !== null
-  function finish(messages: string[], fired: boolean): string {
+  function finish(messages: string[]): string {
     if (usingStarbase) messages.unshift('Using starbase torpedo tubes.')
     if (!game.won && !game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
       messages.push(emergencyOverride(game, random, raiseOnEntry))
-    } else if (fired && !game.won && !game.lost) {
+    } else if (!game.won && !game.lost) {
       messages.push(...klingonAttack(game, random))
     }
     return messages.join('\n')
@@ -1811,19 +1811,13 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
   if (spread === null || game.torpedoes < 3) {
     const shot = fireTorpedo(game, course, random)
     const prefix = spread === null ? [] : ['No-burst mode selected: fewer than three torpedoes available.']
-    return finish([...prefix, shot.text], shot.fired)
+    return finish([...prefix, shot])
   }
 
   const messages: string[] = []
-  let fired = false
   for (let i = 0; i < 3; i++) {
     const shot = fireTorpedo(game, course + (i - 1) * spread, random)
-    fired ||= shot.fired
-    messages.push(`Torpedo ${i + 1}:\n${shot.text}`)
-    if (!shot.fired) {
-      messages.push(i === 0 ? 'Burst stopped; no shots fired.' : 'Burst stopped; earlier shots remain in effect.')
-      break
-    }
+    messages.push(`Torpedo ${i + 1}:\n${shot}`)
     if (game.won || game.lost) break
     if (game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
       messages.push('Burst stopped: supernova in this quadrant.')
@@ -1834,7 +1828,7 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
       break
     }
   }
-  return finish(messages, fired)
+  return finish(messages)
 }
 
 function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number, ram = false, raiseOnEntry = false): string {
