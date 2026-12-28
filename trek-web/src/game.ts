@@ -744,6 +744,7 @@ function scoreReport(game: Game): { text: string; total: number } {
   add(`${game.helpCalls} calls for help`, -100 * game.helpCalls)
   add(`${game.starsDestroyed} stars destroyed`, -5 * game.starsDestroyed)
   add(`${game.systemsDestroyed} inhabited starsystems destroyed`, -150 * game.systemsDestroyed)
+  if (game.ship === 'fairie') add('Penalty for abandoning ship', -200)
   add(`${game.captivesDelivered} Klingons captured`, 3 * game.captivesDelivered)
   add(`${game.casualties} casualties`, -game.casualties)
   lines.push(`TOTAL: ${total}`)

@@ -314,6 +314,7 @@ test('abandonment assigns a repaired replacement at a starbase', () => {
   assert.equal(game.shields, 1250)
   assert.equal(game.warpRepairAt, null)
   assert.ok(Object.values(game.deviceRepairs).every(date => date === null))
+  assert.match(command(game, 'computer score'), /Penalty for abandoning ship: -200/)
   assert.match(command(game, 'abandon'), /cannot be abandoned/)
 })
 
