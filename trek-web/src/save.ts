@@ -86,7 +86,7 @@ function consistent(game: Game): boolean {
   if (!Number.isSafeInteger(game.energy) || !integer(game.shields, 0, limits.shields) ||
       game.stardate < game.startDate || game.klingons > 127 ||
       game.torpedoes > limits.torpedoes || game.brigSpace > 400 || game.crew > 387 ||
-      game.ship === 'fairie' && game.cloaked) return false
+      game.ship === 'fairie' && (game.cloaked || game.deviceRepairs.cloak !== null || game.deviceRepairs.shuttle !== null)) return false
   if (game.galaxy.flat().some(q =>
     q.stars < 0
       ? q.klingons !== 0 || q.bases !== 0

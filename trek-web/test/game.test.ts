@@ -682,6 +682,18 @@ test('Klingon fire respects cloak and docking and can critically damage devices'
   assert.ok(game.casualties >= 2)
 })
 
+test('replacement-ship critical hits redistribute the absent cloak probability', () => {
+  const game = combatSector()
+  game.ship = 'fairie'
+  game.shields = 200
+  game.energy = 3000
+  game.enemies[0]!.power = 1000
+  const result = command(game, 'visual 0', values(0.99, 0, 0.5, 0, 0.9, 0, 0.5, 0.99))
+  assert.match(result, /Critical hit: Navigation system damaged/)
+  assert.equal(game.deviceRepairs.cloak, null)
+  assert.equal(game.deviceRepairs.shuttle, null)
+})
+
 test('shield and cloak transitions expose the ship to retaliation', () => {
   const game = combatSector()
   assert.match(command(game, 'shield down', values(0.99, 0.5, 0, 0.5, 0, 0.99)), /shields absorb 56, effective hit 56/)

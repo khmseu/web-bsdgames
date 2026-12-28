@@ -558,7 +558,7 @@ const damageOrder: (Device | 'warpRepairAt' | 'torpedoRepairAt' | null)[] = [
 ]
 
 function damageDevice(game: Game, device: typeof damageOrder[number], duration: number): void {
-  if (device === null) return
+  if (device === null || game.ship === 'fairie' && (device === 'cloak' || device === 'shuttle')) return
   if (device === 'warpRepairAt' || device === 'torpedoRepairAt') {
     game[device] = (game[device] ?? game.stardate) + duration
   } else {
@@ -1287,7 +1287,9 @@ function klingonAttack(game: Game, random: () => number, shieldsChanging = false
     maximum = Math.max(maximum, effective)
     game.energy -= effective
     if (effective >= (15 - (skills.indexOf(game.skill) + 1)) * (25 - randomInt(random, 12))) {
-      const weights = [70, 110, 110, 125, 125, 75, 150, 20, 35, 30, 20, 50, 80]
+      const weights = game.ship === 'fairie'
+        ? [75, 115, 114, 129, 129, 79, 154, 24, 39, 34, 24, 0, 84]
+        : [70, 110, 110, 125, 125, 75, 150, 20, 35, 30, 20, 50, 80]
       let selection = randomInt(random, 1000)
       let index = 0
       while (selection >= weights[index]!) selection -= weights[index++]!

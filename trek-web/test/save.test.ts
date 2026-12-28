@@ -45,6 +45,9 @@ test('replacement-ship limits are preserved and validated in saves', () => {
   game.shields = 1250
   game.torpedoes = 6
   assert.deepEqual(parseMission(serializeMission(game)), game)
+  game.deviceRepairs.shuttle = game.stardate + 1
+  assert.throws(() => serializeMission(game), SaveError)
+  game.deviceRepairs.shuttle = null
   game.torpedoes = 7
   assert.throws(() => serializeMission(game), SaveError)
 })
