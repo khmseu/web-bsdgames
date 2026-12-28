@@ -202,6 +202,12 @@ function exportLog() {
   }
 }
 
+function clearLog() {
+  if (!window.confirm('Clear the displayed command log? Command history will be kept.')) return
+  log.value = []
+  logNotice.value = 'Command log cleared; command history is unchanged.'
+}
+
 async function importMission(event: Event) {
   const input = event.target
   if (!(input instanceof HTMLInputElement)) throw new Error('Mission import input is unavailable.')
@@ -607,7 +613,10 @@ function destruct() {
       <section class="panel console" aria-labelledby="console-title">
         <div class="section-heading"><div><p class="eyebrow">BRIDGE COMMUNICATIONS</p><h2 id="console-title">Command log</h2></div><span class="hint">Enter ? for commands; use up/down arrows for history</span></div>
         <div ref="logElement" class="log" role="log" aria-live="polite"><pre v-for="(entry, index) in log" :key="index">{{ entry }}</pre></div>
-        <button type="button" @click="exportLog">Export command log</button>
+        <div class="actions">
+          <button type="button" @click="exportLog">Export command log</button>
+          <button type="button" :disabled="!log.length" @click="clearLog">Clear command log</button>
+        </div>
         <p v-if="logNotice" role="status">{{ logNotice }}</p>
         <form @submit.prevent="submitCommand">
           <label for="command" class="visually-hidden">Trek command</label>

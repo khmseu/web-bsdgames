@@ -62,6 +62,8 @@ draft. Other controls leave the command field unchanged. History is cleared when
 starting or loading a mission.
 Export command log downloads the currently displayed transcript as text; it is
 not a save file, and loading a mission starts a new transcript.
+Clear command log removes the displayed transcript after confirmation without
+changing the mission or command history.
 Multiple computer requests can be separated by semicolons, for example
 `computer score; chart`; processing stops if the mission ends.
 Courses are degrees (0 north, 90 east); distances are in quadrants.
