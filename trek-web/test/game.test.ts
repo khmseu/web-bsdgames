@@ -270,6 +270,12 @@ test('computer estimates phaser effectiveness and travel costs without changing 
   assert.deepEqual(game, before)
 })
 
+test('travel estimates retain precise distance and warp inputs', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  assert.match(command(game, 'computer warpcost 0.001 6.001'), /Warp 6\.001 distance 0\.001 costs/)
+  assert.match(command(game, 'computer impcost 0.001'), /Impulse distance 0\.001 costs/)
+})
+
 test('computer distress list reports known attacks but not hidden ones', () => {
   const game = newGame('short', 'novice', seeded(7))
   game.baseAttacks = [
