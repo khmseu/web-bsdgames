@@ -772,6 +772,15 @@ test('visual scans trigger Klingon fire, shield absorption, and energy loss', ()
   assert.equal(game.energy, 4910)
 })
 
+test('timed actions resolve retaliation before checking exhausted life support', () => {
+  const game = combatSector()
+  game.lifeSupportReserves = 0.01
+  game.deviceRepairs.lifeSupport = game.stardate + 1
+  const output = command(game, 'visual 0', values(0.99, 0, 0.5, 0, 0.99))
+  assert.match(output, /Klingon attack[\s\S]*life support reserves exhausted/)
+  assert.equal(game.lost, 'lifeSupport')
+})
+
 test('Klingons maneuver around occupied sectors before attacking', () => {
   const game = combatSector()
   game.sectors[4]![6] = '.'

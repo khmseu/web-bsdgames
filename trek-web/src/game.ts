@@ -1277,10 +1277,12 @@ function finishTimedAction(game: Game, message: string | ((elapsed: number) => s
   messages.push(...repaired)
   if (game.won || game.lost) return messages.join('\n')
   if (outOfTime) messages.push(lose(game, 'time'))
-  else if (game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
-  else if (game.energy <= 0) messages.push(lose(game, 'energy'))
-  else if (game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random))
-  else messages.push(...klingonAttack(game, random, false, undefined, transported))
+  else {
+    messages.push(...klingonAttack(game, random, false, undefined, transported))
+    if (!game.lost && game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
+    else if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
+    else if (!game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random))
+  }
   return messages.join('\n')
 }
 
