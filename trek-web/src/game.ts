@@ -1854,6 +1854,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   if (engine === 'warp' && game.warpRepairAt !== null) return 'Warp engines are damaged.'
   if (engine === 'impulse' && game.deviceRepairs.impulse !== null) return 'Impulse engines are damaged.'
   const speed = engine === 'warp' ? game.warp ** 2 / 10 : 0.095
+  if (!emergency && game.stardate + distance / speed === game.stardate) return 'Travel distance is too small to advance the stardate.'
   const estimatedPower = engine === 'warp' ? (distance + 0.05) * game.warp ** 3 : Math.trunc(20 + 100 * distance)
   const energyPercent = Math.floor(100 * estimatedPower / game.energy + 0.5)
   const timePercent = Math.floor(100 * distance / speed / game.timeLeft + 0.5)

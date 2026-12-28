@@ -304,6 +304,14 @@ test('rests too small to advance the stardate do not change the mission', () => 
   assert.deepEqual(game, before)
 })
 
+test('travel too short to advance the stardate does not change the mission', () => {
+  const game = openSector()
+  const before = structuredClone(game)
+  assert.match(command(game, 'move 90 1e-20', values(0.5)), /too small to advance the stardate/)
+  assert.match(command(game, 'impulse 90 1e-20', values(0.5)), /too small to advance the stardate/)
+  assert.deepEqual(game, before)
+})
+
 test('computer distress list reports known attacks but not hidden ones', () => {
   const game = newGame('short', 'novice', seeded(7))
   game.baseAttacks = [
