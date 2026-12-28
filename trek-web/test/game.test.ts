@@ -2168,6 +2168,18 @@ test('tracked device repairs reschedule at bases and complete on timed actions',
   assert.equal(game.deviceRepairs.phasers, null)
 })
 
+test('docked short scans and trajectories can use starbase scanners', () => {
+  const game = combatSector()
+  game.deviceRepairs.shortScan = game.stardate + 1
+  assert.match(command(game, 'srscan no'), /damaged/)
+  assert.match(command(game, 'computer trajectory'), /damaged/)
+  game.docked = true
+  assert.match(command(game, 'srscan no'), /Short range sensor scan/)
+  assert.equal(game.showScanStatus, false)
+  assert.match(command(game, 'computer trajectory'), /Klingon at/)
+  assert.notEqual(game.deviceRepairs.shortScan, null)
+})
+
 test('damaged scanners, phasers, and impulse engines reject use until repaired', () => {
   const game = combatSector()
   game.shieldsUp = false

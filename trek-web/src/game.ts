@@ -337,7 +337,7 @@ export function localSystemStatus(game: Game): string | null {
 }
 
 export function shortScan(game: Game): string {
-  if (game.deviceRepairs.shortScan !== null) return 'Short-range scanners are damaged.'
+  if (game.deviceRepairs.shortScan !== null && !game.docked) return 'Short-range scanners are damaged.'
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
   q.scanned = q.stars < 0 ? 1000 : scanValue(q)
   const system = localSystemStatus(game)
@@ -402,7 +402,7 @@ function courseTo(game: Game, quadrant: [number, number], sector: [number, numbe
 }
 
 function trajectory(game: Game): string {
-  if (game.deviceRepairs.shortScan !== null) return 'Short-range scanners are damaged.'
+  if (game.deviceRepairs.shortScan !== null && !game.docked) return 'Short-range scanners are damaged.'
   if (game.enemies.length === 0) return 'No Klingons in this quadrant.'
   return game.enemies.map(enemy =>
     `Klingon at ${enemy.x},${enemy.y}: ${courseTo(game, game.quadrant, [enemy.x, enemy.y])}`,
@@ -2115,7 +2115,7 @@ function executeCommand(game: Game, input: string, random: () => number): string
   }
   if (matches('s', 'srscan')) {
     if (args.length > 1 || (args[0] && !['y', 'ye', 'yes', 'n', 'no'].includes(args[0]))) return 'Usage: srscan [yes|no]'
-    if (game.deviceRepairs.shortScan !== null) return 'Short-range scanners are damaged.'
+    if (game.deviceRepairs.shortScan !== null && !game.docked) return 'Short-range scanners are damaged.'
     if (args[0]) game.showScanStatus = args[0].startsWith('y')
     return shortScan(game)
   }

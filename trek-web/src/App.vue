@@ -251,13 +251,13 @@ function destruct() {
             <div><p class="eyebrow">QUADRANT {{ game.quadrant.join(',') }}</p><h2 id="scan-title">Short-range scan</h2></div>
             <span :class="['condition', condition(game).toLowerCase()]">{{ condition(game) }}</span>
           </div>
-          <div v-if="game.deviceRepairs.shortScan === null" class="sector-grid" role="grid" aria-label="Sector map">
+          <div v-if="game.deviceRepairs.shortScan === null || game.docked" class="sector-grid" role="grid" aria-label="Sector map">
             <div v-for="(row, x) in game.sectors" :key="x" role="row" class="sector-row">
               <span v-for="(cell, y) in row" :key="y" role="gridcell" :class="['sector', { ship: cell === 'E', enemy: cell === 'K' }]" :aria-label="`${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`" :title="`${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`">{{ cell === ' ' ? '○' : cell }}</span>
             </div>
           </div>
           <p v-else class="notice">Short-range scanners are damaged. Use a visual scan to inspect adjacent sectors.</p>
-          <p v-if="game.deviceRepairs.shortScan === null && localSystem">{{ localSystem }}</p>
+          <p v-if="(game.deviceRepairs.shortScan === null || game.docked) && localSystem">{{ localSystem }}</p>
           <p class="legend">E {{ shipName(game) }} &nbsp; K Klingon &nbsp; # Starbase &nbsp; @ System &nbsp; * Star &nbsp; ○ Black hole</p>
           <fieldset class="mission-controls" :disabled="missionEnded">
             <form class="navigation-form" @submit.prevent="run(`visual ${visualDirection}`)">
