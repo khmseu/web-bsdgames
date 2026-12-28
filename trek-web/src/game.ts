@@ -88,6 +88,8 @@ export interface Game {
   tractorAt: number | null
   baseAttackAt: number | null
   systemDistressAt: number | null
+  snapshotAt: number | null
+  snapshotTaken: boolean
   systemDistresses: SystemDistress[]
   pendingSystemLosses: { quadrant: [number, number]; system: string }[]
   baseAttacks: BaseAttack[]
@@ -289,6 +291,8 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     tractorAt: scheduleTractor(stardate, length, klingons, random),
     baseAttackAt: scheduleBaseAttack(stardate, length, random),
     systemDistressAt: scheduleBaseAttack(stardate, length, random),
+    snapshotAt: scheduleSupernova(stardate, length, random),
+    snapshotTaken: false,
     systemDistresses: [],
     pendingSystemLosses: [],
     baseAttacks: [],
@@ -1180,6 +1184,7 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
   if (game.tractorAt === null) game.tractorAt = scheduleTractor(game.stardate, game.length, game.klingons, random)
   if (game.baseAttackAt === null && game.baseLocations.length > 0) game.baseAttackAt = scheduleBaseAttack(game.stardate, game.length, random)
   if (game.systemDistressAt === null) game.systemDistressAt = scheduleBaseAttack(game.stardate, game.length, random)
+  if (game.snapshotAt === null) game.snapshotAt = scheduleSupernova(game.stardate, game.length, random)
   for (const call of game.systemDistresses) {
     if (call.occupied && call.nextAt === null) {
       call.nextAt = game.stardate + Math.max(2 * randomValue(random), Math.abs(game.stardate) * Number.EPSILON)
@@ -1190,6 +1195,7 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
     const tractor = game.tractorAt
     const baseAttack = game.baseAttackAt ?? Infinity
     const systemIssue = game.systemDistressAt
+    const snapshot = game.snapshotAt
     const occupation = game.systemDistresses.reduce<SystemDistress | undefined>((earliest, call) =>
       call.nextAt !== null && (!earliest || call.nextAt < earliest.nextAt!) ? call : earliest, undefined)
     const destruction = game.baseAttacks.reduce<BaseAttack | undefined>((earliest, attack) =>
@@ -1197,7 +1203,7 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
     const radioRepair = stopOnDistress && (game.baseAttacks.some(attack => !attack.reported) ||
       game.systemDistresses.some(call => !call.reported))
       ? game.deviceRepairs.radio ?? Infinity : Infinity
-    const next = Math.min(supernova, tractor, baseAttack, systemIssue, radioRepair, destruction?.destroyAt ?? Infinity, occupation?.nextAt ?? Infinity)
+    const next = Math.min(supernova, tractor, baseAttack, systemIssue, snapshot, radioRepair, destruction?.destroyAt ?? Infinity, occupation?.nextAt ?? Infinity)
     if (next >= target || next >= game.stardate + game.timeLeft) break
     const step = Math.max(0, next - game.stardate)
     remaining -= step
@@ -1235,6 +1241,9 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
         if (!spaceWarp && !deferResources) applyTimeResources(game, actual)
         return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true }
       }
+    } else if (next === snapshot) {
+      game.snapshotTaken = true
+      game.snapshotAt = scheduleSupernova(game.stardate, game.length, random)
     } else if (next === radioRepair) {
       game.deviceRepairs.radio = null
       messages.push(`${deviceNames.radio} repairs complete.`, ...receiveDistressReports(game))
@@ -1899,12 +1908,14 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
       messages.push('High-warp equilibrium restored.')
     } else {
       const event = randomInt(random, 100)
-      if (event < 70) {
+      if (event < 35 || event < 70 && !game.snapshotTaken) {
         const jump = (game.warp - 8) * traveled * (randomValue(random) + 1)
         game.stardate += jump
         delayRepairs(game, jump)
         if (game.tractorAt !== null) game.tractorAt += jump
         messages.push(`Positive time portal entered; stardate ${game.stardate.toFixed(2)}.`)
+      } else if (event < 70) {
+        messages.push(`Negative time portal entered; stardate ${game.stardate.toFixed(2)}.`)
       } else if (event < 80) {
         messages.push(lose(game, 'warp'))
         return messages.join('\n')

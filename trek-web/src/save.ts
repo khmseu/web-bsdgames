@@ -56,13 +56,14 @@ function isGame(value: unknown): value is Game {
   if (!['stardate', 'startDate', 'timeLeft', 'energy', 'shields', 'warp', 'lifeSupportReserves'].every(field => finite(value[field]))) return false
   if (!['klingons', 'klingonsKilled', 'basesDestroyed', 'systemsDestroyed', 'starsDestroyed', 'helpCalls', 'casualties',
     'klingonPower', 'torpedoes', 'crew', 'brigSpace', 'captivesDelivered'].every(field => integer(value[field], 0))) return false
-  if (!['shieldsUp', 'cloaked', 'cloakReady', 'docked', 'won', 'terminated', 'selfDestructed', 'showScanStatus', 'navigationUncalibrated'].every(field => typeof value[field] === 'boolean')) return false
+  if (!['shieldsUp', 'cloaked', 'cloakReady', 'docked', 'won', 'terminated', 'selfDestructed', 'showScanStatus', 'navigationUncalibrated', 'snapshotTaken'].every(field => typeof value[field] === 'boolean')) return false
   if (!(value.torpedoRepairAt === null || finite(value.torpedoRepairAt)) ||
       !(value.warpRepairAt === null || finite(value.warpRepairAt)) ||
       !(value.supernovaAt === null || finite(value.supernovaAt)) ||
       !(value.tractorAt === null || finite(value.tractorAt)) ||
       !(value.baseAttackAt === null || finite(value.baseAttackAt)) ||
       !(value.systemDistressAt === null || finite(value.systemDistressAt)) ||
+      !(value.snapshotAt === null || finite(value.snapshotAt)) ||
       !(value.promotion === null || typeof value.promotion === 'string') ||
       !(value.lost === null || typeof value.lost === 'string' && ['energy', 'time', 'nova', 'supernova', 'rematerialization', 'warp', 'star', 'destruct', 'lifeSupport', 'crew', 'barrier', 'attack', 'captured'].includes(value.lost)) ||
       !finite(value.warp) || value.warp < 1 || value.warp > 10) return false
@@ -125,7 +126,7 @@ function consistent(game: Game): boolean {
 
 export function serializeMission(game: Game): string {
   if (!isGame(game) || !consistent(game)) throw new SaveError('Current mission state is invalid and was not saved.')
-  return JSON.stringify({ version: 16, game })
+  return JSON.stringify({ version: 17, game })
 }
 
 export function saveMission(storage: Storage, game: Game): void {
@@ -150,11 +151,11 @@ export function parseMission(saved: string): Game {
     if (!(error instanceof SyntaxError)) throw error
     throw new SaveError('Saved mission is not valid JSON.')
   }
-  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10 && value.version !== 11 && value.version !== 12 && value.version !== 13 && value.version !== 14 && value.version !== 15 && value.version !== 16) {
+  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10 && value.version !== 11 && value.version !== 12 && value.version !== 13 && value.version !== 14 && value.version !== 15 && value.version !== 16 && value.version !== 17) {
     throw new SaveError('Saved mission is invalid or uses an unsupported version.')
   }
   let game = value.game
-  if (value.version !== 16 && object(game)) {
+  if (value.version !== 17 && object(game)) {
     const skill = ['novice', 'fair', 'good', 'expert', 'commodore', 'impossible'].indexOf(String(game.skill))
     if (skill < 0) throw new SaveError('Saved mission is invalid or uses an unsupported version.')
     game = {
@@ -173,7 +174,9 @@ export function parseMission(saved: string): Game {
       ...(value.version < 13 ? { systemDistresses: [] } : {}),
       ...(value.version < 14 ? { pendingSystemLosses: [] } : {}),
       ...(value.version < 15 ? { ship: 'enterprise' } : {}),
-      terminated: false,
+      ...(value.version < 16 ? { terminated: false } : {}),
+      snapshotAt: null,
+      snapshotTaken: false,
     }
   }
   if (!isGame(game) || !consistent(game)) throw new SaveError('Saved mission is invalid or uses an unsupported version.')

@@ -139,7 +139,10 @@ to escape, including after a chain reaction. Emergency escape begins after the
 burst finishes or its tubes are damaged. Bursts use three torpedoes and an angle from 1 to 15 degrees,
 or fall back to a single shot when fewer than three torpedoes remain.
 Warp travel above factor 6 risks engine damage and a shortened trip. Above warp 9,
-time portals, hull implosion, and extensive device damage can occur. Crossing the galactic barrier causes a
+time portals, hull implosion, and extensive device damage can occur. The Debian
+source's negative-portal branch overwrites its snapshot rather than restoring
+it, so this port likewise reports the portal without rewinding the galaxy.
+Crossing the galactic barrier causes a
 space warp to a random quadrant and delays repairs, unless the computer is
 damaged, in which case the ship is destroyed. Entering a supernova quadrant
 triggers an emergency warp attempt; damaged engines or failure to escape can

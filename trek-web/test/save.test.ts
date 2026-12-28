@@ -46,7 +46,7 @@ test('termination persists and older missions remain active', () => {
   const previous = JSON.parse(serializeMission(game))
   previous.version = 15
   delete previous.game.terminated
-  assert.deepEqual(parseMission(JSON.stringify(previous)), game)
+  assert.deepEqual(parseMission(JSON.stringify(previous)), { ...game, snapshotAt: null, snapshotTaken: false })
   command(game, 'terminate yes')
   assert.deepEqual(parseMission(serializeMission(game)), game)
   game.lost = 'time'
@@ -58,7 +58,7 @@ test('replacement-ship limits are preserved and validated in saves', () => {
   const previous = JSON.parse(serializeMission(game))
   previous.version = 14
   delete previous.game.ship
-  assert.deepEqual(parseMission(JSON.stringify(previous)), game)
+  assert.deepEqual(parseMission(JSON.stringify(previous)), { ...game, snapshotAt: null, snapshotTaken: false })
   game.ship = 'fairie'
   game.captivesDelivered = 20
   game.energy = 3000
@@ -73,6 +73,19 @@ test('replacement-ship limits are preserved and validated in saves', () => {
   game.deviceRepairs.shuttle = null
   game.torpedoes = 7
   assert.throws(() => serializeMission(game), SaveError)
+})
+
+test('snapshot schedule and availability round-trip and migrate from version 16', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const previous = JSON.parse(serializeMission(game))
+  previous.version = 16
+  delete previous.game.snapshotAt
+  delete previous.game.snapshotTaken
+  assert.deepEqual(parseMission(JSON.stringify(previous)), { ...game, snapshotAt: null, snapshotTaken: false })
+  game.snapshotTaken = true
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+  previous.version = 17
+  assert.throws(() => parseMission(JSON.stringify(previous)), SaveError)
 })
 
 test('abandonment outcomes remain saveable', () => {
@@ -136,7 +149,7 @@ test('active starbase attacks survive save migration and reject malformed entrie
   assert.deepEqual(parseMission(JSON.stringify(saved)), game)
   saved.version = 10
   delete saved.game.pendingBaseLosses
-  assert.deepEqual(parseMission(JSON.stringify(saved)), { ...game, systemDistressAt: null })
+  assert.deepEqual(parseMission(JSON.stringify(saved)), { ...game, systemDistressAt: null, snapshotAt: null })
   saved.game.baseAttacks[0].destroyAt = null
   assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
 })
@@ -194,7 +207,7 @@ test('queued system-loss notices round-trip and migrate older saves', () => {
   const old = JSON.parse(serializeMission(game))
   old.version = 13
   delete old.game.pendingSystemLosses
-  assert.deepEqual(parseMission(JSON.stringify(old)), { ...game, pendingSystemLosses: [] })
+  assert.deepEqual(parseMission(JSON.stringify(old)), { ...game, pendingSystemLosses: [], snapshotAt: null })
 })
 
 test('loading reports missing, corrupt, incompatible, and inconsistent saves', () => {
@@ -252,15 +265,15 @@ test('older missions migrate without changing gameplay and damaged devices round
   old.version = 1
   delete old.game.casualties
   delete old.game.selfDestructed
-  assert.deepEqual(parseMission(JSON.stringify(old)), { ...game, supernovaAt: null, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null })
+  assert.deepEqual(parseMission(JSON.stringify(old)), { ...game, supernovaAt: null, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null, snapshotAt: null })
   const version2 = JSON.parse(serializeMission(game))
   version2.version = 2
   delete version2.game.deviceRepairs
-  assert.deepEqual(parseMission(JSON.stringify(version2)), { ...game, supernovaAt: null, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null })
+  assert.deepEqual(parseMission(JSON.stringify(version2)), { ...game, supernovaAt: null, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null, snapshotAt: null })
   const version3 = JSON.parse(serializeMission(game))
   version3.version = 3
   delete version3.game.lifeSupportReserves
-  assert.deepEqual(parseMission(JSON.stringify(version3)), { ...game, supernovaAt: null, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null })
+  assert.deepEqual(parseMission(JSON.stringify(version3)), { ...game, supernovaAt: null, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null, snapshotAt: null })
   const version4 = JSON.parse(serializeMission(game))
   version4.version = 4
   version4.game.lifeSupportReserves = 0.25
@@ -277,23 +290,23 @@ test('older missions migrate without changing gameplay and damaged devices round
   const version7 = JSON.parse(serializeMission(game))
   version7.version = 7
   delete version7.game.tractorAt
-  assert.deepEqual(parseMission(JSON.stringify(version7)), { ...game, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null })
+  assert.deepEqual(parseMission(JSON.stringify(version7)), { ...game, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null, snapshotAt: null })
   const version8 = JSON.parse(serializeMission(game))
   version8.version = 8
   delete version8.game.baseAttackAt
-  assert.deepEqual(parseMission(JSON.stringify(version8)), { ...game, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null })
+  assert.deepEqual(parseMission(JSON.stringify(version8)), { ...game, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null, snapshotAt: null })
   const version9 = JSON.parse(serializeMission(game))
   version9.version = 9
   delete version9.game.baseAttacks
-  assert.deepEqual(parseMission(JSON.stringify(version9)), { ...game, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null })
+  assert.deepEqual(parseMission(JSON.stringify(version9)), { ...game, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null, snapshotAt: null })
   const version10 = JSON.parse(serializeMission(game))
   version10.version = 10
   delete version10.game.pendingBaseLosses
-  assert.deepEqual(parseMission(JSON.stringify(version10)), { ...game, pendingBaseLosses: [], systemDistressAt: null })
+  assert.deepEqual(parseMission(JSON.stringify(version10)), { ...game, pendingBaseLosses: [], systemDistressAt: null, snapshotAt: null })
   const version11 = JSON.parse(serializeMission(game))
   version11.version = 11
   delete version11.game.systemDistressAt
-  assert.deepEqual(parseMission(JSON.stringify(version11)), { ...game, systemDistressAt: null })
+  assert.deepEqual(parseMission(JSON.stringify(version11)), { ...game, systemDistressAt: null, snapshotAt: null })
   game.cloaked = true
   game.cloakReady = false
   assert.deepEqual(parseMission(serializeMission(game)), game)

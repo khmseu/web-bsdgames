@@ -55,21 +55,24 @@ test('high generated enemy counts follow the original signed-char fallback', () 
 
 test('new missions schedule random events with the original exponential delays', () => {
     const next = seeded(7)
+    let earliest = 0
     let first = 0
     let earlier = 0
     let previous = 0
     let last = 0
     const game = newGame('short', 'novice', () => {
+      earliest = first
       first = earlier
       earlier = previous
       previous = last
       last = next()
       return last
     })
-    assert.ok(Math.abs(game.supernovaAt! - game.stardate + 4 * Math.log(first)) < 1e-9)
-    assert.ok(Math.abs(game.tractorAt! - game.stardate + 200 * Math.log(earlier) / game.klingons) < 1e-9)
-    assert.ok(Math.abs(game.baseAttackAt! - game.stardate + 8 * Math.log(previous)) < 1e-9)
-    assert.ok(Math.abs(game.systemDistressAt! - game.stardate + 8 * Math.log(last)) < 1e-9)
+    assert.ok(Math.abs(game.supernovaAt! - game.stardate + 4 * Math.log(earliest)) < 1e-9)
+    assert.ok(Math.abs(game.tractorAt! - game.stardate + 200 * Math.log(first) / game.klingons) < 1e-9)
+    assert.ok(Math.abs(game.baseAttackAt! - game.stardate + 8 * Math.log(earlier)) < 1e-9)
+    assert.ok(Math.abs(game.systemDistressAt! - game.stardate + 8 * Math.log(previous)) < 1e-9)
+    assert.ok(Math.abs(game.snapshotAt! - game.stardate + 4 * Math.log(last)) < 1e-9)
 })
 
     test('scheduled distant supernovas destroy local contents without captain penalties', () => {
@@ -265,6 +268,7 @@ function openSector(): Game {
   game.tractorAt = game.stardate + 1000000
   game.baseAttackAt = game.stardate + 1000000
   game.systemDistressAt = game.stardate + 1000000
+  game.snapshotAt = game.stardate + 1000000
   game.quadrant = [3, 3]
   game.sector = [4, 5]
   game.sectors = Array.from({ length: 10 }, () => Array<Sector>(10).fill('.'))
@@ -1203,6 +1207,24 @@ test('warp above nine can travel normally or enter a positive time portal', () =
   assert.ok(Math.abs(portal.timeLeft - time + 0.02) < 1e-9)
   assert.ok(Math.abs(portal.torpedoRepairAt! - date - 1.6) < 1e-9)
   assert.ok(Math.abs(portal.tractorAt! - date - 1.1) < 1e-9)
+})
+
+test('scheduled snapshots enable the Debian negative-portal branch', () => {
+  const game = openSector()
+  const date = game.stardate
+  game.snapshotAt = date + 0.05
+  command(game, 'visual 0')
+  assert.equal(game.snapshotTaken, false)
+  command(game, 'visual 0', values(0.5))
+  assert.equal(game.snapshotTaken, true)
+  assert.ok(game.snapshotAt! > game.stardate)
+  game.warp = 10
+  game.torpedoRepairAt = game.stardate + 1
+  const before = game.stardate
+  const output = command(game, 'move 90 0.2', values(0.99, 0, 0.69))
+  assert.match(output, /Negative time portal entered/)
+  assert.ok(Math.abs(game.stardate - before - 0.02) < 1e-9)
+  assert.equal(game.torpedoRepairAt, before + 1)
 })
 
 test('extreme warp can implode the ship or damage its devices', () => {
