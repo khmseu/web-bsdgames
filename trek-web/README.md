@@ -24,7 +24,7 @@ the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `computer move qx,qy/sx,sy [yes|no]` (or `computer move /sx,sy [yes|no]`),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`, `computer distresslist`,
-`capture`, `help`, `abandon`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no] [stop]`, `warp factor`, `move|ram course distance [yes|no]`,
+`capture`, `help`, `abandon`, `terminate yes|no`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no] [stop]`, `warp factor`, `move|ram course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
 in the command field. Commands accept the original
@@ -74,6 +74,8 @@ An exchange supplies the Fairie Queene at a randomly selected starbase, with
 cannot be abandoned, and disqualifies promotion. Its sector marker remains `E`.
 The button asks for confirmation; entering `abandon` executes it immediately.
 Ship status shows shuttle and transporter condition and the exchange threshold.
+Use `terminate yes` to end a mission without destroying the ship; `terminate no`
+cancels. The ended mission and its score can still be saved or exported.
 Self-destruct requires confirmation rather than the original password and
 applies the original blast, casualty, and score rules.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.

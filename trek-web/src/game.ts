@@ -116,6 +116,7 @@ export interface Game {
   brigSpace: number
   captivesDelivered: number
   won: boolean
+  terminated: boolean
   selfDestructed: boolean
   promotion: string | null
   lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | 'destruct' | 'lifeSupport' | 'crew' | 'barrier' | 'attack' | 'captured' | null
@@ -288,7 +289,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: (6 - skillValue) * 2, navigationUncalibrated: false, shields: 1500, shieldsUp: true, cloaked: false, cloakReady: true, docked: false,
-    crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, selfDestructed: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
+    crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, terminated: false, selfDestructed: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
   }
 }
 
@@ -1960,12 +1961,19 @@ export function command(game: Game, input: string, random = Math.random): string
     return messages.join('\n')
   }
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture, help, abandon, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no] [stop], warp factor, move|ram|impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture, help, abandon, terminate yes|no, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no] [stop], warp factor, move|ram|impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && game.deviceRepairs.computer !== null) return 'Computer is damaged.'
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
   if (game.lost) return 'Mission failed. Start a new mission to continue.'
+  if (game.terminated) return 'Mission terminated. Start a new mission to continue.'
+  if (word === 'terminate') {
+    if (args.length !== 1 || !['yes', 'y', 'no', 'n'].includes(args[0]!)) return 'Usage: terminate yes|no (confirmation required)'
+    if (args[0]!.startsWith('n')) return 'Mission termination cancelled.'
+    game.terminated = true
+    return 'Mission terminated. Start a new mission to continue.'
+  }
   if (word === 'destruct') {
     if (args.length !== 1 || !['yes', 'y', 'no', 'n'].includes(args[0]!)) return 'Usage: destruct yes|no (confirmation required)'
     if (game.deviceRepairs.computer !== null) return 'Computer is damaged.'

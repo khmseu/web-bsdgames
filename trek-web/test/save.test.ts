@@ -34,6 +34,18 @@ test('a saved mission round-trips and remains playable', () => {
   assert.ok(loaded.stardate > game.stardate)
 })
 
+test('termination persists and older missions remain active', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const previous = JSON.parse(serializeMission(game))
+  previous.version = 15
+  delete previous.game.terminated
+  assert.deepEqual(parseMission(JSON.stringify(previous)), game)
+  command(game, 'terminate yes')
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+  game.lost = 'time'
+  assert.throws(() => serializeMission(game), SaveError)
+})
+
 test('replacement-ship limits are preserved and validated in saves', () => {
   const game = newGame('short', 'novice', seeded(7))
   const previous = JSON.parse(serializeMission(game))

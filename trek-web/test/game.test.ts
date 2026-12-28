@@ -216,6 +216,20 @@ test('computer accepts multiple requests separated by semicolons', () => {
   }
 })
 
+test('terminating a mission requires confirmation and leaves its score available', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const before = structuredClone(game)
+  assert.match(command(game, 'terminate'), /confirmation required/)
+  assert.match(command(game, 'terminate no'), /cancelled/)
+  assert.deepEqual(game, before)
+  assert.match(command(game, 'terminate yes'), /Mission terminated/)
+  assert.equal(game.terminated, true)
+  assert.match(command(game, 'computer score'), /TOTAL:/)
+  const ended = structuredClone(game)
+  assert.match(command(game, 'move 90 1'), /Mission terminated/)
+  assert.deepEqual(game, ended)
+})
+
 test('computer estimates reject invalid or unrepresentable values without changing state', () => {
   const game = newGame('short', 'novice', seeded(7))
   const before = structuredClone(game)
