@@ -1245,7 +1245,7 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
       ? game.deviceRepairs.radio ?? Infinity : Infinity
     const next = Math.min(supernova, tractor, baseAttack, systemIssue, snapshot, radioRepair, destruction?.destroyAt ?? Infinity, occupation?.nextAt ?? Infinity)
     if (next >= target || next >= game.stardate + game.timeLeft) break
-    const step = Math.max(0, next - game.stardate)
+    const step = next - game.stardate
     remaining -= step
     const segment = advanceTimeSegment(game, step)
     messages.push(...segment.repaired)

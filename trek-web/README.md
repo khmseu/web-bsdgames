@@ -193,6 +193,8 @@ Setting warp above factor 6 warns of engine damage and a shortened trip. Above w
 time portals, hull implosion, and extensive device damage can occur. The Debian
 source's negative-portal branch overwrites its snapshot rather than restoring
 it, so this port likewise reports the portal without rewinding the galaxy.
+After a positive portal, events passed by the jump are processed at their
+scheduled dates before normal travel time completes.
 Crossing the galactic barrier causes a
 space warp to a random quadrant and delays repairs, unless the computer is
 damaged, in which case the ship is destroyed. Entering a supernova quadrant

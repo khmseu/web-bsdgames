@@ -1518,6 +1518,34 @@ test('warp above nine can travel normally or enter a positive time portal', () =
   assert.ok(Math.abs(portal.tractorAt! - date - 1.1) < 1e-9)
 })
 
+test('positive portals process overdue events at their scheduled dates', () => {
+  const game = openSector()
+  game.warp = 10
+  const date = game.stardate
+  const time = game.timeLeft
+  game.snapshotAt = date + 0.05
+  const delaySample = Math.exp(-0.2 / 4)
+  const result = command(game, 'move 90 0.2', values(0.99, 0, 0.1, 0.5, delaySample, delaySample, delaySample))
+  assert.match(result, /Positive time portal entered/)
+  assert.equal(game.snapshotTaken, true)
+  assert.ok(Math.abs(game.snapshotAt! - date - 0.65) < 1e-9)
+  assert.ok(Math.abs(game.stardate - date - 0.62) < 1e-9)
+  assert.ok(Math.abs(game.timeLeft - time + 0.02) < 1e-9)
+})
+
+test('overdue reinforcements affect resources from their scheduled date after a portal', () => {
+  const game = openSector()
+  game.warp = 10
+  const date = game.stardate
+  game.klingons = 2
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1, bases: 0, holes: 0 })
+  game.systemDistresses.push({ quadrant: [2, 2], system: 'Talos IV', nextAt: date + 0.1, occupied: true, reported: true })
+  command(game, 'move 90 0.2', values(0.99, 0, 0.1, 0.5, 0.5))
+  assert.equal(game.klingons, 3)
+  assert.ok(Math.abs(game.timeLeft - (8.5 * 2 / 3 - 0.52)) < 1e-9)
+  assert.ok(Math.abs(game.stardate - date - 0.62) < 1e-9)
+})
+
 test('scheduled snapshots enable the Debian negative-portal branch', () => {
   const game = openSector()
   const date = game.stardate
