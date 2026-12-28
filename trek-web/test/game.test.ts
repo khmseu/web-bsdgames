@@ -917,6 +917,36 @@ test('timed actions resolve retaliation before checking exhausted life support',
   assert.equal(game.lost, 'lifeSupport')
 })
 
+test('time depletion stops at the first event after the deadline without executing it', () => {
+  for (const repairFirst of [false, true]) {
+    const game = openSector()
+    const start = game.stardate
+    game.timeLeft = 0.01
+    game.supernovaAt = start + 0.04
+    game.warpRepairAt = start + 0.005
+    if (repairFirst) game.deviceRepairs.radio = start + 0.03
+    const output = command(game, 'visual 0', values(0.5))
+    assert.match(output, /warp engine repairs complete[\s\S]*ran out of time/)
+    assert.doesNotMatch(output, /supernova|radio repairs complete/i)
+    assert.ok(Math.abs(game.stardate - start - (repairFirst ? 0.03 : 0.04)) < 1e-9)
+    assert.equal(game.deviceRepairs.radio, repairFirst ? start + 0.03 : null)
+    assert.equal(game.supernovaAt, start + 0.04)
+  }
+  const atDeadline = openSector()
+  const start = atDeadline.stardate
+  atDeadline.timeLeft = 0.02
+  atDeadline.warpRepairAt = start + 0.02
+  assert.match(command(atDeadline, 'visual 0'), /ran out of time/)
+  assert.equal(atDeadline.warpRepairAt, start + 0.02)
+  assert.equal(atDeadline.stardate, start + 0.02)
+
+  const noEvent = openSector()
+  const before = noEvent.stardate
+  noEvent.timeLeft = 0.02
+  assert.match(command(noEvent, 'visual 0'), /ran out of time/)
+  assert.equal(noEvent.stardate, before + 0.05)
+})
+
 test('exhausted life support takes priority over attack casualties after a timed action', () => {
   const game = combatSector()
   game.shieldsUp = false

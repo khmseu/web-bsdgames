@@ -139,6 +139,9 @@ After visual scans, surrender requests, rests, and travel, time depletion takes
 priority; surviving enemies retaliate before exhausted life support or energy
 ends the mission. Exhausted life support takes priority over crew casualties
 when both are detected after the attack.
+If time expires during an action, the mission ends at the first scheduled event
+at or after the deadline, before that event takes effect; if no event intervenes,
+it ends at the action's scheduled end.
 Crew loss during a periodic rest attack is checked when the rest ends.
 Most other random events are not implemented.
 Supernovas also occur at randomly scheduled stardates during timed actions.
