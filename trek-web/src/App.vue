@@ -319,7 +319,7 @@ function destruct() {
       <section class="panel navigation" aria-labelledby="navigation-title">
         <p class="eyebrow">HELM CONTROL</p>
         <h2 id="navigation-title">Navigation</h2>
-        <p class="hint">Course: 0° north, 90° east. Distance is in quadrants. Warp above 6 risks engine damage; some events above 9 are not implemented.</p>
+        <p class="hint">Course: 0° north, 90° east. Distance is in quadrants. Warp above 6 risks engine damage; above 9 it risks severe incidents.</p>
         <label class="risk-confirm"><input v-model="confirmRisk" type="checkbox" /> Confirm energy and time warnings</label>
         <form class="navigation-form" @submit.prevent="run(`warp ${warpFactor}`)">
           <label>Warp factor

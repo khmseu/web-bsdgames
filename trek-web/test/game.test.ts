@@ -385,11 +385,10 @@ test('ramming a black hole causes a space warp; unsupported rams do not move', (
   }
 })
 
-test('navigation rejects unsupported and invalid actions without changing game state', () => {
+test('navigation rejects invalid actions without changing game state', () => {
   const game = openSector()
-  assert.match(command(game, 'warp 10'), /Extreme warp events may be unsupported/)
+  assert.match(command(game, 'warp 10'), /set to 10.0/)
   const before = structuredClone(game)
-  assert.match(command(game, 'move 90 0.1', values(0.99, 0, 0.8)), /not yet implemented/)
   assert.match(command(game, 'impulse 361 1'), /Course must/)
   assert.match(command(game, 'move 90 -1'), /distance must/)
   assert.match(command(game, 'warp 11'), /between 1 and 10/)
@@ -452,7 +451,7 @@ test('warp above nine can travel normally or enter a positive time portal', () =
   assert.ok(Math.abs(portal.torpedoRepairAt! - date - 1.6) < 1e-9)
 })
 
-test('extreme warp implosion ends the mission but unimplemented damage rolls back travel', () => {
+test('extreme warp can implode the ship or damage its devices', () => {
   const fatal = openSector()
   fatal.warp = 10
   const date = fatal.stardate
@@ -462,11 +461,26 @@ test('extreme warp implosion ends the mission but unimplemented damage rolls bac
   assert.equal(fatal.stardate, date)
   assert.equal(fatal.lost, 'warp')
 
-  const unsupported = openSector()
-  unsupported.warp = 10
-  const before = structuredClone(unsupported)
-  assert.match(command(unsupported, 'move 90 0.4', values(0, 0.5, 0.5, 0, 0.8)), /no travel occurred/)
-  assert.deepEqual(unsupported, before)
+  const damaged = openSector()
+  damaged.warp = 10
+  const start = damaged.stardate
+  const output = command(damaged, 'move 90 0.4', values(0, 0.5, 0.5, 0, 0.8, ...Array(32).fill(0.5)))
+  assert.match(output, /Warp engines damaged[\s\S]*Extreme warp damaged ship systems[\s\S]*arrived/)
+  assert.deepEqual(damaged.sector, [4, 7])
+  assert.equal(damaged.shieldsUp, false)
+  assert.ok(Math.abs(damaged.warpRepairAt! - start - (2.25 + 4 * Math.log(1.5))) < 1e-9)
+  assert.ok(Math.abs(damaged.deviceRepairs.computer! - start - 4 * Math.log(1.5)) < 1e-9)
+  assert.notEqual(damaged.torpedoRepairAt, null)
+  assert.match(command(damaged, 'computer chart'), /damaged/)
+})
+
+test('navigation reports unsupported collisions when the computer is damaged', () => {
+  const game = openSector()
+  game.deviceRepairs.computer = game.stardate + 1
+  game.sectors[4]![6] = '*'
+  const before = structuredClone(game)
+  assert.match(command(game, 'move 90 0.1'), /damaged computer.*no travel occurred/)
+  assert.deepEqual(game, before)
 })
 
 test('navigation warnings honor the rounded 85 percent threshold', () => {
@@ -810,7 +824,7 @@ test('computer moves validate coordinates and honor navigation warnings and canc
   assert.match(command(docked, 'c move /4,7'), /docked/)
   docked.docked = false
   docked.warp = 10
-  assert.match(command(docked, 'c move /4,7', values(0.99, 0, 0.8)), /not yet implemented/)
+  assert.match(command(docked, 'c move /4,7', values(0.99, 0, 0.8, ...Array(32).fill(0.5))), /Extreme warp damaged/)
 })
 
 test('computer moves can cross into a target quadrant', () => {

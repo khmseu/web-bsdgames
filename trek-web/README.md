@@ -74,7 +74,8 @@ the last Klingon surrenders. Captives score only after delivery to a starbase.
 Commands do not trigger enemy attacks, tractor beams, or other random events.
 The distress list reports no active calls; distress events are not implemented.
 Device repair schedules progress on timed actions and take half as long while docked.
-Only torpedo tubes and warp engines can currently be damaged by gameplay.
+Extreme warp incidents can damage all devices; ordinary high-warp mishaps and
+torpedo misfires can damage warp engines and torpedo tubes respectively.
 Damaged scanners, phasers, impulse engines, shield and cloak controls, computer,
 and subspace radio are unavailable until repaired. Damaged life support consumes
 reserves while undocked; repairs or docking replenish them. Navigation damage
@@ -93,8 +94,7 @@ to escape, including after a chain reaction. Emergency escape begins after the
 burst finishes or its tubes are damaged. Bursts use three torpedoes and an angle from 1 to 15 degrees,
 or fall back to a single shot when fewer than three torpedoes remain.
 Warp travel above factor 6 risks engine damage and a shortened trip. Above warp 9,
-time portals and hull implosion can occur; extreme device damage is rejected
-without moving until it is implemented. Crossing the galactic barrier causes a
+time portals, hull implosion, and extensive device damage can occur. Crossing the galactic barrier causes a
 space warp to a random quadrant and delays repairs. Entering a supernova quadrant
 triggers an emergency warp attempt; damaged engines or failure to escape can
 destroy the ship. Enemy attacks during emergency escape are not yet implemented.

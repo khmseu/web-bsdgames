@@ -436,6 +436,25 @@ function delayRepairs(game: Game, delay: number): void {
   }
 }
 
+function damageAllDevices(game: Game, random: () => number): void {
+  const devices: (Device | 'warpRepairAt' | 'torpedoRepairAt' | null)[] = [
+    'warpRepairAt', 'shortScan', 'longScan', 'phasers', 'torpedoRepairAt',
+    'impulse', 'shields', 'computer', 'radio', 'lifeSupport', 'navigation',
+    'cloak', 'transporter', 'shuttle', null, null,
+  ]
+  const factor = Math.log(skills.indexOf(game.skill) + 1.5)
+  for (const device of devices) {
+    const duration = (3 * (randomValue(random) + randomValue(random)) + 1) * factor
+    if (device === null) continue
+    if (device === 'warpRepairAt' || device === 'torpedoRepairAt') {
+      game[device] = (game[device] ?? game.stardate) + duration
+    } else {
+      game.deviceRepairs[device] = (game.deviceRepairs[device] ?? game.stardate) + duration
+    }
+  }
+  game.shieldsUp = false
+}
+
 function damageReport(game: Game): string {
   const devices: [string, number | null][] = [
     ['Torpedo tubes', game.torpedoRepairAt],
@@ -975,36 +994,11 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
   return finish(messages)
 }
 
-const unsupportedWarpDamage = Symbol('unsupported warp damage')
-
 function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number, ram = false): string {
-  if (engine !== 'warp' || game.warp <= 9) {
-    const result = navigateResolved(game, engine, course, distance, confirmed, random, ram)
-    if (result === unsupportedWarpDamage) throw new Error('Unexpected extreme-warp outcome.')
-    return result
-  }
-  const preview: Game = {
-    ...game,
-    galaxy: game.galaxy.map(row => row.map(q => ({ ...q }))),
-    baseLocations: game.baseLocations.map(location => [...location]),
-    sectors: game.sectors.map(row => [...row]),
-    enemies: game.enemies.map(enemy => ({ ...enemy })),
-    deviceRepairs: { ...game.deviceRepairs },
-  }
-  const rolls: number[] = []
-  const outcome = navigateResolved(preview, engine, course, distance, confirmed, () => {
-    const value = randomValue(random)
-    rolls.push(value)
-    return value
-  }, ram)
-  if (outcome === unsupportedWarpDamage) return 'Extreme warp damage is not yet implemented; no travel occurred.'
-  let index = 0
-  const result = navigateResolved(game, engine, course, distance, confirmed, () => rolls[index++]!, ram)
-  if (result === unsupportedWarpDamage || index !== rolls.length) throw new Error('Warp replay did not match its preview.')
-  return result
+  return navigateResolved(game, engine, course, distance, confirmed, random, ram)
 }
 
-function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number, ram: boolean, emergency = false): string | typeof unsupportedWarpDamage {
+function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number, ram: boolean, emergency = false): string {
   if (game.docked) return 'Enterprise is docked. Undock before moving.'
   if (!Number.isInteger(course) || course < 0 || course > 360 || !Number.isFinite(distance) || distance <= 0 || distance > 15) {
     return 'Course must be an integer from 0 to 360; distance must be greater than 0 and at most 15 quadrants.'
@@ -1070,6 +1064,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     const iy = Math.trunc(y)
     const cell = game.sectors[ix]![iy]
     if (cell !== '.' && (ix !== startX || iy !== startY)) {
+      if (!ram && game.deviceRepairs.computer !== null) return 'Collision with a damaged computer is not yet implemented; no travel occurred.'
       if (ram && (cell === '*' || cell === '@')) {
         if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
         return [...(warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []), lose(game, 'star')].join('\n')
@@ -1146,7 +1141,8 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
         messages.push(lose(game, 'warp'))
         return messages.join('\n')
       } else {
-        return unsupportedWarpDamage
+        damageAllDevices(game, random)
+        messages.push('Extreme warp damaged ship systems; shields knocked down.')
       }
     }
   }
@@ -1169,9 +1165,7 @@ function emergencyOverride(game: Game, random: () => number): string {
   if (game.warpRepairAt !== null) {
     messages.push('Warp engines are damaged.')
   } else if (distance > 0) {
-    const result = navigateResolved(game, 'warp', course, distance, true, random, false, true)
-    if (result === unsupportedWarpDamage) throw new Error('Unexpected emergency warp outcome.')
-    messages.push(result)
+    messages.push(navigateResolved(game, 'warp', course, distance, true, random, false, true))
   }
   if (!game.won && !game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
     messages.push(lose(game, 'supernova'))
@@ -1270,7 +1264,7 @@ export function command(game: Game, input: string, random = Math.random): string
     const factor = Number(args[0])
     if (factor < 1 || factor > 10) return 'Warp factor must be between 1 and 10.'
     game.warp = factor
-    return `Warp factor set to ${factor.toFixed(1)}.${factor > 9 ? ' Extreme warp events may be unsupported.' : ''}`
+    return `Warp factor set to ${factor.toFixed(1)}.`
   }
   if (matches('m', 'move') || matches('i', 'impulse') || word === 'ram') {
     if (args.length < 2 || args.length > 3 || args.slice(0, 2).some(arg => arg === '' || !Number.isFinite(Number(arg))) ||
