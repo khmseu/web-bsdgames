@@ -1,4 +1,4 @@
-import { deviceNames, exchangeCaptivesRequired, initialKlingonPower, newDeviceRepairs, shipLimits } from './game.ts'
+import { deviceNames, exchangeCaptivesRequired, initialKlingonPower, newDeviceRepairs, shipLimits, systemNames } from './game.ts'
 import type { Game } from './game'
 
 const key = 'trek-web:mission'
@@ -83,6 +83,8 @@ function consistent(game: Game): boolean {
   const quadrant = game.galaxy[qx]![qy]!
   const limits = shipLimits(game)
   const cells = game.sectors.flat()
+  const systems = game.galaxy.flat().flatMap(q => q.system === null ? [] : [q.system])
+  if (new Set(systems).size !== systems.length || systems.some(system => !systemNames.includes(system))) return false
   if (game.missionSeed !== null && game.randomState === null) return false
   if (game.seedOpeningAttack !== null && game.missionSeed === null) return false
   if (game.klingonPower !== initialKlingonPower(game.skill) ||

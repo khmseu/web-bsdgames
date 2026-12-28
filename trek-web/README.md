@@ -36,6 +36,7 @@ The `dump` command also starts a JSON export in the browser; it does not write
 the original Trek save format.
 Imports reject Klingon power values inconsistent with the mission difficulty.
 They also reject energy above the current ship's capacity.
+Inhabited systems in a mission must be recognized and cannot appear twice.
 Active missions reject event or repair dates earlier than the current stardate;
 events exactly at the boundary remain pending.
 An active starbase attack must refer to a surviving starbase.

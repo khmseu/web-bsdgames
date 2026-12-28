@@ -150,7 +150,7 @@ export function exchangeCaptivesRequired(game: Game): number {
   return 20 * (skills.indexOf(game.skill) + 1)
 }
 
-const systems = [
+export const systemNames = [
   'Talos IV', 'Rigel III', 'Deneb VII', 'Canopus V', 'Icarus I',
   'Prometheus II', 'Omega VII', 'Elysium I', 'Scalos IV', 'Procyon IV',
   'Arachnid I', 'Argo VIII', 'Triad III', 'Echo IV', 'Nimrod III',
@@ -272,7 +272,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     if (x < 0) throw new Error('No suitable quadrant is available.')
     return [x, galaxy[x]!.findIndex(accept)]
   }
-  for (const system of systems) {
+  for (const system of systemNames) {
     const [x, y] = pickQuadrant(q => q.system === null)
     galaxy[x]![y]!.system = system
   }

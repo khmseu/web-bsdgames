@@ -34,6 +34,19 @@ test('a saved mission round-trips and remains playable', () => {
   assert.ok(loaded.stardate > game.stardate)
 })
 
+test('mission saves reject unknown or duplicated inhabited systems', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const saved = JSON.parse(serializeMission(game))
+  const systems = saved.game.galaxy.flat().filter((q: { system: string | null }) => q.system !== null)
+  const original = systems[0].system
+  systems[0].system = 'Unknown system'
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  systems[0].system = systems[1].system
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  systems[0].system = original
+  assert.deepEqual(parseMission(JSON.stringify(saved)), game)
+})
+
 test('deleting a saved mission leaves the current mission and other storage untouched', () => {
   const storage = new MemoryStorage()
   const game = newGame('short', 'novice', seeded(7))
