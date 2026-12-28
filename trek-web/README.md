@@ -76,7 +76,7 @@ Visual scans, surrender requests, shield and cloak changes, weapons fire, travel
 and rest can trigger Klingon
 attacks; retaliation after other commands and Klingon movement are not yet
 implemented. During a long rest, attacks occur every half stardate and at the
-end. Attacks while leaving a quadrant are also not yet implemented.
+end. Enemies can also fire as the ship leaves a quadrant.
 Tractor beams and other random events
 are not implemented.
 The distress list reports no active calls; distress events are not implemented.

@@ -746,16 +746,20 @@ function finishTimedAction(game: Game, message: string, elapsed: number): string
   return messages.join('\n')
 }
 
-function klingonAttack(game: Game, random: () => number, shieldsChanging = false): string[] {
+function klingonAttack(game: Game, random: () => number, shieldsChanging = false, departure?: [number, number]): string[] {
   if (game.enemies.length === 0 || game.cloaked || game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) return []
   if (game.docked) return ['Starbase shields protect the Enterprise.']
   const shieldFactor = shieldsChanging ? 0.25 + 0.5 * randomValue(random) : 1
   const messages: string[] = []
   let total = 0
   let maximum = 0
+  if (departure) sortEnemies(game.enemies, departure)
   for (const enemy of game.enemies) {
     if (enemy.power < 20) continue
-    const distance = Math.hypot(game.sector[0] - enemy.x, game.sector[1] - enemy.y)
+    const currentDistance = Math.hypot(game.sector[0] - enemy.x, game.sector[1] - enemy.y)
+    const distance = departure
+      ? (currentDistance + Math.hypot(departure[0] - enemy.x, departure[1] - enemy.y)) / 2
+      : currentDistance
     const hit = Math.trunc(enemy.power * (0.9 + 0.01 * randomValue(random)) ** distance * 0.5)
     enemy.power *= 0.8 * (0.9 + 0.2 * randomValue(random))
     const absorbed = game.shieldsUp || shieldsChanging ? Math.min(game.shields, Math.trunc(game.shields / 1500 * shieldFactor * hit)) : 0
@@ -1158,6 +1162,8 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     x += dx
     y += dy
     if (x < 0 || y < 0 || x >= 10 || y >= 10) {
+      messages.push(...klingonAttack(game, random, false, [Math.trunc(x), Math.trunc(y)]))
+      if (game.lost) return messages.join('\n')
       const targetX = game.quadrant[0] * 10 + startX + dx * 10 * distance * bigger
       const targetY = game.quadrant[1] * 10 + startY + dy * 10 * distance * bigger
       const absoluteX = targetX < 0 ? -1 : Math.floor(targetX + 0.5)

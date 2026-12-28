@@ -1313,6 +1313,29 @@ test('travel triggers attacks in the arrival quadrant', () => {
   assert.equal(game.enemies[0]!.power, 200)
 })
 
+test('Klingons can fire on a departing ship before it enters the next quadrant', () => {
+  const game = combatSector()
+  game.sectors[4]![5] = '.'
+  game.sector = [4, 8]
+  game.sectors[4]![8] = 'E'
+  game.shieldsUp = false
+  Object.assign(game.galaxy[3]![4]!, { klingons: 0, stars: 0, bases: 0, system: null, holes: 0 })
+  const result = command(game, 'move 90 0.3', values(0, 0.5, 0))
+  assert.match(result, /Hit: 91 units[\s\S]*arrived/)
+  assert.deepEqual(game.quadrant, [3, 4])
+  assert.deepEqual(game.sector, [4, 1])
+
+  const fatal = combatSector()
+  fatal.sectors[4]![5] = '.'
+  fatal.sector = [4, 8]
+  fatal.sectors[4]![8] = 'E'
+  fatal.shieldsUp = false
+  fatal.energy = 1
+  assert.match(command(fatal, 'move 90 0.3 yes', values(0, 0.5, 0)), /destroyed by Klingon attack/)
+  assert.deepEqual(fatal.quadrant, [3, 3])
+  assert.equal(fatal.lost, 'attack')
+})
+
 test('single torpedoes damage and destroy Klingons with shared kill accounting', () => {
   const game = combatSector()
   game.enemies[0]!.power = 800
