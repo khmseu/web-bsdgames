@@ -1105,6 +1105,20 @@ test('an unsupported supernova in a chain leaves the entire shot unchanged', () 
   assert.deepEqual(game, before)
 })
 
+test('an adjacent supernova immediately destroys the ship before clearing the quadrant', () => {
+  const game = openSector()
+  game.sectors[4]![6] = '*'
+  const q = structuredClone(game.galaxy[3]![3]!)
+  const result = command(game, 't 90 5', values(0.5, 0.5, 0.5, 0))
+  assert.match(result, /Supernova at 4,6[\s\S]*destroyed by a supernova/)
+  assert.match(result, /Penalty for getting killed: -500/)
+  assert.doesNotMatch(result, /Torpedo 2:/)
+  assert.equal(game.torpedoes, 9)
+  assert.equal(game.lost, 'supernova')
+  assert.equal(game.sectors[4]![6], '*')
+  assert.deepEqual(game.galaxy[3]![3], q)
+})
+
 test('nova destruction of a docked base undocks before hitting the ship', () => {
   const game = openSector()
   game.galaxy[3]![3]!.bases = 1
@@ -1217,7 +1231,7 @@ test('burst courses fan out around the requested bearing', () => {
 
 test('torpedo bursts retain earlier shots when an unsupported shot stops the burst', () => {
   const first = openSector()
-  first.sectors[4]![6] = '*'
+  first.sectors[4]![7] = '*'
   const before = structuredClone(first)
   assert.match(command(first, 't 90 5', values(0.5, 0.5, 0.15, 0)), /Burst stopped; no shots fired/)
   assert.deepEqual(first, before)

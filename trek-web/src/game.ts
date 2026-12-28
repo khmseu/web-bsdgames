@@ -1,7 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
 // compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
-// visual.c, rest.c, damage.c, dcrept.c, and nova.c.
+// visual.c, rest.c, damage.c, dcrept.c, nova.c, and snova.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -52,7 +52,7 @@ export interface Game {
   brigSpace: number
   captivesDelivered: number
   won: boolean
-  lost: 'energy' | 'time' | 'nova' | null
+  lost: 'energy' | 'time' | 'nova' | 'supernova' | null
   warp: number
   showScanStatus: boolean
 }
@@ -355,9 +355,9 @@ function setCloak(game: Game, up: boolean): string {
   return `Cloaking device ${up ? 'raised' : 'lowered'}.`
 }
 
-function lose(game: Game, reason: 'energy' | 'time' | 'nova'): string {
+function lose(game: Game, reason: 'energy' | 'time' | 'nova' | 'supernova'): string {
   game.lost = reason
-  return `Mission failed: ${reason === 'nova' ? 'destroyed by a nova' : `ran out of ${reason}`}.\n${score(game)}`
+  return `Mission failed: ${reason === 'nova' || reason === 'supernova' ? `destroyed by a ${reason}` : `ran out of ${reason}`}.\n${score(game)}`
 }
 
 function score(game: Game): string {
@@ -425,7 +425,12 @@ function destroySystem(game: Game, x: number, y: number): string {
 
 function resolveNova(game: Game, x: number, y: number, random: () => number): { supported: boolean; messages: string[] } {
   if (randomInt(random, 100) < 15) return { supported: true, messages: [`Star at ${x},${y} failed to nova.`] }
-  if (randomInt(random, 100) < 5) return { supported: false, messages: [] }
+  if (randomInt(random, 100) < 5) {
+    const dx = game.sector[0] - x
+    const dy = game.sector[1] - y
+    if (dx * dx + dy * dy > 2) return { supported: false, messages: [] }
+    return { supported: true, messages: [`Supernova at ${x},${y}.`, lose(game, 'supernova')] }
+  }
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
   const hole = randomInt(random, 4) === 0
   game.sectors[x]![y] = hole ? ' ' : '.'
