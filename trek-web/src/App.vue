@@ -8,6 +8,7 @@ const skill = ref<Skill>('novice')
 const game = ref<Game | null>(null)
 const input = ref('')
 const course = ref(90)
+const visualDirection = ref(0)
 const distance = ref(0.1)
 const warpFactor = ref(5)
 const confirmRisk = ref(false)
@@ -101,6 +102,13 @@ function travel(engine: 'move' | 'impulse') {
             </div>
           </div>
           <p class="legend">E Enterprise &nbsp; K Klingon &nbsp; # Starbase &nbsp; @ System &nbsp; * Star &nbsp; ○ Black hole</p>
+          <form class="navigation-form" @submit.prevent="run(`visual ${visualDirection}`)">
+            <label>Visual scan direction
+              <input v-model.number="visualDirection" type="number" min="0" max="360" step="1" required />
+            </label>
+            <button type="submit">Visual scan</button>
+          </form>
+          <p class="hint">Visual scans take 0.05 stardates and report three adjacent sectors.</p>
         </section>
         <section class="panel" aria-labelledby="status-title">
           <p class="eyebrow">USS ENTERPRISE</p><h2 id="status-title">Ship status</h2>

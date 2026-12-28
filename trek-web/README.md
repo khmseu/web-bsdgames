@@ -11,11 +11,11 @@ npm run dev
 Open the URL printed by Vite. Run `npm test` for engine tests and `npm run build`
 for a production build. Game state currently lives in the browser and resets on reload.
 
-Implemented: mission setup, sector display, scans and galaxy chart, computer course
+Implemented: mission setup, sector display, short-range, long-range and visual scans, galaxy chart, computer course
 and Klingon trajectory calculations, travel-cost and phaser-effectiveness estimates, status and score reports,
 shield control, starbase docking, initial warp and impulse navigation,
 automatic and manual phasers, single torpedoes and bursts, surrender requests, and defeat from time or energy depletion. Use
-the controls or enter `srscan [yes|no]`, `lrscan`, `status`, `computer chart`,
+the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`, `computer chart`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`,
 `capture`, `shield up|down`, `dock`, `undock`, `warp factor`, `move course distance [yes|no]`,
@@ -32,6 +32,8 @@ Navigation warns when estimated energy or time use reaches 85% of what remains.
 Use `yes` (or the navigation checkbox) to confirm both warnings, or `no` to cancel.
 The checkbox resets after each travel attempt.
 Courses that deplete energy or time end the mission.
+Visual scans report the three adjacent sectors in the selected direction and
+take 0.05 stardates; `?` denotes a position outside the quadrant.
 
 This is not yet a complete port: enemy attacks, events,
 damage and repairs, rank promotions, saving, and other original commands are not implemented.

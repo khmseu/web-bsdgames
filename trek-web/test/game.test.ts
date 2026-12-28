@@ -114,6 +114,45 @@ function openSector(): Game {
   return game
 }
 
+test('visual scans round directions to three adjacent sectors and consume time', () => {
+  const game = openSector()
+  game.sectors[3]![4] = '*'
+  game.sectors[3]![5] = 'K'
+  game.sectors[3]![6] = '#'
+  game.sectors[4]![6] = '@'
+  game.sectors[5]![6] = ' '
+  const date = game.stardate
+  const time = game.timeLeft
+  const scanned = game.galaxy[3]![3]!.scanned
+  const north = 'Visual scan: 3,4: * | 3,5: K | 3,6: #'
+  assert.equal(command(game, 'v 0'), north)
+  assert.equal(command(game, 'visual 22'), north)
+  assert.equal(command(game, 'v 360'), north)
+  assert.equal(command(game, 'v 23'), 'Visual scan: 3,5: K | 3,6: # | 4,6: @')
+  assert.equal(command(game, 'v 68'), 'Visual scan: 3,6: # | 4,6: @ | 5,6: black hole')
+  assert.ok(Math.abs(game.stardate - date - 0.25) < 1e-9)
+  assert.ok(Math.abs(game.timeLeft - time + 0.25) < 1e-9)
+  assert.equal(game.galaxy[3]![3]!.scanned, scanned)
+})
+
+test('visual scans report quadrant edges, reject invalid input, and can end the mission', () => {
+  const game = openSector()
+  game.sectors[4]![5] = '.'
+  game.sector = [0, 0]
+  game.sectors[0]![0] = 'E'
+  const before = structuredClone(game)
+  for (const input of ['v', 'visual -1', 'v 361', 'v 1.5', 'v nope', 'v 90 extra']) {
+    assert.match(command(game, input), /Usage|direction must/, input)
+    assert.deepEqual(game, before, input)
+  }
+  game.timeLeft = 0.05
+  const result = command(game, 'v 0')
+  assert.match(result, /Visual scan: -1,-1: \? \| -1,0: \? \| -1,1: \?/)
+  assert.match(result, /Mission failed: ran out of time/)
+  assert.equal(game.lost, 'time')
+  assert.match(command(game, 'v 90'), /Mission failed/)
+})
+
 test('warp and impulse navigation update position, energy, and time', () => {
   const game = openSector()
   const initialDate = game.stardate

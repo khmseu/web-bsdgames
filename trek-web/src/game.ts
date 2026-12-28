@@ -1,6 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
-// compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, and score.c.
+// compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
+// and visual.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -365,6 +366,24 @@ function advanceTime(game: Game, elapsed: number): boolean {
   return outOfTime
 }
 
+function visualScan(game: Game, direction: number): string {
+  if (!Number.isInteger(direction) || direction < 0 || direction > 360) return 'Visual scan direction must be an integer from 0 to 360.'
+  const offsets = [
+    [-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1],
+    [1, 0], [1, -1], [0, -1],
+  ] as const
+  const start = Math.floor((direction + 22) / 45)
+  const cells = Array.from({ length: 3 }, (_, i) => {
+    const offset = offsets[(start + i) % offsets.length]!
+    const x = game.sector[0] + offset[0]
+    const y = game.sector[1] + offset[1]
+    const cell = game.sectors[x]?.[y] ?? '?'
+    return `${x},${y}: ${cell === ' ' ? 'black hole' : cell}`
+  })
+  const message = `Visual scan: ${cells.join(' | ')}`
+  return advanceTime(game, 0.05) ? `${message}\n${lose(game, 'time')}` : message
+}
+
 function capture(game: Game, random: () => number): string {
   const count = game.enemies.length
   if (count === 0) return 'Uhura: Getting no response, sir.'
@@ -664,7 +683,7 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course|score|pheff|warpcost|impcost, capture, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, computer chart|trajectory|course|score|pheff|warpcost|impcost, capture, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
@@ -722,6 +741,10 @@ export function command(game: Game, input: string, random = Math.random): string
     return navigate(game, word.startsWith('m') ? 'warp' : 'impulse', Number(args[0]), Number(args[1]), args[2] === 'y' || args[2] === 'yes', random)
   }
   if (matches('st', 'status')) return args.length ? 'Usage: status' : status(game)
+  if (matches('v', 'visual')) {
+    if (args.length !== 1) return 'Usage: visual direction'
+    return visualScan(game, Number(args[0]))
+  }
   if (matches('s', 'srscan')) {
     if (args.length > 1 || (args[0] && !['y', 'ye', 'yes', 'n', 'no'].includes(args[0]))) return 'Usage: srscan [yes|no]'
     if (args[0]) game.showScanStatus = args[0].startsWith('y')
