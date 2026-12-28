@@ -1151,6 +1151,7 @@ test('entry shields respect device damage and cancelled courses', () => {
     Object.assign(game.galaxy[3]![4]!, { klingons: 1, stars: 0, holes: 0, bases: 0, system: null })
     const result = command(game, 'move 90 0.3 raise', seeded(44))
     assert.match(result, /Condition RED/)
+    assert.match(result, /Cannot raise shields on entry: .* damaged/)
     assert.doesNotMatch(result, /Shields raised on quadrant entry/)
     assert.equal(game.shieldsUp, false)
   }

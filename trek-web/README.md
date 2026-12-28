@@ -51,6 +51,7 @@ For navigation, append `raise` to request shields on entry into a
 Klingon-occupied quadrant. This requires working computer, short-range scanners,
 and shield control. Raising costs 40 energy; the arrival attack gets partial
 shield protection, and warp travel is charged with shields up.
+If a required device is damaged, the action reports why shields could not rise.
 The same choice applies if a tractor beam interrupts travel; append `raise` to
 rest, visual scan, or capture commands to make this choice if they are interrupted.
 If the beam interrupts a space warp, shields raised there also affect the

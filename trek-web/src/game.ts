@@ -1121,12 +1121,16 @@ function finishBaseAttack(game: Game, attack: BaseAttack): string[] {
   return reportRemoteBaseLoss(game, x, y)
 }
 
-function raiseEntryShields(game: Game, requested: boolean): boolean {
-  if (!requested || game.shieldsUp || game.deviceRepairs.computer !== null ||
-      game.deviceRepairs.shortScan !== null || game.deviceRepairs.shields !== null) return false
+function raiseEntryShields(game: Game, requested: boolean): { message: string; changing: boolean } | null {
+  if (!requested || game.shieldsUp) return null
+  for (const device of ['computer', 'shortScan', 'shields'] as const) {
+    if (game.deviceRepairs[device] !== null) {
+      return { message: `Cannot raise shields on entry: ${deviceNames[device]} damaged.`, changing: false }
+    }
+  }
   game.energy -= 40
   game.shieldsUp = true
-  return true
+  return { message: 'Shields raised on quadrant entry.', changing: true }
 }
 
 function tractorBeam(game: Game, random: () => number, raiseOnEntry: boolean): { messages: string[]; shieldsChanging: boolean } {
@@ -1143,10 +1147,10 @@ function tractorBeam(game: Game, random: () => number, raiseOnEntry: boolean): {
       game.sector = sector
       game.sectors = initialized.sectors
       game.enemies = initialized.enemies
-      const shieldsChanging = raiseEntryShields(game, raiseOnEntry)
+      const shieldResult = raiseEntryShields(game, raiseOnEntry)
       const messages = [`${shipName(game)} caught in a long-range tractor beam; pulled to quadrant ${x},${y}.`, 'Condition RED.']
-      if (shieldsChanging) messages.push('Shields raised on quadrant entry.')
-      return { messages, shieldsChanging }
+      if (shieldResult) messages.push(shieldResult.message)
+      return { messages, shieldsChanging: shieldResult?.changing ?? false }
     }
   }
   throw new Error('Klingon count does not match the galaxy.')
@@ -1908,9 +1912,10 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     game.enemies = enemies
     if (enemies.length > 0) {
       messages.push('Condition RED.')
-      if (raiseEntryShields(game, raiseOnEntry)) {
-        shieldsChanging = true
-        messages.push('Shields raised on quadrant entry.')
+      const shieldResult = raiseEntryShields(game, raiseOnEntry)
+      if (shieldResult) {
+        shieldsChanging = shieldResult.changing
+        messages.push(shieldResult.message)
       }
     }
   } else {
