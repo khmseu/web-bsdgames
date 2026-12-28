@@ -1121,21 +1121,32 @@ function finishBaseAttack(game: Game, attack: BaseAttack): string[] {
   return reportRemoteBaseLoss(game, x, y)
 }
 
-function tractorBeam(game: Game, random: () => number): string[] {
+function raiseEntryShields(game: Game, requested: boolean): boolean {
+  if (!requested || game.shieldsUp || game.deviceRepairs.computer !== null ||
+      game.deviceRepairs.shortScan !== null || game.deviceRepairs.shields !== null) return false
+  game.energy -= 40
+  game.shieldsUp = true
+  return true
+}
+
+function tractorBeam(game: Game, random: () => number, raiseOnEntry: boolean): { messages: string[]; shieldsChanging: boolean } {
   let remaining = randomInt(random, game.klingons)
   for (let x = 0; x < 8; x++) {
     for (let y = 0; y < 8; y++) {
       const q = game.galaxy[x]![y]!
       remaining -= q.klingons
       if (remaining >= 0) continue
-      if (x === game.quadrant[0] && y === game.quadrant[1]) return []
+      if (x === game.quadrant[0] && y === game.quadrant[1]) return { messages: [], shieldsChanging: false }
       const sector: [number, number] = [randomInt(random, 10), randomInt(random, 10)]
       const initialized = initializeSectors(q, sector, game.klingonPower, random)
       game.quadrant = [x, y]
       game.sector = sector
       game.sectors = initialized.sectors
       game.enemies = initialized.enemies
-      return [`${shipName(game)} caught in a long-range tractor beam; pulled to quadrant ${x},${y}.`, 'Condition RED.']
+      const shieldsChanging = raiseEntryShields(game, raiseOnEntry)
+      const messages = [`${shipName(game)} caught in a long-range tractor beam; pulled to quadrant ${x},${y}.`, 'Condition RED.']
+      if (shieldsChanging) messages.push('Shields raised on quadrant entry.')
+      return { messages, shieldsChanging }
     }
   }
   throw new Error('Klingon count does not match the galaxy.')
@@ -1185,8 +1196,8 @@ function advanceTimeSegment(game: Game, elapsed: number): { outOfTime: boolean; 
   return { outOfTime, repaired: repaired.sort((a, b) => a.date - b.date).map(item => item.message) }
 }
 
-function advanceTime(game: Game, elapsed: number, random: () => number, spaceWarp = false, deferResources = false, stopOnDistress = false): { outOfTime: boolean; repaired: string[]; elapsed: number; transported: boolean; interrupted: boolean } {
-  if (elapsed <= 0) return { ...advanceTimeSegment(game, elapsed), elapsed, transported: false, interrupted: false }
+function advanceTime(game: Game, elapsed: number, random: () => number, spaceWarp = false, deferResources = false, stopOnDistress = false, raiseOnEntry = false): { outOfTime: boolean; repaired: string[]; elapsed: number; transported: boolean; interrupted: boolean; shieldsChanging: boolean } {
+  if (elapsed <= 0) return { ...advanceTimeSegment(game, elapsed), elapsed, transported: false, interrupted: false, shieldsChanging: false }
   game.cloakReady = true
   const target = game.stardate + elapsed
   let remaining = elapsed
@@ -1224,17 +1235,17 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
     messages.push(...segment.repaired)
     if (next === supernova) {
       messages.push(...randomSupernova(game, random))
-      if (game.won || game.lost) return { outOfTime: false, repaired: messages, elapsed: elapsed - remaining, transported: false, interrupted: false }
+      if (game.won || game.lost) return { outOfTime: false, repaired: messages, elapsed: elapsed - remaining, transported: false, interrupted: false, shieldsChanging: false }
       game.supernovaAt = game.galaxy.some(row => row.some(q => q.stars > 0))
         ? scheduleSupernova(game.stardate, game.length, random) : null
     } else if (next === tractor) {
       game.tractorAt = scheduleTractor(game.stardate, game.length, game.klingons, random)
-      const report = game.docked ? [] : tractorBeam(game, random)
-      messages.push(...report)
-      if (report.length > 0) {
+      const report = game.docked ? { messages: [], shieldsChanging: false } : tractorBeam(game, random, raiseOnEntry)
+      messages.push(...report.messages)
+      if (report.messages.length > 0) {
         const actual = elapsed - remaining
         if (!spaceWarp && !deferResources) applyTimeResources(game, actual)
-        return { outOfTime: false, repaired: messages, elapsed: actual, transported: true, interrupted: false }
+        return { outOfTime: false, repaired: messages, elapsed: actual, transported: true, interrupted: false, shieldsChanging: report.shieldsChanging }
       }
     } else if (next === baseAttack) {
       if (game.baseLocations.length) {
@@ -1243,7 +1254,7 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
         if (stopOnDistress && reports.length) {
           const actual = elapsed - remaining
           if (!spaceWarp && !deferResources) applyTimeResources(game, actual)
-          return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true }
+          return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true, shieldsChanging: false }
         }
       } else game.baseAttackAt = null
     } else if (next === systemIssue) {
@@ -1252,7 +1263,7 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
       if (stopOnDistress && reports.length) {
         const actual = elapsed - remaining
         if (!spaceWarp && !deferResources) applyTimeResources(game, actual)
-        return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true }
+        return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true, shieldsChanging: false }
       }
     } else if (next === snapshot) {
       game.snapshotTaken = true
@@ -1262,7 +1273,7 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
       messages.push(`${deviceNames.radio} repairs complete.`, ...receiveDistressReports(game))
       const actual = elapsed - remaining
       if (!spaceWarp && !deferResources) applyTimeResources(game, actual)
-      return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true }
+      return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true, shieldsChanging: false }
     } else if (destruction) {
       if (next === destruction.destroyAt) messages.push(...finishBaseAttack(game, destruction))
       else if (occupation) messages.push(...advanceSystemDistress(game, occupation, random))
@@ -1273,7 +1284,7 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
   const result = advanceTimeSegment(game, remaining)
   messages.push(...result.repaired)
   if (!result.outOfTime && !spaceWarp && !deferResources) applyTimeResources(game, elapsed)
-  return { outOfTime: result.outOfTime, repaired: messages, elapsed, transported: false, interrupted: false }
+  return { outOfTime: result.outOfTime, repaired: messages, elapsed, transported: false, interrupted: false, shieldsChanging: false }
 }
 
 function finishTimedAction(game: Game, message: string | ((elapsed: number) => string), elapsed: number, random: () => number, stopOnDistress = false): string {
@@ -1895,10 +1906,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     game.enemies = enemies
     if (enemies.length > 0) {
       messages.push('Condition RED.')
-      if (raiseOnEntry && !game.shieldsUp && game.deviceRepairs.computer === null &&
-          game.deviceRepairs.shortScan === null && game.deviceRepairs.shields === null) {
-        game.energy -= 40
-        game.shieldsUp = true
+      if (raiseEntryShields(game, raiseOnEntry)) {
         shieldsChanging = true
         messages.push('Shields raised on quadrant entry.')
       }
@@ -1916,8 +1924,12 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   if (spaceWarpDelay !== null) {
     messages.push(throughHole ? `${shipName(game)} falls into a black hole; space warp entered.` : 'Galactic barrier avoided; space warp entered.')
     delayRepairs(game, spaceWarpDelay)
-    const outcome = advanceTime(game, spaceWarpDelay, random, true)
+    const outcome = advanceTime(game, spaceWarpDelay, random, true, false, false, raiseOnEntry)
     messages.push(...outcome.repaired)
+    if (outcome.shieldsChanging) {
+      energy -= 40
+      shieldsChanging = true
+    }
     if (game.won || game.lost) return messages.join('\n')
     if (outcome.outOfTime) {
       messages.push(lose(game, 'time'))
@@ -1960,7 +1972,8 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
     return messages.join('\n')
   }
-  const { outOfTime, repaired, transported } = advanceTime(game, elapsed, random)
+  const { outOfTime, repaired, transported, shieldsChanging: tractorShieldsChanging } = advanceTime(game, elapsed, random, false, false, false, raiseOnEntry)
+  shieldsChanging ||= tractorShieldsChanging
   messages.push(`${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`, ...repaired)
   if (game.won || game.lost) return messages.join('\n')
   if (outOfTime) messages.push(lose(game, 'time'))

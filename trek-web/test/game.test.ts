@@ -722,6 +722,24 @@ test('travel is shortened before a scheduled tractor beam instead of charging th
   assert.ok(game.energy > 4800)
 })
 
+test('travel entry-shield choice applies when a tractor beam interrupts', () => {
+  const game = openSector()
+  game.shieldsUp = false
+  for (const q of game.galaxy.flat()) q.klingons = 0
+  Object.assign(game.galaxy[2]![2]!, { klingons: 1, stars: 0, holes: 0, bases: 0, system: null })
+  game.klingons = 1
+  game.tractorAt = game.stardate + 0.12
+  const initial = [0.5, 0, 0.4, 0.5, 0.8, 0.8, 0.99, 0.5, 0, 0.5, 0, 0.99]
+  const fallback = seeded(91)
+  const output = command(game, 'move 90 1 raise', () => initial.shift() ?? fallback())
+  assert.match(output, /tractor beam[\s\S]*Shields raised on quadrant entry[\s\S]*Klingon attack/)
+  assert.deepEqual(game.quadrant, [2, 2])
+  assert.equal(game.shieldsUp, true)
+  const hit = /Hit: (\d+) units.*shields absorb (\d+)/.exec(output)
+  assert.ok(hit)
+  assert.ok(Number(hit[2]) > 0 && Number(hit[2]) < Number(hit[1]))
+})
+
 test('visual scans round directions to three adjacent sectors and consume time', () => {
   const game = openSector()
   game.sectors[3]![4] = '*'
