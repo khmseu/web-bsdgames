@@ -179,12 +179,19 @@ test('computer estimates phaser effectiveness and travel costs without changing 
   assert.deepEqual(game, before)
 })
 
-test('computer distress list reports its event limitation without changing the mission', () => {
+test('computer distress list reports known attacks but not hidden ones', () => {
   const game = newGame('short', 'novice', seeded(7))
+  game.baseAttacks = [
+    { quadrant: [2, 1], destroyAt: game.stardate + 1, reported: true },
+    { quadrant: [4, 5], destroyAt: game.stardate + 1, reported: false },
+  ]
   const before = structuredClone(game)
-  assert.match(command(game, 'c d'), /No known distress calls.*not yet implemented/)
+  assert.match(command(game, 'c d'), /starbase in quadrant 2,1/)
+  assert.doesNotMatch(command(game, 'c d'), /4,5/)
   assert.match(command(game, 'computer distresslist extra'), /Usage/)
   assert.deepEqual(game, before)
+  game.baseAttacks[0]!.reported = false
+  assert.match(command(game, 'c d'), /No known distress calls/)
 })
 
 test('computer accepts multiple requests separated by semicolons', () => {

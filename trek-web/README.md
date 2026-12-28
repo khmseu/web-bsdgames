@@ -84,8 +84,9 @@ Long-range tractor beams can interrupt a timed action and pull an undocked ship
 into a quadrant containing Klingons. Docking protects the ship from the beam;
 travel may be shortened before a scheduled encounter.
 Klingons can attack and destroy starbases sharing their quadrant; the radio
-reports attacks when operational. The distress list and delayed reports are not
-yet implemented, and rest is not interrupted to confirm a distress response.
+reports attacks when operational, and the computer distress list shows known
+attacks. Delayed reports are not yet implemented, and rest is not interrupted to
+confirm a distress response.
 Device repair schedules progress on timed actions and take half as long while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and
 torpedo misfires can damage warp engines and torpedo tubes respectively.

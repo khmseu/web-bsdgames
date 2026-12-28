@@ -1705,7 +1705,11 @@ export function command(game: Game, input: string, random = Math.random): string
     if (args[0] && 'pheff'.startsWith(args[0])) return computerEstimate(game, 'pheff', args.slice(1))
     if (args[0] && 'warpcost'.startsWith(args[0])) return computerEstimate(game, 'warpcost', args.slice(1))
     if (args[0] && 'impcost'.startsWith(args[0])) return computerEstimate(game, 'impcost', args.slice(1))
-    if (args.length === 1 && args[0] && 'distresslist'.startsWith(args[0])) return 'No known distress calls are active. Distress events are not yet implemented.'
+    if (args.length === 1 && args[0] && 'distresslist'.startsWith(args[0])) {
+      const reports = game.baseAttacks.filter(attack => attack.reported)
+        .map(attack => `Klingons are attacking the starbase in quadrant ${attack.quadrant.join(',')}.`)
+      return reports.length ? reports.join('\n') : 'No known distress calls are active.'
+    }
     return 'Usage: computer chart | trajectory | score | course qx,qy/sx,sy | course /sx,sy | move qx,qy/sx,sy [yes|no] | move /sx,sy [yes|no] | pheff range | warpcost distance [warp-factor] | impcost distance | distresslist'
   }
   if (matches('w', 'warp')) {
