@@ -291,6 +291,12 @@ function clearHistory() {
   historyDraft.value = ''
 }
 
+function validatePositiveInput(event: Event) {
+  const element = event.target
+  if (!(element instanceof HTMLInputElement)) throw new Error('Numeric input is unavailable.')
+  element.setCustomValidity(element.value !== '' && element.valueAsNumber === 0 ? 'Enter a value greater than zero.' : '')
+}
+
 function travel(engine: 'move' | 'impulse' | 'ram') {
   if (engine === 'ram' && !window.confirm('Ramming can destroy the ship. Proceed?')) return
   run(`${engine} ${course.value} ${distance.value}${confirmRisk.value ? ' yes' : ''}${raiseOnEntry.value ? ' raise' : ''}`)
@@ -565,7 +571,7 @@ function destruct() {
             <input v-model.number="course" type="number" min="0" max="360" step="1" required />
           </label>
           <label>Distance
-            <input v-model.number="distance" type="number" min="0" max="15" step="any" required />
+            <input v-model.number="distance" type="number" min="0" max="15" step="any" required @input="validatePositiveInput" />
           </label>
           <button type="submit" value="move">Warp travel</button>
           <button type="submit" value="impulse">Impulse</button>
