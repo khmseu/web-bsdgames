@@ -131,9 +131,6 @@ async function importMission(event: Event) {
 function run(value: string) {
   if (!game.value) return
   log.value.push(`> ${value}`, command(game.value, value))
-  input.value = ''
-  historyIndex.value = null
-  historyDraft.value = ''
 }
 
 function submitCommand() {
@@ -141,6 +138,9 @@ function submitCommand() {
   if (!value) return
   commandHistory.value.push(value)
   run(value)
+  input.value = ''
+  historyIndex.value = null
+  historyDraft.value = ''
 }
 
 function browseHistory(direction: -1 | 1) {
