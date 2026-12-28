@@ -1389,6 +1389,14 @@ test('high warp can shorten travel and damage engines until repaired', () => {
   assert.match(command(game, 'move 90 0.1', values(0.35)), /arrived/)
 })
 
+test('setting high warp warns of possible engine damage', () => {
+  const game = openSector()
+  assert.doesNotMatch(command(game, 'warp 6'), /Warning/)
+  assert.match(command(game, 'warp 6.1'), /Warning: warp engine damage may occur/)
+  assert.equal(game.warp, 6.1)
+  assert.match(command(game, 'warp 10'), /Warning/)
+})
+
 test('warp repairs reschedule at bases and respect mission time defeat', () => {
   const game = openSector()
   game.warpRepairAt = game.stardate + 2

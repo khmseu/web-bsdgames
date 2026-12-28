@@ -2168,7 +2168,7 @@ function executeCommand(game: Game, input: string, random: () => number): string
     const factor = Number(args[0])
     if (factor < 1 || factor > 10) return 'Warp factor must be between 1 and 10.'
     game.warp = factor
-    return `Warp factor set to ${factor.toFixed(1)}.`
+    return `Warp factor set to ${factor.toFixed(1)}.${factor > 6 ? '\nWarning: warp engine damage may occur above warp 6.' : ''}`
   }
   if (matches('m', 'move') || matches('i', 'impulse') || word === 'ram') {
     const raiseOnEntry = args.at(-1) === 'raise'
