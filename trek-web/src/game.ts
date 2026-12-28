@@ -930,12 +930,12 @@ function cancelSystemDistress(game: Game, x: number, y: number): SystemDistress 
   return index < 0 ? undefined : game.systemDistresses.splice(index, 1)[0]
 }
 
-function resolveNova(game: Game, x: number, y: number, random: () => number): { supported: boolean; messages: string[] } {
-  if (randomInt(random, 100) < 15) return { supported: true, messages: [`Star at ${x},${y} failed to nova.`] }
+function resolveNova(game: Game, x: number, y: number, random: () => number): string[] {
+  if (randomInt(random, 100) < 15) return [`Star at ${x},${y} failed to nova.`]
   if (randomInt(random, 100) < 5) {
     const dx = game.sector[0] - x
     const dy = game.sector[1] - y
-    if (dx * dx + dy * dy <= 2) return { supported: true, messages: [`Supernova at ${x},${y}.`, lose(game, 'supernova')] }
+    if (dx * dx + dy * dy <= 2) return [`Supernova at ${x},${y}.`, lose(game, 'supernova')]
     const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
     const messages = [`Supernova at ${x},${y}.`]
     q.scanned = 1000
@@ -967,7 +967,7 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
     }
     if (game.klingons === 0) messages.push(...win(game))
     else game.timeLeft *= previousKlingons / game.klingons
-    return { supported: true, messages }
+    return messages
   }
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
   const hole = randomInt(random, 4) === 0
@@ -994,14 +994,12 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
       } else if (cell === '@') {
         messages.push(destroySystem(game, i, j))
       } else if (cell === '*') {
-        const next = resolveNova(game, i, j, random)
-        if (!next.supported) return next
-        messages.push(...next.messages)
+        messages.push(...resolveNova(game, i, j, random))
       }
-      if (game.won || game.lost || q.stars < 0) return { supported: true, messages }
+      if (game.won || game.lost || q.stars < 0) return messages
     }
   }
-  return { supported: true, messages }
+  return messages
 }
 
 function issueSystemDistress(game: Game, random: () => number): string[] {
@@ -1760,39 +1758,12 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
       break
     }
   }
-  let novaRolls: number[] | null = null
-  if (hit === '*') {
-    const preview: Game = {
-      ...game,
-      galaxy: game.galaxy.map(row => row.map(q => ({ ...q }))),
-      baseLocations: game.baseLocations.map(location => [...location]),
-      baseAttacks: game.baseAttacks.map(attack => ({ ...attack, quadrant: [...attack.quadrant] })),
-      systemDistresses: game.systemDistresses.map(call => ({ ...call, quadrant: [...call.quadrant] })),
-      pendingSystemLosses: game.pendingSystemLosses.map(loss => ({ ...loss, quadrant: [...loss.quadrant] })),
-      pendingBaseLosses: game.pendingBaseLosses.map(location => [...location]),
-      sectors: game.sectors.map(row => [...row]),
-      enemies: game.enemies.map(enemy => ({ ...enemy })),
-      deviceRepairs: { ...game.deviceRepairs },
-    }
-    if (repairDuration > 0) damageDevice(preview, 'torpedoRepairAt', repairDuration)
-    if (!preview.docked) preview.torpedoes--
-    novaRolls = []
-    const rolls = novaRolls
-    const outcome = resolveNova(preview, hitX, hitY, () => {
-      const value = randomValue(random)
-      rolls.push(value)
-      return value
-    })
-    if (!outcome.supported) {
-      return { text: `Torpedo collision with ${hit} at ${hitX},${hitY}: supernova effects are not yet implemented; no torpedo fired.`, fired: false }
-    }
-  }
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
   if (hit === '#' && q.bases !== 1) throw new Error('Torpedo hit a starbase absent from the quadrant.')
   if (hit === '@' && (q.system === null || q.stars <= 0)) throw new Error('Torpedo hit an inhabited system absent from the quadrant.')
   const enemyIndex = hit === 'K' ? game.enemies.findIndex(enemy => enemy.x === hitX && enemy.y === hitY) : -1
   if (hit === 'K' && enemyIndex < 0) throw new Error('Torpedo hit a Klingon absent from the enemy list.')
-  if (hit !== null && hit !== 'K' && hit !== ' ' && hit !== '#' && hit !== '@' && !novaRolls) {
+  if (hit !== null && hit !== 'K' && hit !== ' ' && hit !== '#' && hit !== '@' && hit !== '*') {
     throw new Error(`Unexpected torpedo collision with ${hit} at ${hitX},${hitY}.`)
   }
   const damage = enemyIndex >= 0 ? 500 + randomInt(random, 501) : 0
@@ -1802,11 +1773,8 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
   if (repairDuration > 0) messages.splice(1, 0, 'Torpedo tubes damaged.')
   if (hit === null) {
     messages.push('Torpedo missed.')
-  } else if (novaRolls) {
-    let index = 0
-    const outcome = resolveNova(game, hitX, hitY, () => novaRolls[index++]!)
-    if (!outcome.supported || index !== novaRolls.length) throw new Error('Nova replay did not match its preview.')
-    messages.push(...outcome.messages)
+  } else if (hit === '*') {
+    messages.push(...resolveNova(game, hitX, hitY, random))
   } else if (hit === ' ') {
     messages.push('Torpedo disappears into a black hole.')
   } else if (hit === '#') {
