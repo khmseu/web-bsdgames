@@ -1128,7 +1128,7 @@ function tractorBeam(game: Game, random: () => number): string[] {
       game.sector = sector
       game.sectors = initialized.sectors
       game.enemies = initialized.enemies
-      return [`${shipName(game)} caught in a long-range tractor beam; pulled to quadrant ${x},${y}.`]
+      return [`${shipName(game)} caught in a long-range tractor beam; pulled to quadrant ${x},${y}.`, 'Condition RED.']
     }
   }
   throw new Error('Klingon count does not match the galaxy.')
@@ -1886,6 +1886,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     game.quadrant = quadrant
     game.sectors = sectors
     game.enemies = enemies
+    if (enemies.length > 0) messages.push('Condition RED.')
   } else {
     game.sectors[startX]![startY] = '.'
     game.sectors[sector[0]]![sector[1]] = 'E'

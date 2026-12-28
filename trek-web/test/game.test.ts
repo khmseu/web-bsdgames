@@ -683,7 +683,7 @@ test('tractor beams interrupt timed actions and pull the ship to a Klingon quadr
   const initial = [0.5, 0, 0.4, 0.5, 0.8, 0.8, 0.99, 0, 0.5, 0, 0.99]
   const fallback = seeded(91)
   const result = command(game, 'rest 1', () => initial.shift() ?? fallback())
-  assert.match(result, /Rested for 0.25 stardates.[\s\S]*tractor beam[\s\S]*quadrant 2,2/)
+  assert.match(result, /Rested for 0.25 stardates.[\s\S]*tractor beam[\s\S]*quadrant 2,2[\s\S]*Condition RED/)
   assert.equal(game.stardate, start + 0.25)
   assert.deepEqual(game.quadrant, [2, 2])
   assert.equal(game.enemies.length, 1)
@@ -993,6 +993,19 @@ test('crossing a quadrant initializes its sectors', () => {
   assert.equal(game.sectors[4]![1], 'E')
   assert.equal(game.sectors.flat().filter(cell => cell === 'K').length, game.galaxy[3]![4]!.klingons)
 
+})
+
+test('entering a quadrant announces condition red only when Klingons are present', () => {
+  for (const klingons of [0, 1]) {
+    const game = openSector()
+    game.sectors[4]![5] = '.'
+    game.sector = [4, 8]
+    game.sectors[4]![8] = 'E'
+    Object.assign(game.galaxy[3]![4]!, { klingons, stars: 0, holes: 0, bases: 0, system: null })
+    const result = command(game, 'move 90 0.3', seeded(44))
+    assert.equal(result.includes('Condition RED.'), klingons > 0)
+    assert.deepEqual(game.quadrant, [3, 4])
+  }
 })
 
 test('the galactic barrier warps the ship and defers repairs during the jump', () => {

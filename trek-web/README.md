@@ -109,6 +109,7 @@ the subspace radio reports distant supernovas when operational.
 Long-range tractor beams can interrupt a timed action and pull an undocked ship
 into a quadrant containing Klingons. Docking protects the ship from the beam;
 travel may be shortened before a scheduled encounter.
+Entering an occupied quadrant by travel or tractor beam announces condition RED.
 Klingons can attack and destroy starbases sharing their quadrant; the radio
 reports attacks when operational, and the computer distress list shows known
 attacks. Hidden attack and remote base-loss reports are delivered when the radio
