@@ -636,10 +636,10 @@ function destruct() {
               <input v-model.number="bank.units" type="number" min="1" step="1" required />
             </label>
             <label>Course
-              <input v-model.number="bank.course" type="number" min="0" max="360" step="1" required />
+              <input v-model.number="bank.course" type="number" min="0" max="360" step="1" required :aria-label="`Bank ${index} course`" />
             </label>
             <label>Spread
-              <input v-model.number="bank.spread" type="number" min="0" max="1" step="any" required />
+              <input v-model.number="bank.spread" type="number" min="0" max="1" step="any" required :aria-label="`Bank ${index} spread`" />
             </label>
             <button v-if="manualBanks.length > 1" type="button" @click="manualBanks.splice(index, 1)">Remove bank {{ index }}</button>
           </fieldset>
