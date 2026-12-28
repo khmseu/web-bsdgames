@@ -2194,6 +2194,19 @@ test('docked short scans and trajectories can use starbase scanners', () => {
   assert.notEqual(game.deviceRepairs.shortScan, null)
 })
 
+test('docked ships can fire with damaged tubes using the starbase', () => {
+  const game = openSector()
+  game.torpedoRepairAt = game.stardate + 1
+  assert.match(command(game, 'torpedo 90'), /damaged/)
+  game.docked = true
+  const supplies = game.torpedoes
+  assert.match(command(game, 'torpedo 90 5', values(0.5, 0.5)), /Torpedo 1:[\s\S]*Burst stopped: torpedo tubes damaged/)
+  assert.equal(game.torpedoes, supplies)
+  const repair = game.torpedoRepairAt
+  assert.match(command(game, 'torpedo 90', values(0.99, 0.99, 0.9, 0.5, 0.5)), /tubes damaged/i)
+  assert.ok(game.torpedoRepairAt! > repair!)
+})
+
 test('damaged scanners, phasers, and impulse engines reject use until repaired', () => {
   const game = combatSector()
   game.shieldsUp = false

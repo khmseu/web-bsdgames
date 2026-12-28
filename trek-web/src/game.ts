@@ -1661,7 +1661,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
       enemies: game.enemies.map(enemy => ({ ...enemy })),
       deviceRepairs: { ...game.deviceRepairs },
     }
-    if (repairDuration > 0) preview.torpedoRepairAt = preview.stardate + repairDuration
+    if (repairDuration > 0) damageDevice(preview, 'torpedoRepairAt', repairDuration)
     if (!preview.docked) preview.torpedoes--
     novaRolls = []
     const rolls = novaRolls
@@ -1683,7 +1683,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
     throw new Error(`Unexpected torpedo collision with ${hit} at ${hitX},${hitY}.`)
   }
   const damage = enemyIndex >= 0 ? 500 + randomInt(random, 501) : 0
-  if (repairDuration > 0) game.torpedoRepairAt = game.stardate + repairDuration
+  if (repairDuration > 0) damageDevice(game, 'torpedoRepairAt', repairDuration)
   if (!game.docked) game.torpedoes--
   const messages = [...(misfire ? ['Photon tubes misfire.'] : []), `Torpedo track: ${track.join(' -> ')}`]
   if (repairDuration > 0) messages.splice(1, 0, 'Torpedo tubes damaged.')
@@ -1711,7 +1711,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
 
 function fireTorpedoes(game: Game, course: number, spread: number | null, random: () => number): string {
   if (game.cloaked) return 'Federation regulations do not permit attack while cloaked.'
-  if (game.torpedoRepairAt !== null) return 'Torpedo tubes are damaged.'
+  if (game.torpedoRepairAt !== null && !game.docked) return 'Torpedo tubes are damaged.'
   if (!Number.isInteger(course) || course < 0 || course > 360) return 'Torpedo course must be an integer from 0 to 360.'
   if (spread !== null && (!Number.isInteger(spread) || spread < 1 || spread > 15)) {
     return 'Torpedo burst angle must be an integer from 1 to 15.'
