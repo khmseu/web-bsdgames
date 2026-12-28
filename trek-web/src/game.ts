@@ -39,6 +39,7 @@ export interface Game {
   klingonsKilled: number
   basesDestroyed: number
   systemsDestroyed: number
+  starsDestroyed: number
   klingonPower: number
   energy: number
   torpedoes: number
@@ -166,7 +167,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   current.scanned = scanValue(current)
   return {
     length, skill, galaxy, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
-    timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0,
+    timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, torpedoRepairAt: null, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
     crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, lost: null, warp: 5, showScanStatus: true,
@@ -373,6 +374,7 @@ function score(game: Game): string {
   if (game.won) add(`Bonus for winning a ${game.skill} game`, 100 * (skills.indexOf(game.skill) + 1))
   if (game.lost === 'energy') add('Penalty for getting killed', -500)
   add(`${game.basesDestroyed} starbases destroyed`, -100 * game.basesDestroyed)
+  add(`${game.starsDestroyed} stars destroyed`, -5 * game.starsDestroyed)
   add(`${game.systemsDestroyed} inhabited starsystems destroyed`, -150 * game.systemsDestroyed)
   add(`${game.captivesDelivered} Klingons captured`, 3 * game.captivesDelivered)
   lines.push(`TOTAL: ${total}`)
@@ -601,16 +603,27 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
       break
     }
   }
-  const failedNova = hit === '*' && randomInt(random, 100) < 15
-  if (hit === '*' && !failedNova) {
-    return { text: `Torpedo collision with ${hit} at ${hitX},${hitY} is not yet implemented; no torpedo fired.`, fired: false }
+  let nova: 'failed' | 'empty' | 'hole' | null = null
+  if (hit === '*') {
+    if (randomInt(random, 100) < 15) {
+      nova = 'failed'
+    } else {
+      const supernova = randomInt(random, 100) < 5
+      const adjacent = game.sectors.some((row, i) => row.some((cell, j) =>
+        (i !== hitX || j !== hitY) && Math.abs(i - hitX) <= 1 && Math.abs(j - hitY) <= 1 && cell !== '.' && cell !== ' ',
+      ))
+      if (supernova || adjacent) {
+        return { text: `Torpedo collision with ${hit} at ${hitX},${hitY}: nova effects are not yet implemented; no torpedo fired.`, fired: false }
+      }
+      nova = randomInt(random, 4) === 0 ? 'hole' : 'empty'
+    }
   }
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
   if (hit === '#' && q.bases !== 1) throw new Error('Torpedo hit a starbase absent from the quadrant.')
   if (hit === '@' && (q.system === null || q.stars <= 0)) throw new Error('Torpedo hit an inhabited system absent from the quadrant.')
   const enemyIndex = hit === 'K' ? game.enemies.findIndex(enemy => enemy.x === hitX && enemy.y === hitY) : -1
   if (hit === 'K' && enemyIndex < 0) throw new Error('Torpedo hit a Klingon absent from the enemy list.')
-  if (hit !== null && hit !== 'K' && hit !== ' ' && hit !== '#' && hit !== '@' && !failedNova) {
+  if (hit !== null && hit !== 'K' && hit !== ' ' && hit !== '#' && hit !== '@' && !nova) {
     throw new Error(`Unexpected torpedo collision with ${hit} at ${hitX},${hitY}.`)
   }
   const damage = enemyIndex >= 0 ? 500 + randomInt(random, 501) : 0
@@ -620,8 +633,14 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
   if (repairDuration > 0) messages.splice(1, 0, 'Torpedo tubes damaged.')
   if (hit === null) {
     messages.push('Torpedo missed.')
-  } else if (failedNova) {
+  } else if (nova === 'failed') {
     messages.push(`Star at ${hitX},${hitY} failed to nova.`)
+  } else if (nova) {
+    game.sectors[hitX]![hitY] = nova === 'hole' ? ' ' : '.'
+    q.stars--
+    if (nova === 'hole') q.holes++
+    game.starsDestroyed++
+    messages.push(`Star at ${hitX},${hitY} went nova${nova === 'hole' ? ', leaving a black hole' : ''}.`)
   } else if (hit === ' ') {
     messages.push('Torpedo disappears into a black hole.')
   } else if (hit === '#') {

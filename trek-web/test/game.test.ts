@@ -862,7 +862,7 @@ test('torpedoes reject unimplemented effects without changing game state', () =>
   const game = openSector()
   game.sectors[4]![7] = '*'
   const beforeCollision = structuredClone(game)
-  assert.match(command(game, 't 90 no', values(0.5, 0.5, 0.15)), /collision.*not yet implemented/)
+  assert.match(command(game, 't 90 no', values(0.5, 0.5, 0.15, 0)), /collision.*not yet implemented/)
   assert.deepEqual(game, beforeCollision)
   const before = structuredClone(game)
   assert.match(command(game, 't 90 yes'), /Usage/)
@@ -949,7 +949,7 @@ test('tube repair events honor time defeat and unsupported star collisions', () 
   collision.shieldsUp = false
   collision.sectors[6]![7] = '*'
   const before = structuredClone(collision)
-  assert.match(command(collision, 't 90', values(0.99, 0.99, 0.5, 0, 0.5, 0.15)), /collision.*not yet implemented/)
+  assert.match(command(collision, 't 90', values(0.99, 0.99, 0.5, 0, 0.5, 0.15, 0)), /collision.*not yet implemented/)
   assert.deepEqual(collision, before)
 })
 
@@ -975,6 +975,23 @@ test('a star can fail to nova after a torpedo impact', () => {
   assert.equal(game.torpedoes, 9)
   assert.equal(game.sectors[4]![7], '*')
   assert.deepEqual(game.galaxy[3]![3], q)
+})
+
+test('isolated stars can go nova, sometimes leaving a black hole', () => {
+  for (const [roll, cell, holes] of [[0, ' ', 1], [0.25, '.', 0]] as const) {
+    const game = openSector()
+    game.klingons = 2
+    const q = game.galaxy[3]![3]!
+    Object.assign(q, { stars: 3, holes: 0, scanned: 103 })
+    game.sectors[4]![7] = '*'
+    assert.match(command(game, 't 90', values(0.5, 0.5, 0.15, 0.05, roll)), /went nova/)
+    assert.equal(game.sectors[4]![7], cell)
+    assert.equal(q.stars, 2)
+    assert.equal(q.holes, holes)
+    assert.equal(q.scanned, 103)
+    assert.equal(game.torpedoes, 9)
+    assert.match(command(game, 'computer score'), /1 stars destroyed: -5/)
+  }
 })
 
 test('a non-damaging burst misfire does not prevent subsequent shots', () => {
@@ -1078,13 +1095,13 @@ test('torpedo bursts retain earlier shots when an unsupported shot stops the bur
   const first = openSector()
   first.sectors[4]![6] = '*'
   const before = structuredClone(first)
-  assert.match(command(first, 't 90 5', values(0.5, 0.5, 0.15)), /Burst stopped; no shots fired/)
+  assert.match(command(first, 't 90 5', values(0.5, 0.5, 0.15, 0)), /Burst stopped; no shots fired/)
   assert.deepEqual(first, before)
 
   const collision = openSector()
   collision.shieldsUp = false
   collision.sectors[4]![7] = '*'
-  assert.match(command(collision, 't 90 15', values(0.5, 0.5, 0.5, 0.5, 0.15)), /Torpedo 2:[\s\S]*collision[\s\S]*Burst stopped/)
+  assert.match(command(collision, 't 90 15', values(0.5, 0.5, 0.5, 0.5, 0.15, 0)), /Torpedo 2:[\s\S]*collision[\s\S]*Burst stopped/)
   assert.equal(collision.torpedoes, 9)
   assert.equal(collision.sectors[4]![7], '*')
 })

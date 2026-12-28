@@ -263,7 +263,7 @@ function rest() {
             <button type="submit">Fire manual phasers</button>
           </div>
         </form>
-        <p class="hint torpedo-hint">Misfires can damage torpedo tubes. Nova outcomes are not yet implemented; a burst stops before an unsupported shot.</p>
+        <p class="hint torpedo-hint">Misfires can damage torpedo tubes. Supernovas and novas near objects are not yet implemented; a burst stops before an unsupported shot.</p>
         <form class="navigation-form" @submit.prevent="run(`torpedo ${torpedoCourse} no`)">
           <label>Torpedo course
             <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required />
