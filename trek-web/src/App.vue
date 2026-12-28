@@ -314,8 +314,8 @@ function destruct() {
     </header>
 
     <p class="notice">
-      Early implementation: phasers and torpedoes are available
-      with limitations; enemy attacks are partial, and most random events and some defeat causes are not yet implemented.
+      Port in progress: browser saves and seeded missions differ from the original,
+      and some event and communication details remain incomplete.
     </p>
 
     <section class="setup panel" aria-labelledby="setup-title">

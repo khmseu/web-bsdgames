@@ -108,12 +108,11 @@ time; add `yes` or use the confirmation checkbox to proceed.
 Visual scans report the three adjacent sectors in the selected direction and
 take 0.05 stardates; `?` denotes a position outside the quadrant.
 
-This is not yet a complete port: most events, other
-device damage sources, and some original commands are not implemented. Browser saves are separate from
-the original Trek save format. Victory can award a
+This is not yet a complete port: some event and communication details differ
+from the original. Browser saves are separate from the original Trek save
+format. Victory can award a
 promotion when the original score and collateral-damage requirements are met;
-the promotion stays visible in the victory notice. Other original disqualifiers
-are not yet modeled.
+the promotion stays visible in the victory notice.
 Calling for help selects a nearest starbase (ties use starbase list order), attempts
 rematerialization up to three times, and docks on success. Each call costs 100
 points and disqualifies promotion; failure to rematerialize ends the mission.
@@ -169,7 +168,6 @@ If time expires during an action, the mission ends at the first scheduled event
 at or after the deadline, before that event takes effect; if no event intervenes,
 it ends at the action's scheduled end.
 Crew loss during a periodic rest attack is checked when the rest ends.
-Most other random events are not implemented.
 Supernovas also occur at randomly scheduled stardates during timed actions.
 They can destroy starbases and Klingons without affecting the captain's score;
 the subspace radio reports distant supernovas when operational.
