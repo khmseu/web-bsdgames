@@ -12,6 +12,8 @@ Open the URL printed by Vite. Run `npm test` for engine tests and `npm run build
 for a production build. Use Save mission and Load saved mission to store one
 mission in browser-local storage; unsaved progress is lost on reload. Saving and
 loading require confirmation before replacing an existing mission.
+Export mission downloads a JSON backup; Import mission restores a compatible
+backup after validation and confirmation. Mission files are limited to 1 MB.
 
 Implemented: mission setup, sector display, short-range, long-range and visual scans, galaxy chart, computer course
 and Klingon trajectory calculations, travel-cost and phaser-effectiveness estimates, status and score reports,

@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { chartCell, command, condition, lossDescription, newGame, shortScan } from './game'
 import type { Game, Length, Sector, Skill } from './game'
-import { hasSavedMission, loadMission, saveMission, SaveError } from './save'
+import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
 const length = ref<Length>('short')
 const skill = ref<Skill>('novice')
@@ -63,19 +63,59 @@ function save() {
   }
 }
 
+function restore(mission: Game): void {
+  game.value = mission
+  length.value = mission.length
+  skill.value = mission.skill
+  resetControls(mission)
+  log.value = ['Saved mission loaded.']
+  storageNotice.value = 'Saved mission loaded.'
+}
+
 function load() {
   try {
     const mission = loadMission(window.localStorage)
     if (game.value && !window.confirm('Replace the current mission with the saved mission?')) return
-    game.value = mission
-    length.value = mission.length
-    skill.value = mission.skill
-    resetControls(mission)
-    log.value = ['Saved mission loaded.']
-    storageNotice.value = 'Saved mission loaded.'
+    restore(mission)
   } catch (error) {
     if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
     storageNotice.value = `Unable to load mission: ${error.message}`
+  }
+}
+
+function exportMission() {
+  if (!game.value) return
+  try {
+    const url = URL.createObjectURL(new Blob([serializeMission(game.value)], { type: 'application/json' }))
+    try {
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'trek-mission.json'
+      link.click()
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+    }
+    storageNotice.value = 'Mission export started.'
+  } catch (error) {
+    if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
+    storageNotice.value = `Unable to export mission: ${error.message}`
+  }
+}
+
+async function importMission(event: Event) {
+  const input = event.target
+  if (!(input instanceof HTMLInputElement)) throw new Error('Mission import input is unavailable.')
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  try {
+    if (file.size > 1000000) throw new SaveError('Mission file exceeds 1 MB.')
+    const mission = parseMission(await file.text())
+    if (game.value && !window.confirm('Replace the current mission with the imported mission?')) return
+    restore(mission)
+  } catch (error) {
+    if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
+    storageNotice.value = `Unable to import mission: ${error.message}`
   }
 }
 
@@ -135,6 +175,10 @@ function rest() {
       <button @click="start">{{ game ? 'New mission' : 'Start mission' }}</button>
       <button v-if="game" @click="save">Save mission</button>
       <button @click="load">Load saved mission</button>
+      <button v-if="game" @click="exportMission">Export mission</button>
+      <label>Import mission
+        <input type="file" accept=".json,application/json" @change="importMission" />
+      </label>
       <p v-if="storageNotice" role="status">{{ storageNotice }}</p>
     </section>
 

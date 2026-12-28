@@ -79,9 +79,13 @@ function consistent(game: Game): boolean {
   return true
 }
 
-export function saveMission(storage: Storage, game: Game): void {
+export function serializeMission(game: Game): string {
   if (!isGame(game) || !consistent(game)) throw new SaveError('Current mission state is invalid and was not saved.')
-  storage.setItem(key, JSON.stringify({ version: 1, game }))
+  return JSON.stringify({ version: 1, game })
+}
+
+export function saveMission(storage: Storage, game: Game): void {
+  storage.setItem(key, serializeMission(game))
 }
 
 export function hasSavedMission(storage: Storage): boolean {
@@ -91,6 +95,10 @@ export function hasSavedMission(storage: Storage): boolean {
 export function loadMission(storage: Storage): Game {
   const saved = storage.getItem(key)
   if (saved === null) throw new SaveError('No saved mission was found.')
+  return parseMission(saved)
+}
+
+export function parseMission(saved: string): Game {
   let value: unknown
   try {
     value = JSON.parse(saved)

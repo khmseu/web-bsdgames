@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { command, newGame } from '../src/game.ts'
-import { hasSavedMission, loadMission, saveMission, SaveError } from '../src/save.ts'
+import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from '../src/save.ts'
 
 class MemoryStorage implements Storage {
   private values = new Map<string, string>()
@@ -57,4 +57,14 @@ test('invalid mission state cannot overwrite a valid save', () => {
   game.sectors[game.sector[0]]![game.sector[1]] = '.'
   assert.throws(() => saveMission(storage, game), /not saved/)
   assert.equal(storage.getItem('trek-web:mission'), before)
+})
+
+test('portable mission files use the same validated format as browser saves', () => {
+  const game = newGame('medium', 'expert', seeded(22))
+  const exported = serializeMission(game)
+  assert.deepEqual(parseMission(exported), game)
+  const altered = JSON.parse(exported)
+  altered.game.baseLocations.push(altered.game.baseLocations[0])
+  assert.throws(() => parseMission(JSON.stringify(altered)), /invalid/)
+  assert.throws(() => parseMission('{'), /not valid JSON/)
 })
