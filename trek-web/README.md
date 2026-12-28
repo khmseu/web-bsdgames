@@ -59,9 +59,10 @@ stopping a burst after the affected shot. A torpedo striking an isolated star ca
 cause a nova, possibly leaving a black hole and incurring a score penalty. An
 adjacent nova can damage or destroy the Enterprise and destroy Klingons,
 starbases, and inhabited systems, and may trigger neighboring stars. An adjacent
-supernova destroys the ship immediately. Distant supernovas
-are rejected without firing until their effects are implemented, including
-supernovas triggered during a chain reaction. A burst stops before an unsupported shot; earlier shots
+supernova destroys the ship immediately. A distant supernova wins the mission
+if it destroys all remaining Klingons. Other distant supernovas are rejected
+without firing until emergency escape is implemented, including supernovas
+triggered during a chain reaction. A burst stops before an unsupported shot; earlier shots
 remain in effect. Bursts use three torpedoes and an angle from 1 to 15 degrees,
 or fall back to a single shot when fewer than three torpedoes remain.
 Travel above warp 6, crossing

@@ -1119,6 +1119,32 @@ test('an adjacent supernova immediately destroys the ship before clearing the qu
   assert.deepEqual(game.galaxy[3]![3], q)
 })
 
+test('a distant supernova can win by destroying the last Klingons', () => {
+  const game = openSector()
+  const q = game.galaxy[3]![3]!
+  Object.assign(q, { klingons: 2, stars: 2, bases: 1, system: 'Rigel III', holes: 1, scanned: 212 })
+  game.klingons = 2
+  game.enemies = [{ x: 2, y: 1, power: 250 }, { x: 7, y: 1, power: 250 }]
+  game.sectors[2]![1] = 'K'
+  game.sectors[7]![1] = 'K'
+  game.sectors[4]![7] = '*'
+  game.sectors[8]![8] = '@'
+  game.sectors[8]![7] = '#'
+  game.sectors[9]![9] = ' '
+  const result = command(game, 't 90 5', values(0.5, 0.5, 0.5, 0))
+  assert.match(result, /Supernova at 4,7[\s\S]*Mission accomplished/)
+  assert.match(result, /2 Klingons killed/)
+  assert.match(result, /2 stars destroyed: -10/)
+  assert.doesNotMatch(result, /starbases destroyed|inhabited starsystems destroyed|Torpedo 2:/)
+  assert.equal(game.torpedoes, 9)
+  assert.equal(game.won, true)
+  assert.equal(game.klingons, 0)
+  assert.equal(game.klingonsKilled, 2)
+  assert.deepEqual(q, { klingons: 0, stars: -1, bases: 0, system: null, holes: 0, scanned: 1000 })
+  assert.equal(game.enemies.length, 0)
+  assert.equal(game.sectors.flat().filter(cell => cell !== '.').join(''), 'E')
+})
+
 test('nova destruction of a docked base undocks before hitting the ship', () => {
   const game = openSector()
   game.galaxy[3]![3]!.bases = 1

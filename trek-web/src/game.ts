@@ -400,14 +400,14 @@ function destroyKlingon(game: Game, index: number): string[] {
   return messages
 }
 
-function destroyBase(game: Game, x: number, y: number): string {
+function destroyBase(game: Game, x: number, y: number, penalize = true): string {
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
   if (q.bases !== 1) throw new Error('Starbase is absent from the quadrant.')
   game.sectors[x]![y] = '.'
   q.bases = 0
   if (q.scanned !== null && q.scanned < 1000) q.scanned -= 10
   else if (q.scanned !== null && q.scanned > 1000) q.scanned = null
-  game.basesDestroyed++
+  if (penalize) game.basesDestroyed++
   setDocked(game, false)
   return `Starbase at ${x},${y} destroyed.`
 }
@@ -428,8 +428,31 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
   if (randomInt(random, 100) < 5) {
     const dx = game.sector[0] - x
     const dy = game.sector[1] - y
-    if (dx * dx + dy * dy > 2) return { supported: false, messages: [] }
-    return { supported: true, messages: [`Supernova at ${x},${y}.`, lose(game, 'supernova')] }
+    if (dx * dx + dy * dy <= 2) return { supported: true, messages: [`Supernova at ${x},${y}.`, lose(game, 'supernova')] }
+    const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
+    if (q.klingons !== game.klingons || game.klingons <= 0) return { supported: false, messages: [] }
+    const messages = [`Supernova at ${x},${y}.`]
+    q.scanned = 1000
+    game.starsDestroyed += q.stars
+    game.klingonsKilled += q.klingons
+    if (q.bases) {
+      const baseX = game.sectors.findIndex(row => row.includes('#'))
+      const baseY = baseX < 0 ? -1 : game.sectors[baseX]!.indexOf('#')
+      if (baseX < 0 || baseY < 0) throw new Error('Quadrant starbase is absent from the sector map.')
+      messages.push(destroyBase(game, baseX, baseY, false))
+    }
+    q.stars = -1
+    q.klingons = 0
+    q.holes = 0
+    q.system = null
+    game.klingons = 0
+    game.enemies = []
+    for (const row of game.sectors) {
+      for (let i = 0; i < row.length; i++) if (row[i] !== 'E') row[i] = '.'
+    }
+    game.won = true
+    messages.push('Mission accomplished: all Klingons destroyed.', score(game))
+    return { supported: true, messages }
   }
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
   const hole = randomInt(random, 4) === 0
