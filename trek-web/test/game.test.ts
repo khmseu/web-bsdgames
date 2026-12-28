@@ -308,6 +308,24 @@ test('computer trajectory reports local Klingons and rejects malformed coordinat
   assert.deepEqual(game, before)
 })
 
+test('computer score applies original rounding, elapsed time, and delivered captives', () => {
+  const game = openSector()
+  game.klingons = 2
+  game.klingonsKilled = 3
+  game.stardate = game.startDate + 4
+  game.captivesDelivered = 5
+  const before = structuredClone(game)
+  assert.equal(command(game, 'c s'), [
+    '*** Your score:',
+    '3 Klingons killed: 186',
+    'Kill rate 0.75 Klingons/stardate: 300',
+    'Penalty for 2 Klingons remaining: -200',
+    '5 Klingons captured: 15',
+    'TOTAL: 301',
+  ].join('\n'))
+  assert.deepEqual(game, before)
+})
+
 function combatSector(): Game {
   const game = openSector()
   game.galaxy[3]![3]!.klingons = 1
@@ -343,6 +361,7 @@ test('automatic phasers preserve damage and update counts and remaining time aft
   assert.equal(game.galaxy[3]![3]!.klingons, 0)
   assert.equal(game.galaxy[3]![3]!.scanned, 1)
   assert.equal(game.klingons, 1)
+  assert.equal(game.klingonsKilled, 1)
   assert.equal(game.timeLeft, 16)
   assert.equal(game.won, false)
 })
@@ -357,11 +376,14 @@ test('automatic banks can destroy multiple Klingons and the last kill ends the m
   game.sectors[4]![7] = 'K'
   const output = command(game, 'phasers automatic 1000', () => 0.5)
   assert.match(output, /Mission accomplished/)
+  assert.match(output, /Bonus for winning a novice game: 100/)
+  assert.match(output, /TOTAL: 1024/)
   assert.equal(game.won, true)
   assert.equal(game.klingons, 0)
   assert.equal(game.enemies.length, 0)
   assert.equal(game.galaxy[3]![3]!.scanned, 1)
   assert.equal(game.timeLeft, 16)
+  assert.match(command(game, 'computer score'), /TOTAL: 1024/)
   const before = structuredClone(game)
   assert.match(command(game, 'move 90 1'), /Mission complete/)
   assert.deepEqual(game, before)
@@ -391,6 +413,8 @@ test('phaser energy depletion loses unless the final shot wins first', () => {
   const output = command(game, 'p a 100', () => 0.5)
   assert.match(output, /destroyed/)
   assert.match(output, /Mission failed: ran out of energy/)
+  assert.match(output, /Penalty for getting killed: -500/)
+  assert.match(output, /TOTAL: -238/)
   assert.equal(game.lost, 'energy')
   assert.equal(game.won, false)
 
@@ -409,6 +433,17 @@ test('phaser energy depletion loses unless the final shot wins first', () => {
   empty.energy = 10
   assert.match(command(empty, 'p m 10 90 0'), /Mission failed: ran out of energy/)
   assert.equal(empty.lost, 'energy')
+})
+
+test('time defeat reports a score without the killed penalty', () => {
+  const game = openSector()
+  game.klingons = 2
+  game.timeLeft = 1
+  const output = command(game, 'i 90 0.1 yes')
+  assert.match(output, /Mission failed: ran out of time/)
+  assert.match(output, /TOTAL: -800/)
+  assert.doesNotMatch(output, /Penalty for getting killed/)
+  assert.match(command(game, 'c s'), /TOTAL: -800/)
 })
 
 test('manual phaser banks aim independently and share kill accounting', () => {

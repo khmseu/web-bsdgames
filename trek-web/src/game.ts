@@ -1,6 +1,6 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
-// compkl.c, kill.c, torped.c, events.c, checkcond.c, and lose.c.
+// compkl.c, kill.c, torped.c, events.c, checkcond.c, lose.c, and score.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -32,8 +32,10 @@ export interface Game {
   quadrant: [number, number]
   sector: [number, number]
   stardate: number
+  startDate: number
   timeLeft: number
   klingons: number
+  klingonsKilled: number
   klingonPower: number
   energy: number
   torpedoes: number
@@ -158,8 +160,8 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   const { sectors, enemies } = initializeSectors(current, sector, klingonPower, random)
   current.scanned = scanValue(current)
   return {
-    length, skill, galaxy, sectors, enemies, quadrant, sector, stardate,
-    timeLeft: 6 * lengthValue + 2, klingons,
+    length, skill, galaxy, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
+    timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, shields: 1500, shieldsUp: true, docked: false,
     crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, lost: null, warp: 5, showScanStatus: true,
@@ -288,7 +290,25 @@ function setShields(game: Game, up: boolean): string {
 
 function lose(game: Game, reason: 'energy' | 'time'): string {
   game.lost = reason
-  return `Mission failed: ran out of ${reason}. Scoring is not yet implemented.`
+  return `Mission failed: ran out of ${reason}.\n${score(game)}`
+}
+
+function score(game: Game): string {
+  const lines = ['*** Your score:']
+  let total = 0
+  function add(label: string, value: number) {
+    if (value !== 0) lines.push(`${label}: ${value}`)
+    total += value
+  }
+  const rate = game.klingonsKilled / Math.max(1, game.stardate - game.startDate)
+  add(`${game.klingonsKilled} Klingons killed`, Math.trunc(game.klingonPower / 4) * game.klingonsKilled)
+  add(`Kill rate ${rate.toFixed(2)} Klingons/stardate`, Math.trunc(400 * rate))
+  add(`Penalty for ${game.klingons} Klingons remaining`, Math.trunc(-400 * (game.klingons / (game.klingonsKilled + 1))))
+  if (game.won) add(`Bonus for winning a ${game.skill} game`, 100 * (skills.indexOf(game.skill) + 1))
+  if (game.lost === 'energy') add('Penalty for getting killed', -500)
+  add(`${game.captivesDelivered} Klingons captured`, 3 * game.captivesDelivered)
+  lines.push(`TOTAL: ${total}`)
+  return lines.join('\n')
 }
 
 function destroyKlingon(game: Game, index: number): string[] {
@@ -299,10 +319,11 @@ function destroyKlingon(game: Game, index: number): string[] {
   q.klingons--
   if (q.scanned !== null && q.scanned < 1000) q.scanned -= 100
   game.klingons--
+  game.klingonsKilled++
   const messages = [`Klingon at ${enemy.x},${enemy.y} destroyed.`]
   if (game.klingons === 0) {
     game.won = true
-    messages.push('Mission accomplished: all Klingons destroyed. Scoring is not yet implemented.')
+    messages.push('Mission accomplished: all Klingons destroyed.', score(game))
   } else {
     game.timeLeft *= (game.klingons + 1) / game.klingons
   }
@@ -549,10 +570,11 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course|score, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no]. See the notice for limitations.'
+  const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
+  if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
   if (game.lost) return 'Mission failed. Start a new mission to continue.'
-  const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('p', 'phasers')) {
     if (args[0] && 'manual'.startsWith(args[0])) return fireManualPhasers(game, args.slice(1), random)
     if (args.length !== 2 || !args[0] || !'automatic'.startsWith(args[0]) || !args[1]) return 'Usage: phasers automatic units | phasers manual units course spread [...]'
@@ -578,7 +600,7 @@ export function command(game: Game, input: string, random = Math.random): string
     if (args.length === 1 && args[0] && args[0].length >= 2 && 'chart'.startsWith(args[0])) return chart(game)
     if (args.length === 1 && args[0] && 'trajectory'.startsWith(args[0])) return trajectory(game)
     if (args[0] && 'course'.startsWith(args[0])) return computerCourse(game, args.slice(1).join(' '))
-    return 'Usage: computer chart | trajectory | course qx,qy/sx,sy | course /sx,sy'
+    return 'Usage: computer chart | trajectory | score | course qx,qy/sx,sy | course /sx,sy'
   }
   if (matches('w', 'warp')) {
     if (args.length !== 1 || !args[0] || !Number.isFinite(Number(args[0]))) return 'Usage: warp factor (1 to 10)'

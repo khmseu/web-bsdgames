@@ -12,11 +12,11 @@ Open the URL printed by Vite. Run `npm test` for engine tests and `npm run build
 for a production build. Game state currently lives in the browser and resets on reload.
 
 Implemented: mission setup, sector display, scans and galaxy chart, computer course
-and Klingon trajectory calculations, status reports,
+and Klingon trajectory calculations, status and score reports,
 shield control, starbase docking, initial warp and impulse navigation,
 automatic and manual phasers, single torpedoes, and defeat from time or energy depletion. Use
 the controls or enter `srscan [yes|no]`, `lrscan`, `status`, `computer chart`,
-`computer trajectory`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
+`computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `shield up|down`, `dock`, `undock`, `warp factor`, `move course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no]`, or `?`
@@ -30,9 +30,9 @@ The checkbox resets after each travel attempt.
 Courses that deplete energy or time end the mission.
 
 This is not yet a complete port: enemy attacks, torpedo bursts, events,
-damage and repairs, scoring, saving, and other original commands are not implemented.
+damage and repairs, rank promotions, saving, and other original commands are not implemented.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.
-Destroying all Klingons ends the mission, but no score is calculated yet.
+Scores cover the mechanics implemented so far and are shown on victory or defeat.
 Commands do not trigger enemy attacks or events, and docking does not yet
 reschedule repairs or deliver radio messages. Torpedo misfires and collisions with
 stars, inhabited systems, or starbases are rejected without firing until their

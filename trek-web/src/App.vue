@@ -64,7 +64,7 @@ function travel(engine: 'move' | 'impulse') {
 
     <p class="notice">
       Early implementation: phasers and single torpedoes are available
-      with limitations; enemy attacks, events, scoring, and other defeat causes are not yet implemented.
+      with limitations; enemy attacks, events, and other defeat causes are not yet implemented.
     </p>
 
     <section class="setup panel" aria-labelledby="setup-title">
@@ -116,6 +116,7 @@ function travel(engine: 'move' | 'impulse') {
             <button @click="run('srscan')">Short scan</button>
             <button @click="run('lrscan')">Long scan</button>
             <button @click="run('status')">Status</button>
+            <button @click="run('computer score')">Score</button>
             <button @click="run(`shield ${game.shieldsUp ? 'down' : 'up'}`)">
               {{ game.shieldsUp ? 'Lower shields' : 'Raise shields' }}
             </button>
