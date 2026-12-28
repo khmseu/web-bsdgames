@@ -53,6 +53,8 @@ and shield control. Raising costs 40 energy; the arrival attack gets partial
 shield protection, and warp travel is charged with shields up.
 The same choice applies if a tractor beam interrupts travel; append `raise` to
 rest, visual scan, or capture commands to make this choice if they are interrupted.
+If the beam interrupts a space warp, shields raised there also affect the
+subsequent warp energy charge.
 The rest controls offer a matching checkbox, which clears after each attempt.
 The visual scan and surrender controls also offer one-shot checkboxes.
 The navigation panel offers the same option and clears it after each travel

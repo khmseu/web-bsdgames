@@ -1919,17 +1919,19 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   }
   game.sector = sector
   sortEnemies(game.enemies, sector)
-  let energy = stopped ? Math.trunc(game.energy - 50 * speed) : game.energy
-  energy = engine === 'warp'
-    ? Math.trunc(energy - traveled * game.warp ** 3 * (game.shieldsUp ? 2 : 1))
-    : Math.trunc(energy - (20 + 100 * traveled))
+  let energyBeforeTravel = stopped ? Math.trunc(game.energy - 50 * speed) : game.energy
+  const travelEnergy = () => engine === 'warp'
+    ? Math.trunc(energyBeforeTravel - traveled * game.warp ** 3 * (game.shieldsUp ? 2 : 1))
+    : Math.trunc(energyBeforeTravel - (20 + 100 * traveled))
+  let energy = travelEnergy()
   if (spaceWarpDelay !== null) {
     messages.push(throughHole ? `${shipName(game)} falls into a black hole; space warp entered.` : 'Galactic barrier avoided; space warp entered.')
     delayRepairs(game, spaceWarpDelay)
     const outcome = advanceTime(game, spaceWarpDelay, random, true, false, false, raiseOnEntry)
     messages.push(...outcome.repaired)
     if (outcome.shieldsChanging) {
-      energy -= 40
+      energyBeforeTravel -= 40
+      energy = travelEnergy()
       shieldsChanging = true
     }
     if (game.won || game.lost) return messages.join('\n')

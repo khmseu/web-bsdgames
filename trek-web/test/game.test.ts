@@ -1276,6 +1276,22 @@ test('ramming a black hole causes a space warp', () => {
   assert.deepEqual(game.sector, [4, 5])
 })
 
+test('shields raised by a tractor beam during a space warp affect the travel charge', () => {
+  const game = openSector()
+  game.shieldsUp = false
+  game.cloaked = true
+  game.sectors[4]![6] = ' '
+  for (const q of game.galaxy.flat()) q.klingons = 0
+  Object.assign(game.galaxy[2]![2]!, { stars: 0, klingons: 0, bases: 0, system: null, holes: 0 })
+  Object.assign(game.galaxy[1]![1]!, { stars: 0, klingons: 1, bases: 0, system: null, holes: 0 })
+  game.klingons = 1
+  game.tractorAt = game.stardate + 0.1
+  const output = command(game, 'ram 90 0.2 raise', values(0.25, 0.25, 0.4, 0.5, 0.4, 0.5, 0, 0.4, 0.5, 0.8, 0.8))
+  assert.match(output, /black hole[\s\S]*tractor beam[\s\S]*Shields raised on quadrant entry/)
+  assert.equal(game.energy, 4910)
+  assert.deepEqual(game.quadrant, [1, 1])
+})
+
 test('ramming a non-final Klingon causes casualties and damage before movement completes', () => {
   const game = combatSector()
   const start = game.stardate
