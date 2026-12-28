@@ -793,6 +793,23 @@ test('rest can request shields if interrupted by a tractor beam', () => {
   }
 })
 
+test('an undocked rest ends at the scheduled tractor beam even if it selects the same quadrant', () => {
+  for (const delay of [0.25, 0.75]) {
+    const game = combatSector()
+    for (const q of game.galaxy.flat()) q.klingons = 0
+    game.galaxy[3]![3]!.klingons = 1
+    game.klingons = 1
+    game.cloaked = true
+    game.cloakReady = true
+    game.tractorAt = game.stardate + delay
+    const start = game.stardate
+    const output = command(game, 'rest 1', values(0.5, 0))
+    assert.doesNotMatch(output, /tractor beam/)
+    assert.ok(Math.abs(game.stardate - start - delay - 0.0001) < 1e-9)
+    assert.deepEqual(game.quadrant, [3, 3])
+  }
+})
+
 test('visual scans and surrender requests can raise shields after a tractor beam', () => {
   for (const input of ['visual 0 raise', 'capture raise']) {
     const game = input.startsWith('capture') ? combatSector() : openSector()
