@@ -790,12 +790,92 @@ test('torpedoes reject unimplemented effects without changing game state', () =>
   assert.match(command(game, 't 90 no', values(0.5, 0.5)), /collision.*not yet implemented/)
   assert.deepEqual(game, beforeCollision)
   const before = structuredClone(game)
-  assert.match(command(game, 't 90 no', values(0.99, 0.99, 0.5)), /misfire.*not yet implemented/)
   assert.match(command(game, 't 90 yes'), /Usage/)
   assert.match(command(game, 't 361 no'), /course.*integer/)
   assert.deepEqual(game, before)
   game.torpedoes = 0
   assert.match(command(game, 't 90 no'), /expended/)
+})
+
+test('tube-damaging misfires fire the affected torpedo and stop a burst', () => {
+  const game = openSector()
+  game.shieldsUp = false
+  const result = command(game, 't 90 5', values(0.99, 0.99, 0.5, 0, 0.5))
+  assert.match(result, /Torpedo 1:[\s\S]*misfire[\s\S]*tubes damaged[\s\S]*track[\s\S]*Burst stopped/)
+  assert.doesNotMatch(result, /Torpedo 2:/)
+  assert.equal(game.torpedoes, 9)
+  assert.ok(Math.abs(game.torpedoRepairAt! - game.stardate - 3.8) < 1e-9)
+  assert.match(command(game, 'damages'), /3\.80 stardates in flight, 1\.90 docked/)
+  const before = structuredClone(game)
+  assert.match(command(game, 't 90', values()), /tubes are damaged/)
+  assert.deepEqual(game, before)
+
+  assert.match(command(game, 'rest 1'), /Rested/)
+  assert.match(command(game, 'da'), /2\.80 stardates in flight, 1\.40 docked/)
+  assert.match(command(game, 'rest 2.81'), /torpedo tube repairs complete/)
+  assert.equal(game.torpedoRepairAt, null)
+  assert.match(command(game, 't 90', values(0.5, 0.5)), /track/)
+})
+
+test('tube repairs reschedule on docking and undocking and complete on timed actions', () => {
+  const game = openSector()
+  game.shieldsUp = false
+  game.sectors[4]![6] = '#'
+  assert.match(command(game, 't 0', values(0.99, 0.99, 0.5, 0, 0.5)), /tubes damaged/)
+  assert.match(command(game, 'dock'), /docked/)
+  assert.match(command(game, 'damages'), /3\.80 stardates in flight, 1\.90 docked/)
+  command(game, 'rest 0.5')
+  assert.match(command(game, 'damages'), /2\.80 stardates in flight, 1\.40 docked/)
+  command(game, 'undock')
+  assert.match(command(game, 'damages'), /2\.80 stardates in flight, 1\.40 docked/)
+  const remaining = game.torpedoRepairAt! - game.stardate
+  assert.doesNotMatch(command(game, `rest ${remaining}`), /repairs complete/)
+  assert.notEqual(game.torpedoRepairAt, null)
+  assert.match(command(game, 'visual 0'), /repairs complete/)
+  assert.equal(game.torpedoRepairAt, null)
+  assert.match(command(game, 'damages'), /All tracked devices functional/)
+})
+
+test('tube repairs complete during warp travel', () => {
+  const game = openSector()
+  game.torpedoRepairAt = game.stardate + 0.05
+  assert.match(command(game, 'move 90 0.3'), /arrived[\s\S]*repairs complete/)
+  assert.equal(game.torpedoRepairAt, null)
+  assert.deepEqual(game.sector, [4, 8])
+})
+
+test('damaging misfire and base destruction reschedule repair when forced to undock', () => {
+  const game = openSector()
+  const q = game.galaxy[3]![3]!
+  q.bases = 1
+  game.sectors[3]![6] = '#'
+  command(game, 'dock')
+  const output = command(game, 't 0', values(0.99, 0.99, 0.5, 0, 0))
+  assert.match(output, /tubes damaged[\s\S]*Starbase at 3,6 destroyed/)
+  assert.equal(game.docked, false)
+  assert.equal(game.torpedoes, 10)
+  assert.ok(Math.abs(game.torpedoRepairAt! - game.stardate - 3.8) < 1e-9)
+})
+
+test('tube repair events honor time defeat and unsupported star collisions', () => {
+  const beforeDeadline = openSector()
+  beforeDeadline.torpedoRepairAt = beforeDeadline.stardate + 0.5
+  beforeDeadline.timeLeft = 1
+  assert.match(command(beforeDeadline, 'rest 1.5 yes'), /repairs complete[\s\S]*ran out of time/)
+  assert.equal(beforeDeadline.torpedoRepairAt, null)
+
+  const atDeadline = openSector()
+  atDeadline.torpedoRepairAt = atDeadline.stardate + 1
+  atDeadline.timeLeft = 1
+  assert.doesNotMatch(command(atDeadline, 'rest 1.5 yes'), /repairs complete/)
+  assert.notEqual(atDeadline.torpedoRepairAt, null)
+
+  const collision = openSector()
+  collision.shieldsUp = false
+  collision.sectors[6]![7] = '*'
+  const before = structuredClone(collision)
+  assert.match(command(collision, 't 90', values(0.99, 0.99, 0.5, 0, 0.5)), /collision.*not yet implemented/)
+  assert.deepEqual(collision, before)
 })
 
 test('non-damaging torpedo misfires amplify positive and negative course deviations', () => {
@@ -911,14 +991,10 @@ test('burst courses fan out around the requested bearing', () => {
 
 test('torpedo bursts retain earlier shots when an unsupported shot stops the burst', () => {
   const first = openSector()
+  first.sectors[4]![6] = '*'
   const before = structuredClone(first)
-  assert.match(command(first, 't 90 5', values(0.99, 0.99, 0.5)), /Burst stopped; no shots fired/)
+  assert.match(command(first, 't 90 5', values(0.5, 0.5)), /Burst stopped; no shots fired/)
   assert.deepEqual(first, before)
-
-  const misfire = openSector()
-  const result = command(misfire, 't 90 5', values(0.5, 0.5, 0.99, 0.99, 0.5))
-  assert.match(result, /Torpedo 1:[\s\S]*missed[\s\S]*Torpedo 2:[\s\S]*misfire[\s\S]*Burst stopped/)
-  assert.equal(misfire.torpedoes, 9)
 
   const collision = openSector()
   collision.shieldsUp = false

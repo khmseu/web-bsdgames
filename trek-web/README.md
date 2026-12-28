@@ -14,8 +14,8 @@ for a production build. Game state currently lives in the browser and resets on 
 Implemented: mission setup, sector display, short-range, long-range and visual scans, galaxy chart, computer course
 and Klingon trajectory calculations, travel-cost and phaser-effectiveness estimates, status and score reports,
 shield control, starbase docking, resting and resource regeneration, initial warp and impulse navigation,
-automatic and manual phasers, single torpedoes and bursts, surrender requests, and defeat from time or energy depletion. Use
-the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`, `computer chart`,
+automatic and manual phasers, single torpedoes and bursts, torpedo tube damage and repairs, surrender requests, and defeat from time or energy depletion. Use
+the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`, `damages`, `computer chart`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `computer move qx,qy/sx,sy [yes|no]` (or `computer move /sx,sy [yes|no]`),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`,
@@ -41,19 +41,19 @@ time; add `yes` or use the confirmation checkbox to proceed.
 Visual scans report the three adjacent sectors in the selected direction and
 take 0.05 stardates; `?` denotes a position outside the quadrant.
 
-This is not yet a complete port: enemy attacks, events,
-damage and repairs, rank promotions, saving, and other original commands are not implemented.
+This is not yet a complete port: enemy attacks, most events and device damage,
+rank promotions, saving, and other original commands are not implemented.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.
 Scores cover the mechanics implemented so far and are shown on victory or defeat.
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
 the last Klingon surrenders. Captives score only after delivery to a starbase.
-Commands do not trigger enemy attacks or events, including attacks, tractor beams,
-or repairs during rest, and docking does not yet
-reschedule repairs or deliver radio messages. Torpedoes can destroy starbases and
+Commands do not trigger enemy attacks, tractor beams, or other random events.
+Torpedo tube repairs progress on timed actions and take half as long while docked;
+other device repairs and docked radio messages are not implemented. Torpedoes can destroy starbases and
 inhabited systems, with score penalties; destroying the base while docked undocks
-the ship. Non-damaging torpedo misfires increase course deviation; misfires that
-would damage the tubes and collisions with stars are rejected without firing
-until their effects are implemented. A burst stops before an unsupported shot; earlier shots
+the ship. Torpedo misfires increase course deviation and may damage the tubes,
+stopping a burst after the affected shot. Collisions with stars are rejected
+without firing until their effects are implemented. A burst stops before an unsupported shot; earlier shots
 remain in effect. Bursts use three torpedoes and an angle from 1 to 15 degrees,
 or fall back to a single shot when fewer than three torpedoes remain.
 Travel above warp 6, crossing

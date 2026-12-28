@@ -131,6 +131,7 @@ function rest() {
             <div><dt>Energy</dt><dd>{{ game.energy }}</dd></div>
             <div><dt>Shields</dt><dd>{{ game.shieldsUp ? 'Up' : 'Down' }} / {{ game.shields }}</dd></div>
             <div><dt>Torpedoes</dt><dd>{{ game.torpedoes }}</dd></div>
+            <div><dt>Torpedo tubes</dt><dd>{{ game.torpedoRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
             <div><dt>Warp factor</dt><dd>{{ game.warp.toFixed(1) }}</dd></div>
             <div><dt>Klingons left</dt><dd>{{ game.klingons }}</dd></div>
             <div><dt>Brig space</dt><dd>{{ game.brigSpace }}</dd></div>
@@ -140,6 +141,7 @@ function rest() {
             <button @click="run('srscan')">Short scan</button>
             <button @click="run('lrscan')">Long scan</button>
             <button @click="run('status')">Status</button>
+            <button @click="run('damages')">Damage report</button>
             <button @click="run('computer score')">Score</button>
             <button @click="run(`shield ${game.shieldsUp ? 'down' : 'up'}`)">
               {{ game.shieldsUp ? 'Lower shields' : 'Raise shields' }}
@@ -155,7 +157,7 @@ function rest() {
             <label class="risk-confirm"><input v-model="confirmRest" type="checkbox" /> Confirm time warning</label>
             <button type="submit">Rest</button>
           </form>
-          <p class="hint">Energy and shields regenerate over time at lower skill levels. Attacks and repairs during rest are not yet implemented.</p>
+          <p class="hint">Energy and shields regenerate over time at lower skill levels. Torpedo tubes can be repaired while resting; attacks are not yet implemented.</p>
         </section>
       </div>
 
@@ -257,7 +259,7 @@ function rest() {
             <button type="submit">Fire manual phasers</button>
           </div>
         </form>
-        <p class="hint torpedo-hint">Tube-damaging misfires and star collisions are not yet implemented; a burst stops before an unsupported shot.</p>
+        <p class="hint torpedo-hint">Misfires can damage torpedo tubes. Star collisions are not yet implemented; a burst stops before an unsupported shot.</p>
         <form class="navigation-form" @submit.prevent="run(`torpedo ${torpedoCourse} no`)">
           <label>Torpedo course
             <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required />

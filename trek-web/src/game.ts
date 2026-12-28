@@ -1,7 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
 // compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
-// visual.c, and rest.c.
+// visual.c, rest.c, damage.c, and dcrept.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -42,6 +42,7 @@ export interface Game {
   klingonPower: number
   energy: number
   torpedoes: number
+  torpedoRepairAt: number | null
   shields: number
   shieldsUp: boolean
   docked: boolean
@@ -166,7 +167,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     length, skill, galaxy, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0,
     klingonPower,
-    energy: 5000, torpedoes: 10, shields: 1500, shieldsUp: true, docked: false,
+    energy: 5000, torpedoes: 10, torpedoRepairAt: null, shields: 1500, shieldsUp: true, docked: false,
     crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, lost: null, warp: 5, showScanStatus: true,
   }
 }
@@ -314,8 +315,24 @@ function dock(game: Game): string {
   game.captivesDelivered += 400 - game.brigSpace
   game.brigSpace = 400
   game.shieldsUp = false
-  game.docked = true
+  setDocked(game, true)
   return 'Enterprise docked. Supplies replenished; shields are down.'
+}
+
+function setDocked(game: Game, docked: boolean): void {
+  if (game.docked === docked) return
+  if (game.torpedoRepairAt !== null) {
+    game.torpedoRepairAt = game.stardate + (game.torpedoRepairAt - game.stardate) * (docked ? 0.5 : 2)
+  }
+  game.docked = docked
+}
+
+function damageReport(game: Game): string {
+  if (game.torpedoRepairAt === null) return 'Damage control report: All tracked devices functional.'
+  const remaining = Math.max(0, game.torpedoRepairAt - game.stardate)
+  const flight = remaining * (game.docked ? 2 : 1)
+  const docked = remaining * (game.docked ? 1 : 0.5)
+  return `Damage control report: Torpedo tubes; repair time ${flight.toFixed(2)} stardates in flight, ${docked.toFixed(2)} docked.`
 }
 
 function setShields(game: Game, up: boolean): string {
@@ -371,8 +388,12 @@ function destroyKlingon(game: Game, index: number): string[] {
   return messages
 }
 
-function advanceTime(game: Game, elapsed: number): boolean {
+function advanceTime(game: Game, elapsed: number): { outOfTime: boolean; repaired: boolean } {
   const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
+  const repaired = elapsed > 0 && game.torpedoRepairAt !== null &&
+    game.torpedoRepairAt < game.stardate + elapsed &&
+    game.torpedoRepairAt < game.stardate + game.timeLeft
+  if (repaired) game.torpedoRepairAt = null
   game.stardate += elapsed
   game.timeLeft -= elapsed
   if (!outOfTime && elapsed > 0) {
@@ -381,7 +402,12 @@ function advanceTime(game: Game, elapsed: number): boolean {
     game.shields = Math.trunc(game.shields + (1500 - game.shields) * regenerated)
     game.energy = Math.trunc(game.energy + (5000 - game.energy) * regenerated)
   }
-  return outOfTime
+  return { outOfTime, repaired }
+}
+
+function finishTimedAction(game: Game, message: string, elapsed: number): string {
+  const { outOfTime, repaired } = advanceTime(game, elapsed)
+  return [message, ...(repaired ? ['Scotty reports torpedo tube repairs complete.'] : []), ...(outOfTime ? [lose(game, 'time')] : [])].join('\n')
 }
 
 function rest(game: Game, duration: number, confirmed: boolean): string {
@@ -389,9 +415,7 @@ function rest(game: Game, duration: number, confirmed: boolean): string {
   const percent = Math.floor(100 * duration / game.timeLeft + 0.5)
   if (!Number.isFinite(percent) || !Number.isFinite(game.stardate + duration)) return 'Rest duration is too large.'
   if (!confirmed && percent >= 70) return `Warning: resting would take ${percent}% of remaining time. Add yes to confirm or no to cancel.`
-  const outOfTime = advanceTime(game, duration)
-  const message = `Rested for ${duration.toFixed(2)} stardates.`
-  return outOfTime ? `${message}\n${lose(game, 'time')}` : message
+  return finishTimedAction(game, `Rested for ${duration.toFixed(2)} stardates.`, duration)
 }
 
 function visualScan(game: Game, direction: number): string {
@@ -409,7 +433,7 @@ function visualScan(game: Game, direction: number): string {
     return `${x},${y}: ${cell === ' ' ? 'black hole' : cell}`
   })
   const message = `Visual scan: ${cells.join(' | ')}`
-  return advanceTime(game, 0.05) ? `${message}\n${lose(game, 'time')}` : message
+  return finishTimedAction(game, message, 0.05)
 }
 
 function capture(game: Game, random: () => number): string {
@@ -428,8 +452,7 @@ function capture(game: Game, random: () => number): string {
   } else {
     messages.push('Klingon refuses to surrender.')
   }
-  if (advanceTime(game, 0.05)) messages.push(lose(game, 'time'))
-  return messages.join('\n')
+  return finishTimedAction(game, messages.join('\n'), 0.05)
 }
 
 interface PhaserBank {
@@ -528,8 +551,9 @@ function fireManualPhasers(game: Game, args: string[], random: () => number): st
 function fireTorpedo(game: Game, course: number, random: () => number): { text: string; fired: boolean } {
   let deviation = Math.trunc((randomValue(random) + randomValue(random) - 1) * 20)
   const misfire = Math.abs(deviation) > 12
+  let repairDuration = 0
   if (misfire) {
-    if (randomInt(random, 2)) return { text: 'Torpedo misfire with tube damage is not yet implemented; no torpedo fired.', fired: false }
+    if (randomInt(random, 2)) repairDuration = 0.2 * Math.abs(deviation) * (randomValue(random) + 1) * (game.docked ? 0.5 : 1)
     deviation = Math.trunc(deviation * (1 + 2 * randomValue(random)))
   }
   if (game.shieldsUp || game.docked) {
@@ -572,8 +596,10 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
     throw new Error(`Unexpected torpedo collision with ${hit} at ${hitX},${hitY}.`)
   }
   const damage = enemyIndex >= 0 ? 500 + randomInt(random, 501) : 0
+  if (repairDuration > 0) game.torpedoRepairAt = game.stardate + repairDuration
   if (!game.docked) game.torpedoes--
   const messages = [...(misfire ? ['Photon tubes misfire.'] : []), `Torpedo track: ${track.join(' -> ')}`]
+  if (repairDuration > 0) messages.splice(1, 0, 'Torpedo tubes damaged.')
   if (hit === null) {
     messages.push('Torpedo missed.')
   } else if (hit === ' ') {
@@ -584,7 +610,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
     if (q.scanned !== null && q.scanned < 1000) q.scanned -= 10
     else if (q.scanned !== null && q.scanned > 1000) q.scanned = null
     game.basesDestroyed++
-    game.docked = false
+    setDocked(game, false)
     messages.push(`Starbase at ${hitX},${hitY} destroyed.`)
   } else if (hit === '@') {
     game.sectors[hitX]![hitY] = '.'
@@ -602,6 +628,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
 }
 
 function fireTorpedoes(game: Game, course: number, spread: number | null, random: () => number): string {
+  if (game.torpedoRepairAt !== null) return 'Torpedo tubes are damaged.'
   if (!Number.isInteger(course) || course < 0 || course > 360) return 'Torpedo course must be an integer from 0 to 360.'
   if (spread !== null && (!Number.isInteger(spread) || spread < 1 || spread > 15)) {
     return 'Torpedo burst angle must be an integer from 1 to 15.'
@@ -619,6 +646,10 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
       break
     }
     if (game.won) break
+    if (game.torpedoRepairAt !== null) {
+      messages.push('Burst stopped: torpedo tubes damaged.')
+      break
+    }
   }
   return messages.join('\n')
 }
@@ -701,12 +732,13 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
   game.sector = sector
   sortEnemies(game.enemies, sector)
   game.energy = energy
-  const outOfTime = advanceTime(game, elapsed)
   const prefix = stopped ? 'Computer reports navigation error; Enterprise stopped' : 'Enterprise arrived'
-  const message = `${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`
-  if (outOfTime) return `${message}\n${lose(game, 'time')}`
-  if (game.energy <= 0) return `${message}\n${lose(game, 'energy')}`
-  return message
+  const { outOfTime, repaired } = advanceTime(game, elapsed)
+  const messages = [`${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`]
+  if (repaired) messages.push('Scotty reports torpedo tube repairs complete.')
+  if (outOfTime) messages.push(lose(game, 'time'))
+  else if (game.energy <= 0) messages.push(lose(game, 'energy'))
+  return messages.join('\n')
 }
 
 function computerMove(game: Game, args: string[], random: () => number): string {
@@ -722,7 +754,7 @@ function computerMove(game: Game, args: string[], random: () => number): string 
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, computer chart|trajectory|course|move|score|pheff|warpcost|impcost, capture, shield up|down, dock, undock, rest duration [yes|no], warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost, capture, shield up|down, dock, undock, rest duration [yes|no], warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
@@ -745,10 +777,11 @@ export function command(game: Game, input: string, random = Math.random): string
     return fireTorpedoes(game, Number(args[0]), Number(spread), random)
   }
   if (matches('do', 'dock')) return args.length ? 'Usage: dock' : dock(game)
+  if (matches('da', 'damages')) return args.length ? 'Usage: damages' : damageReport(game)
   if (matches('u', 'undock')) {
     if (args.length) return 'Usage: undock'
     if (!game.docked) return 'Enterprise is not docked.'
-    game.docked = false
+    setDocked(game, false)
     return 'Enterprise undocked.'
   }
   if (matches('sh', 'shields')) {
