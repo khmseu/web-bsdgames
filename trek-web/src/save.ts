@@ -1,4 +1,4 @@
-import { deviceNames, exchangeCaptivesRequired, initialKlingonPower, isSystemName, newDeviceRepairs, shipLimits } from './game.ts'
+import { deviceNames, exchangeCaptivesRequired, initialKlingonPower, isSystemName, newDeviceRepairs, promotionForSkill, shipLimits } from './game.ts'
 import type { Game } from './game'
 
 const key = 'trek-web:mission'
@@ -90,7 +90,8 @@ function consistent(game: Game): boolean {
   if (game.klingonPower !== initialKlingonPower(game.skill) ||
       game.enemies.some(enemy => enemy.power > game.klingonPower)) return false
   if (cells.filter(cell => cell === 'E').length !== 1 || game.sectors[sx]![sy] !== 'E') return false
-  if (game.won && game.lost !== null || game.won !== (game.klingons === 0) || game.promotion !== null && !game.won) return false
+  if (game.won && game.lost !== null || game.won !== (game.klingons === 0) ||
+      game.promotion !== null && (!game.won || game.promotion !== promotionForSkill(game.skill))) return false
   if (game.terminated && (game.won || game.lost !== null || game.selfDestructed)) return false
   if (game.ship === 'fairie' && (game.promotion !== null || game.lost === 'captured' ||
       game.captivesDelivered < exchangeCaptivesRequired(game))) return false

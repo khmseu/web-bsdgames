@@ -150,6 +150,13 @@ export function exchangeCaptivesRequired(game: Game): number {
   return 20 * (skills.indexOf(game.skill) + 1)
 }
 
+export function promotionForSkill(skill: Skill): string {
+  const index = skills.indexOf(skill)
+  return index === skills.length - 1
+    ? 'Promoted to Commodore Emeritus.'
+    : `Promoted from ${skills[index]} to ${skills[index + 1]}.`
+}
+
 const systemNames = [
   'Talos IV', 'Rigel III', 'Deneb VII', 'Canopus V', 'Icarus I',
   'Prometheus II', 'Omega VII', 'Elysium I', 'Scalos IV', 'Procyon IV',
@@ -853,10 +860,7 @@ function win(game: Game): string[] {
   const report = scoreReport(game)
   const messages = ['Mission accomplished: all Klingons destroyed.', report.text]
   if (game.ship === 'enterprise' && game.helpCalls === 0 && game.basesDestroyed === 0 && game.systemsDestroyed === 0 && 5 * game.starsDestroyed + game.casualties < 100 && report.total >= 1000) {
-    const index = skills.indexOf(game.skill)
-    game.promotion = index === skills.length - 1
-      ? 'Promoted to Commodore Emeritus.'
-      : `Promoted from ${skills[index]} to ${skills[index + 1]}.`
+    game.promotion = promotionForSkill(game.skill)
     messages.push(game.promotion)
   }
   return messages

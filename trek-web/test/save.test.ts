@@ -47,6 +47,20 @@ test('mission saves reject unknown or duplicated inhabited systems', () => {
   assert.deepEqual(parseMission(JSON.stringify(saved)), game)
 })
 
+test('mission saves reject promotion text inconsistent with the skill level', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  for (const row of game.galaxy) for (const q of row) q.klingons = 0
+  for (const row of game.sectors) for (let i = 0; i < row.length; i++) if (row[i] === 'K') row[i] = '.'
+  game.enemies = []
+  game.klingons = 0
+  game.won = true
+  game.promotion = 'Promoted from novice to fair.'
+  const saved = JSON.parse(serializeMission(game))
+  saved.game.promotion = 'Promoted to Commodore Emeritus.'
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  assert.equal(parseMission(serializeMission(game)).promotion, game.promotion)
+})
+
 test('deleting a saved mission leaves the current mission and other storage untouched', () => {
   const storage = new MemoryStorage()
   const game = newGame('short', 'novice', seeded(7))
