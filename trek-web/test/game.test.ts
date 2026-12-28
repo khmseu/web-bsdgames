@@ -955,6 +955,13 @@ test('Klingon fire respects cloak and docking and can critically damage devices'
   assert.ok(game.casualties >= 2)
 })
 
+test('Klingon power is rounded down after each attack', () => {
+  const game = combatSector()
+  game.enemies[0]!.power = 251
+  command(game, 'visual 0', values(0.99, 0, 0.5, 0, 0.99))
+  assert.equal(game.enemies[0]!.power, 200)
+})
+
 test('replacement-ship critical hits redistribute the absent cloak probability', () => {
   const game = combatSector()
   game.ship = 'fairie'
@@ -1980,7 +1987,7 @@ test('automatic phasers preserve damage and update counts and remaining time aft
   game.shieldsUp = false
   assert.match(command(game, 'p a 300', () => 0.5), /211 unit hit[\s\S]*Klingon attack/)
   assert.equal(game.energy, 4683)
-  assert.ok(Math.abs(game.enemies[0]!.power - 31.2) < 1e-9)
+  assert.equal(game.enemies[0]!.power, 31)
   assert.equal(game.klingons, 2)
   assert.match(command(game, 'phasers automatic 100', () => 0.5), /destroyed/)
   assert.equal(game.energy, 4583)
@@ -2192,7 +2199,7 @@ test('manual phaser banks aim independently and share kill accounting', () => {
   assert.match(output, /Phaser bank 1 fires/)
   assert.match(output, /92 unit hit on Klingon at 6,5/)
   assert.equal(game.enemies.length, 1)
-  assert.ok(Math.abs(game.enemies[0]!.power - 646.4) < 1e-9)
+  assert.equal(game.enemies[0]!.power, 646)
   assert.equal(game.energy, 4273)
   assert.equal(game.klingons, 2)
   assert.equal(game.galaxy[3]![3]!.scanned, 101)

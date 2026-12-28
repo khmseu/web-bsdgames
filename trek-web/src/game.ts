@@ -1410,7 +1410,7 @@ function klingonAttack(game: Game, random: () => number, shieldsChanging = false
     if (enemy.power < 20) continue
     const distance = distances.get(enemy)!
     const hit = Math.trunc(enemy.power * (0.9 + 0.01 * randomValue(random)) ** distance * 0.5)
-    enemy.power *= 0.8 * (0.9 + 0.2 * randomValue(random))
+    enemy.power = Math.trunc(enemy.power * 0.8 * (0.9 + 0.2 * randomValue(random)))
     const absorbed = game.shieldsUp || shieldsChanging ? Math.min(game.shields, Math.trunc(game.shields / shipLimits(game).shields * shieldFactor * hit)) : 0
     game.shields -= absorbed
     const effective = hit - absorbed
