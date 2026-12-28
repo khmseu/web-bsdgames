@@ -217,7 +217,7 @@ export function status(game: Game): string {
   return [
     `Stardate ${game.stardate.toFixed(2)}   Condition ${condition(game)}`,
     `Position ${game.quadrant.join(',')}/${game.sector.join(',')}   Warp ${game.warp.toFixed(1)}`,
-    `Energy ${game.energy}   Torpedoes ${game.torpedoes}   Shields ${game.shieldsUp ? 'up' : 'down'}, ${Math.floor(game.shields / 15)}%`,
+    `Energy ${game.energy}   Torpedoes ${game.torpedoes}   Shields ${game.deviceRepairs.shields !== null ? 'damaged' : game.shieldsUp ? 'up' : 'down'}, ${Math.floor(game.shields / 15)}%`,
     `Cloaking device ${game.cloaked ? 'up' : 'down'}`,
     `Klingons left ${game.klingons}   Time left ${game.timeLeft.toFixed(2)}`,
     `Crew ${game.crew}   Brig space ${game.brigSpace}   Klingon power ${game.klingonPower}`,
@@ -361,6 +361,7 @@ function dock(game: Game): string {
 
 function callForHelp(game: Game, random: () => number): string {
   if (game.docked) return 'Enterprise is already docked.'
+  if (game.deviceRepairs.radio !== null) return 'Subspace radio is damaged.'
   let destination: [number, number] | null = null
   let distance = Infinity
   for (const [x, y] of game.baseLocations) {
@@ -447,6 +448,7 @@ function damageReport(game: Game): string {
 }
 
 function setShields(game: Game, up: boolean): string {
+  if (game.deviceRepairs.shields !== null) return 'Shield control is damaged.'
   if (game.docked) return 'Shields are down while docked.'
   if (game.shieldsUp === up) return `Shields are already ${up ? 'up' : 'down'}.`
   if (up) game.energy -= 40
@@ -456,6 +458,7 @@ function setShields(game: Game, up: boolean): string {
 }
 
 function setCloak(game: Game, up: boolean): string {
+  if (game.deviceRepairs.cloak !== null) return 'Cloaking device is damaged.'
   if (game.docked) return 'Cloaking device is down while docked.'
   if (game.cloaked === up) return `Cloaking device is already ${up ? 'up' : 'down'}.`
   game.cloaked = up
@@ -717,6 +720,7 @@ function visualScan(game: Game, direction: number): string {
 
 function capture(game: Game, random: () => number): string {
   if (game.cloaked) return 'Ship-to-ship communications are unavailable while cloaked.'
+  if (game.deviceRepairs.radio !== null) return 'Subspace radio is damaged.'
   const count = game.enemies.length
   if (count === 0) return 'Uhura: Getting no response, sir.'
   const index = count === 1 ? 0 : randomInt(random, count)
@@ -1186,11 +1190,13 @@ export function command(game: Game, input: string, random = Math.random): string
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
   if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture, help, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no], warp factor, move|ram|impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
+  if (matches('c', 'computer') && game.deviceRepairs.computer !== null) return 'Computer is damaged.'
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
   if (game.lost) return 'Mission failed. Start a new mission to continue.'
   if (word === 'destruct') {
     if (args.length !== 1 || !['yes', 'y', 'no', 'n'].includes(args[0]!)) return 'Usage: destruct yes|no (confirmation required)'
+    if (game.deviceRepairs.computer !== null) return 'Computer is damaged.'
     return args[0]!.startsWith('y') ? selfDestruct(game) : 'Self-destruct cancelled.'
   }
   if (word === 'help') return args.length ? 'Usage: help' : callForHelp(game, random)

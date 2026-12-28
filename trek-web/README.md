@@ -75,8 +75,9 @@ Commands do not trigger enemy attacks, tractor beams, or other random events.
 The distress list reports no active calls; distress events are not implemented.
 Device repair schedules progress on timed actions and take half as long while docked.
 Only torpedo tubes and warp engines can currently be damaged by gameplay.
-Damaged scanners, phasers, and impulse engines are unavailable until repaired;
-other device effects and docked radio messages are not implemented. Torpedoes can destroy starbases and
+Damaged scanners, phasers, impulse engines, shield and cloak controls, computer,
+and subspace radio are unavailable until repaired; other device effects and
+docked radio messages are not implemented. Torpedoes can destroy starbases and
 inhabited systems, with score penalties; destroying the base while docked undocks
 the ship. Torpedo misfires increase course deviation and may damage the tubes,
 stopping a burst after the affected shot. A torpedo striking an isolated star can

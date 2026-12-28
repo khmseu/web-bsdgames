@@ -1290,6 +1290,24 @@ test('damaged scanners, phasers, and impulse engines reject use until repaired',
   assert.doesNotMatch(command(game, 'impulse 270 0.1'), /damaged/)
 })
 
+test('damaged bridge devices reject their commands until repaired', () => {
+  const game = combatSector()
+  for (const device of ['shields', 'cloak', 'computer', 'radio'] as const) {
+    game.deviceRepairs[device] = game.stardate + 0.1
+  }
+  const before = structuredClone(game)
+  for (const input of ['shield down', 'cloak up', 'computer chart', 'computer score', 'destruct yes', 'capture', 'help']) {
+    assert.match(command(game, input), /damaged/, input)
+    assert.deepEqual(game, before, input)
+  }
+  assert.match(command(game, 'status'), /Shields damaged/)
+  command(game, 'rest 0.11')
+  assert.match(command(game, 'shield down'), /lowered/)
+  assert.match(command(game, 'computer chart'), /Computer record/)
+  assert.match(command(game, 'capture', values(0.99)), /refuses/)
+  assert.match(command(game, 'cloak up'), /raised/)
+})
+
 test('tube repairs complete during warp travel', () => {
   const game = openSector()
   game.torpedoRepairAt = game.stardate + 0.05

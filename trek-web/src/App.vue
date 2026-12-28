@@ -254,7 +254,7 @@ function destruct() {
             <div><dt>Stardate</dt><dd>{{ game.stardate.toFixed(2) }}</dd></div>
             <div><dt>Position</dt><dd>{{ game.quadrant.join(',') }} / {{ game.sector.join(',') }}</dd></div>
             <div><dt>Energy</dt><dd>{{ game.energy }}</dd></div>
-            <div><dt>Shields</dt><dd>{{ game.shieldsUp ? 'Up' : 'Down' }} / {{ game.shields }}</dd></div>
+            <div><dt>Shields</dt><dd>{{ game.deviceRepairs.shields !== null ? 'Damaged' : game.shieldsUp ? 'Up' : 'Down' }} / {{ game.shields }}</dd></div>
             <div><dt>Cloak</dt><dd>{{ game.cloaked ? 'Up' : 'Down' }}</dd></div>
             <div><dt>Torpedoes</dt><dd>{{ game.torpedoes }}</dd></div>
             <div><dt>Torpedo tubes</dt><dd>{{ game.torpedoRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
@@ -299,7 +299,7 @@ function destruct() {
         <p class="eyebrow">ONBOARD COMPUTER</p>
         <h2 id="chart-title">Galaxy chart</h2>
         <p class="hint">Scans show Klingons, bases, and stars. ... unknown; .1. known base; $$$ current quadrant.</p>
-        <div class="chart-grid" role="grid" aria-label="Galaxy chart">
+        <div v-if="game.deviceRepairs.computer === null" class="chart-grid" role="grid" aria-label="Galaxy chart">
           <div role="row" class="sector-row">
             <span class="chart-heading" aria-hidden="true"></span>
             <span v-for="(_, y) in game.galaxy" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
@@ -310,6 +310,7 @@ function destruct() {
               :aria-label="`Quadrant ${x},${y}: ${chartCell(game, x, y)}`">{{ chartCell(game, x, y) }}</span>
           </div>
         </div>
+        <p v-else class="notice">Computer is damaged; the galaxy chart is unavailable.</p>
         <button @click="run('computer chart')">Log chart</button>
       </section>
 
