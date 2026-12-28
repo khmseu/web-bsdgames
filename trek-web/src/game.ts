@@ -928,7 +928,7 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
   return result
 }
 
-function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number, ram: boolean): string | typeof unsupportedWarpDamage {
+function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number, ram: boolean, emergency = false): string | typeof unsupportedWarpDamage {
   if (game.docked) return 'Enterprise is docked. Undock before moving.'
   if (!Number.isInteger(course) || course < 0 || course > 360 || !Number.isFinite(distance) || distance <= 0 || distance > 15) {
     return 'Course must be an integer from 0 to 360; distance must be greater than 0 and at most 15 quadrants.'
@@ -1026,8 +1026,10 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     : Math.trunc(energy - (20 + 100 * traveled))
   if (crossed) {
     const destination = game.galaxy[quadrant[0]]![quadrant[1]]!
-    if (destination.stars < 0) return 'Entering a supernova quadrant is not yet implemented.'
-    const { sectors, enemies } = initializeSectors(destination, sector, game.klingonPower, random)
+    const { sectors, enemies } = destination.stars < 0
+      ? { sectors: Array.from({ length: 10 }, () => Array<Sector>(10).fill('.')), enemies: [] }
+      : initializeSectors(destination, sector, game.klingonPower, random)
+    sectors[sector[0]]![sector[1]] = 'E'
     game.quadrant = quadrant
     game.sectors = sectors
     game.enemies = enemies
@@ -1075,6 +1077,27 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   messages.push(`${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`, ...repaired)
   if (outOfTime) messages.push(lose(game, 'time'))
   else if (game.energy <= 0) messages.push(lose(game, 'energy'))
+  else if (!emergency && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
+    messages.push(emergencyOverride(game, random))
+  }
+  return messages.join('\n')
+}
+
+function emergencyOverride(game: Game, random: () => number): string {
+  const messages = ['Red alert: emergency override attempts to escape the supernova quadrant.']
+  game.warp = 6 + 2 * randomValue(random)
+  const distance = Math.min(1.4142, 0.75 * game.energy / (game.warp ** 3 * (game.shieldsUp ? 2 : 1)))
+  const course = randomInt(random, 360)
+  if (game.warpRepairAt !== null) {
+    messages.push('Warp engines are damaged.')
+  } else if (distance > 0) {
+    const result = navigateResolved(game, 'warp', course, distance, true, random, false, true)
+    if (result === unsupportedWarpDamage) throw new Error('Unexpected emergency warp outcome.')
+    messages.push(result)
+  }
+  if (!game.won && !game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
+    messages.push(lose(game, 'supernova'))
+  }
   return messages.join('\n')
 }
 

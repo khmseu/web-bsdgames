@@ -91,7 +91,8 @@ Warp travel above factor 6 risks engine damage and a shortened trip. Above warp 
 time portals and hull implosion can occur; extreme device damage is rejected
 without moving until it is implemented. Crossing the galactic barrier causes a
 space warp to a random quadrant and delays repairs. Entering a supernova quadrant
-is rejected until emergency override is implemented.
+triggers an emergency warp attempt; damaged engines or failure to escape can
+destroy the ship. Enemy attacks during emergency escape are not yet implemented.
 The `ram` command can collide with stars, destroy the final Klingon, or enter a
 black hole. Ramming a base or a non-final Klingon is rejected until the resulting
 casualties and device damage are implemented.

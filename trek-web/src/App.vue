@@ -130,7 +130,9 @@ async function importMission(event: Event) {
 
 function run(value: string) {
   if (!game.value) return
+  const previousWarp = game.value.warp
   log.value.push(`> ${value}`, command(game.value, value))
+  if (game.value.warp !== previousWarp) warpFactor.value = game.value.warp
 }
 
 function submitCommand() {

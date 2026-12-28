@@ -310,16 +310,43 @@ test('a galactic barrier warp can end the mission before travel is charged', () 
   assert.equal(game.lost, 'time')
 })
 
-test('a barrier jump into a supernova quadrant is rejected without changing state', () => {
+test('emergency override escapes a supernova quadrant after a barrier jump', () => {
   const game = openSector()
   game.quadrant = [3, 7]
   game.sectors[4]![5] = '.'
   game.sector = [4, 9]
   game.sectors[4]![9] = 'E'
-  game.galaxy[2]![2]!.stars = -1
-  const before = structuredClone(game)
-  assert.match(command(game, 'move 90 0.3', values(0.25, 0.25, 0.4, 0.5, 0.4)), /supernova quadrant/)
-  assert.deepEqual(game, before)
+  Object.assign(game.galaxy[2]![2]!, { stars: -1, klingons: 0, bases: 0, system: null, holes: 0 })
+  Object.assign(game.galaxy[2]![3]!, { stars: 0, klingons: 0, bases: 0, system: null, holes: 0 })
+  const result = command(game, 'move 90 0.3', values(0.25, 0.25, 0.4, 0.5, 0.4, 0.5, 0.25, 0.99))
+  assert.match(result, /Galactic barrier avoided[\s\S]*emergency override[\s\S]*arrived/)
+  assert.deepEqual(game.quadrant, [2, 3])
+  assert.equal(game.warp, 7)
+  assert.equal(game.lost, null)
+})
+
+test('emergency override loses when damaged warp engines prevent escape', () => {
+  const game = openSector()
+  game.sectors[4]![5] = '.'
+  game.sector = [4, 9]
+  game.sectors[4]![9] = 'E'
+  Object.assign(game.galaxy[3]![4]!, { stars: -1, klingons: 0, bases: 0, system: null, holes: 0 })
+  game.warpRepairAt = game.stardate + 5
+  const result = command(game, 'impulse 90 0.2 yes', values(0.5, 0.25))
+  assert.match(result, /emergency override[\s\S]*Warp engines are damaged[\s\S]*destroyed by a supernova/)
+  assert.equal(game.lost, 'supernova')
+})
+
+test('emergency override can fail to leave the supernova quadrant', () => {
+  const game = openSector()
+  game.sectors[4]![5] = '.'
+  game.sector = [4, 9]
+  game.sectors[4]![9] = 'E'
+  Object.assign(game.galaxy[3]![4]!, { stars: -1, klingons: 0, bases: 0, system: null, holes: 0 })
+  const result = command(game, 'move 90 0.2', values(0.5, 0.25, 0, 0.01, 0.5))
+  assert.match(result, /emergency override[\s\S]*Warp engines damaged[\s\S]*destroyed by a supernova/)
+  assert.deepEqual(game.quadrant, [3, 4])
+  assert.equal(game.lost, 'supernova')
 })
 
 test('ramming a star loses immediately and ramming the last Klingon wins', () => {
