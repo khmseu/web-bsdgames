@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { chartCell, chartCellDescription, command, condition, damageReport, exchangeCaptivesRequired, formatStardates, formatWarpFactor, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipName, startMission, startSeededMission } from './game'
+import { chartCell, chartCellDescription, command, condition, damageReport, exchangeCaptivesRequired, formatStardates, formatWarpFactor, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipName, startMission, startSeededMission, status } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { deleteSavedMission, hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
@@ -165,7 +165,7 @@ function restore(mission: Game, source: 'saved' | 'imported'): void {
   resetControls(mission)
   followLog.value = true
   const notice = source === 'saved' ? 'Saved mission loaded.' : 'Imported mission loaded.'
-  log.value = [notice]
+  log.value = [notice, status(mission)]
   logNotice.value = ''
   storageNotice.value = notice
 }
