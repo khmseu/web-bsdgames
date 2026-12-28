@@ -70,6 +70,7 @@ export interface Game {
   tractorAt: number | null
   baseAttackAt: number | null
   baseAttacks: BaseAttack[]
+  pendingBaseLosses: [number, number][]
   klingons: number
   klingonsKilled: number
   basesDestroyed: number
@@ -239,6 +240,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     tractorAt: scheduleTractor(stardate, length, klingons, random),
     baseAttackAt: scheduleBaseAttack(stardate, length, random),
     baseAttacks: [],
+    pendingBaseLosses: [],
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: (6 - skillValue) * 2, navigationUncalibrated: false, shields: 1500, shieldsUp: true, cloaked: false, cloakReady: true, docked: false,
@@ -403,12 +405,24 @@ function dock(game: Game): string {
 
 function receiveDistressReports(game: Game): string[] {
   const reports: string[] = []
+  for (const [x, y] of game.pendingBaseLosses) {
+    reports.push(`Starfleet reports the starbase in quadrant ${x},${y} was destroyed.`)
+  }
+  game.pendingBaseLosses = []
   for (const attack of game.baseAttacks) {
     if (attack.reported) continue
     attack.reported = true
     reports.push(`Starbase in quadrant ${attack.quadrant.join(',')} is under Klingon attack.`)
   }
   return reports
+}
+
+function reportRemoteBaseLoss(game: Game, x: number, y: number): string[] {
+  if (game.deviceRepairs.radio !== null) {
+    game.pendingBaseLosses.push([x, y])
+    return []
+  }
+  return [`Starfleet reports the starbase in quadrant ${x},${y} was destroyed.`]
 }
 
 function callForHelp(game: Game, random: () => number): string {
@@ -791,7 +805,7 @@ function randomSupernova(game: Game, random: () => number): string[] {
       messages.push(destroyBase(game, baseX, baseY, false))
     } else {
       removeBase(game, qx, qy)
-      if (game.deviceRepairs.radio === null) messages.push(`Starfleet reports the starbase in quadrant ${qx},${qy} was destroyed.`)
+      messages.push(...reportRemoteBaseLoss(game, qx, qy))
     }
   }
   q.stars = -1
@@ -838,7 +852,7 @@ function finishBaseAttack(game: Game, attack: BaseAttack): string[] {
     return [destroyBase(game, sx, sy, false)]
   }
   removeBase(game, x, y)
-  return game.deviceRepairs.radio === null ? [`Starfleet reports the starbase in quadrant ${x},${y} was destroyed.`] : []
+  return reportRemoteBaseLoss(game, x, y)
 }
 
 function tractorBeam(game: Game, random: () => number): string[] {

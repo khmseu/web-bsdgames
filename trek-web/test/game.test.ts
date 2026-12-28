@@ -280,6 +280,19 @@ test('docking receives hidden starbase distress reports even with a damaged radi
   assert.match(command(game, 'computer distresslist'), /quadrant 2,2/)
 })
 
+test('remote starbase loss reports are queued while the radio is damaged', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: null, klingons: 1, bases: 1, holes: 0, scanned: 111 })
+  game.baseLocations = [[2, 2]]
+  game.deviceRepairs.radio = game.stardate + 0.08
+  game.baseAttacks.push({ quadrant: [2, 2], destroyAt: game.stardate + 0.02, reported: false })
+  const output = command(game, 'rest 0.1', values())
+  assert.match(output, /radio repairs complete[\s\S]*starbase in quadrant 2,2 was destroyed/i)
+  assert.deepEqual(game.pendingBaseLosses, [])
+  assert.equal(game.galaxy[2]![2]!.scanned, 111)
+  assert.doesNotMatch(command(game, 'rest 0.1', values()), /starbase in quadrant 2,2/i)
+})
+
 test('tractor beams interrupt timed actions and pull the ship to a Klingon quadrant', () => {
   const game = openSector()
   for (const q of game.galaxy.flat()) q.klingons = 0
