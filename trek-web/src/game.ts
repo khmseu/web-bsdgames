@@ -138,6 +138,11 @@ export function shipLimits(game: Game): { energy: number; shields: number; torpe
 
 const lengths: Record<Length, number> = { short: 1, medium: 2, long: 4 }
 const skills: Skill[] = ['novice', 'fair', 'good', 'expert', 'commodore', 'impossible']
+export function initialKlingonPower(skill: Skill): number {
+  const level = skills.indexOf(skill) + 1
+  return 100 + 150 * level + (level >= 6 ? 150 : 0)
+}
+
 export function exchangeCaptivesRequired(game: Game): number {
   return 20 * (skills.indexOf(game.skill) + 1)
 }
@@ -282,7 +287,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     remaining -= group
   }
   const current = galaxy[quadrant[0]]![quadrant[1]]!
-  const klingonPower = 100 + 150 * skillValue + (skillValue >= 6 ? 150 : 0)
+  const klingonPower = initialKlingonPower(skill)
   const { sectors, enemies } = initializeSectors(current, sector, klingonPower, random)
   current.scanned = scanValue(current)
   return {

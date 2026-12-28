@@ -34,6 +34,27 @@ test('a saved mission round-trips and remains playable', () => {
   assert.ok(loaded.stardate > game.stardate)
 })
 
+test('mission imports reject impossible Klingon power values', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const saved = JSON.parse(serializeMission(game))
+  for (const power of [0, game.klingonPower + 1]) {
+    saved.game.klingonPower = power
+    assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  }
+  saved.game.klingonPower = game.klingonPower
+  if (saved.game.enemies.length === 0) {
+    const [x, y] = game.quadrant
+    const sector = game.sectors.flat().findIndex(cell => cell === '.')
+    assert.notEqual(sector, -1)
+    saved.game.galaxy[x][y].klingons++
+    saved.game.klingons++
+    saved.game.sectors[Math.floor(sector / 10)][sector % 10] = 'K'
+    saved.game.enemies.push({ x: Math.floor(sector / 10), y: sector % 10, power: game.klingonPower })
+  }
+  saved.game.enemies[0].power = game.klingonPower + 1
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+})
+
 test('mission setup completes and saves with repeated random choices', () => {
   const game = newGame('long', 'impossible', () => 0)
   assert.equal(game.galaxy.flat().filter(q => q.system !== null).length, 31)
