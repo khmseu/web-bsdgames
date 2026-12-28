@@ -28,6 +28,7 @@ export interface Game {
   length: Length
   skill: Skill
   galaxy: Quadrant[][]
+  baseLocations: [number, number][]
   sectors: Sector[][]
   enemies: Klingon[]
   quadrant: [number, number]
@@ -144,6 +145,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     q.system = system
   }
   let quadrant: [number, number] = [0, 0]
+  const baseLocations: [number, number][] = []
   for (let i = 0; i < baseCount; i++) {
     let x = randomInt(random, 8)
     let y = randomInt(random, 8)
@@ -154,6 +156,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     const q = galaxy[x]![y]!
     q.bases = 1
     q.scanned = 1001
+    baseLocations.push([x, y])
     if (i === 0) quadrant = [x, y]
   }
   let remaining = klingons
@@ -169,7 +172,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   const { sectors, enemies } = initializeSectors(current, sector, klingonPower, random)
   current.scanned = scanValue(current)
   return {
-    length, skill, galaxy, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
+    length, skill, galaxy, baseLocations, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
@@ -330,14 +333,12 @@ function callForHelp(game: Game, random: () => number): string {
   if (game.docked) return 'Enterprise is already docked.'
   let destination: [number, number] | null = null
   let distance = Infinity
-  for (const [x, row] of game.galaxy.entries()) {
-    for (const [y, q] of row.entries()) {
-      if (!q.bases) continue
-      const candidate = Math.hypot(x - game.quadrant[0], y - game.quadrant[1])
-      if (candidate < distance) {
-        destination = [x, y]
-        distance = candidate
-      }
+  for (const [x, y] of game.baseLocations) {
+    if (game.galaxy[x]?.[y]?.bases !== 1) throw new Error('Starbase list does not match the galaxy.')
+    const candidate = Math.hypot(x - game.quadrant[0], y - game.quadrant[1])
+    if (candidate < distance) {
+      destination = [x, y]
+      distance = candidate
     }
   }
   if (!destination) return 'No starbase responds to the call for help.'
@@ -489,6 +490,10 @@ function destroyKlingon(game: Game, index: number): string[] {
 function destroyBase(game: Game, x: number, y: number, penalize = true): string {
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
   if (q.bases !== 1) throw new Error('Starbase is absent from the quadrant.')
+  const index = game.baseLocations.findIndex(([qx, qy]) => qx === game.quadrant[0] && qy === game.quadrant[1])
+  if (index < 0) throw new Error('Quadrant starbase is absent from the starbase list.')
+  const last = game.baseLocations.pop()!
+  if (index < game.baseLocations.length) game.baseLocations[index] = last
   game.sectors[x]![y] = '.'
   q.bases = 0
   if (q.scanned !== null && q.scanned < 1000) q.scanned -= 10
@@ -789,6 +794,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
     const preview: Game = {
       ...game,
       galaxy: game.galaxy.map(row => row.map(q => ({ ...q }))),
+      baseLocations: game.baseLocations.map(location => [...location]),
       sectors: game.sectors.map(row => [...row]),
       enemies: game.enemies.map(enemy => ({ ...enemy })),
     }

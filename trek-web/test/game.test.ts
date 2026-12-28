@@ -25,6 +25,8 @@ test('mission setup respects original galaxy and ship constraints at every diffi
       assert.ok(quadrants.every(q => q.klingons <= 9 && q.stars >= 1 && q.stars <= 9))
       const baseCount = quadrants.reduce((sum, q) => sum + q.bases, 0)
       assert.equal(baseCount, quadrants.filter(q => q.bases).length)
+      assert.equal(game.baseLocations.length, baseCount)
+      assert.ok(game.baseLocations.every(([x, y]) => game.galaxy[x]![y]!.bases === 1))
       assert.ok(skill === 'impossible' ? baseCount === 1 : baseCount >= 2 && baseCount <= 7 - (si + 1))
       assert.ok(current.bases === 1)
       assert.equal(cells.filter(c => c === 'E').length, 1)
@@ -112,6 +114,12 @@ function openSector(): Game {
   game.enemies = []
   game.sectors[4]![5] = 'E'
   return game
+}
+
+function addCurrentBase(game: Game): void {
+  const [x, y] = game.quadrant
+  game.galaxy[x]![y]!.bases = 1
+  if (!game.baseLocations.some(([qx, qy]) => qx === x && qy === y)) game.baseLocations.push([x, y])
 }
 
 test('visual scans round directions to three adjacent sectors and consume time', () => {
@@ -403,7 +411,8 @@ test('docking requires an adjacent base, restores supplies, and prevents travel'
 test('help rematerializes and docks at a local starbase with a score penalty', () => {
   const game = openSector()
   for (const q of game.galaxy.flat()) q.bases = 0
-  game.galaxy[3]![3]!.bases = 1
+  game.baseLocations = []
+  addCurrentBase(game)
   game.sectors[4]![7] = '#'
   game.energy = 500
   game.brigSpace = 350
@@ -421,6 +430,7 @@ test('help rematerializes and docks at a local starbase with a score penalty', (
 test('help selects a nearest remote base and fails after three unsuccessful attempts', () => {
   const game = openSector()
   for (const q of game.galaxy.flat()) q.bases = 0
+  game.baseLocations = [[3, 4], [7, 7]]
   Object.assign(game.galaxy[3]![4]!, { bases: 1, stars: 0, klingons: 0, holes: 0, system: null })
   Object.assign(game.galaxy[7]![7]!, { bases: 1 })
   const result = command(game, 'help', values(0.5, 0.5, 0.99, 0, 0))
@@ -431,7 +441,8 @@ test('help selects a nearest remote base and fails after three unsuccessful atte
 
   const failure = openSector()
   for (const q of failure.galaxy.flat()) q.bases = 0
-  failure.galaxy[3]![3]!.bases = 1
+  failure.baseLocations = []
+  addCurrentBase(failure)
   failure.sectors[4]![7] = '#'
   const output = command(failure, 'help', values(0, 0, 0))
   assert.match(output, /attempt 3 fails[\s\S]*could not be rematerialized/)
@@ -443,6 +454,7 @@ test('help selects a nearest remote base and fails after three unsuccessful atte
 test('help is unavailable when docked or no starbase remains', () => {
   const game = openSector()
   for (const q of game.galaxy.flat()) q.bases = 0
+  game.baseLocations = []
   const before = structuredClone(game)
   assert.match(command(game, 'help'), /No starbase responds/)
   assert.deepEqual(game, before)
@@ -455,7 +467,8 @@ test('help is unavailable when docked or no starbase remains', () => {
 test('help retries after blocked landing sites and rematerialization failures', () => {
   const game = openSector()
   for (const q of game.galaxy.flat()) q.bases = 0
-  game.galaxy[3]![3]!.bases = 1
+  game.baseLocations = []
+  addCurrentBase(game)
   game.sectors[0]![0] = '#'
   game.sectors[0]![1] = '*'
   const result = command(game, 'help', values(
@@ -464,6 +477,19 @@ test('help retries after blocked landing sites and rematerialization failures', 
   ))
   assert.match(result, /attempt 1 fails[\s\S]*attempt 2 succeeds/)
   assert.deepEqual(game.sector, [1, 1])
+})
+
+test('help breaks nearest-base ties using the original swap-on-destruction order', () => {
+  const game = openSector()
+  for (const q of game.galaxy.flat()) q.bases = 0
+  game.baseLocations = [[3, 3], [3, 4], [3, 2]]
+  for (const [x, y] of game.baseLocations) {
+    Object.assign(game.galaxy[x]![y]!, { bases: 1, stars: 0, klingons: 0, holes: 0, system: null })
+  }
+  game.sectors[4]![7] = '#'
+  assert.match(command(game, 't 90', values(0.5, 0.5)), /Starbase at 4,7 destroyed/)
+  assert.deepEqual(game.baseLocations, [[3, 2], [3, 4]])
+  assert.match(command(game, 'help', values(0.5, 0.5, 0.99, 0, 0)), /Starbase in 3,2 responds/)
 })
 
 test('shields consume energy only when raised and affect warp energy use', () => {
@@ -1052,8 +1078,7 @@ test('tube repairs complete during warp travel', () => {
 
 test('damaging misfire and base destruction reschedule repair when forced to undock', () => {
   const game = openSector()
-  const q = game.galaxy[3]![3]!
-  q.bases = 1
+  addCurrentBase(game)
   game.sectors[3]![6] = '#'
   command(game, 'dock')
   const output = command(game, 't 0', values(0.99, 0.99, 0.5, 0, 0))
@@ -1193,6 +1218,7 @@ test('novas destroy adjacent bases and inhabited systems with score penalties', 
   game.klingons = 2
   const q = game.galaxy[3]![3]!
   Object.assign(q, { klingons: 0, stars: 2, bases: 1, system: 'Rigel III', scanned: 12 })
+  addCurrentBase(game)
   game.sectors[4]![7] = '*'
   game.sectors[3]![7] = '@'
   game.sectors[3]![8] = '#'
@@ -1254,6 +1280,7 @@ test('a distant supernova can win by destroying the last Klingons', () => {
   const game = openSector()
   const q = game.galaxy[3]![3]!
   Object.assign(q, { klingons: 2, stars: 2, bases: 1, system: 'Rigel III', holes: 1, scanned: 212 })
+  addCurrentBase(game)
   game.klingons = 2
   game.enemies = [{ x: 2, y: 1, power: 250 }, { x: 7, y: 1, power: 250 }]
   game.sectors[2]![1] = 'K'
@@ -1279,7 +1306,7 @@ test('a distant supernova can win by destroying the last Klingons', () => {
 
 test('nova destruction of a docked base undocks before hitting the ship', () => {
   const game = openSector()
-  game.galaxy[3]![3]!.bases = 1
+  addCurrentBase(game)
   game.sectors[3]![6] = '#'
   game.sectors[4]![6] = '*'
   command(game, 'dock')
@@ -1333,6 +1360,7 @@ test('destroying a docked starbase undocks and later burst shots use ammunition'
   game.klingons = 2
   const q = game.galaxy[3]![3]!
   Object.assign(q, { bases: 1, scanned: 111 })
+  addCurrentBase(game)
   game.sectors[4]![6] = '#'
   assert.match(command(game, 'dock'), /docked/)
   const output = command(game, 't 90 5', values(0.5, 0.5, 0.5, 0.5, 0.5, 0.5))
@@ -1352,6 +1380,7 @@ test('destroying a known but unscanned starbase removes it from the chart', () =
   const game = openSector()
   const q = game.galaxy[3]![3]!
   Object.assign(q, { bases: 1, scanned: 1001 })
+  addCurrentBase(game)
   game.sectors[4]![7] = '#'
   assert.match(command(game, 't 90', values(0.5, 0.5)), /Starbase at 4,7 destroyed/)
   assert.equal(q.scanned, null)

@@ -49,7 +49,7 @@ saving, and other original commands are not implemented. Victory can award a
 promotion when the original score and collateral-damage requirements are met;
 the promotion stays visible in the victory notice. Other original disqualifiers
 are not yet modeled.
-Calling for help selects a nearest starbase (ties use quadrant order), attempts
+Calling for help selects a nearest starbase (ties use starbase list order), attempts
 rematerialization up to three times, and docks on success. Each call costs 100
 points and disqualifies promotion; failure to rematerialize ends the mission.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.
