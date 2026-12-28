@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { command, condition, longScan, newGame } from '../src/game.ts'
+import { chartCell, command, condition, longScan, newGame } from '../src/game.ts'
 import type { Game, Length, Sector, Skill } from '../src/game.ts'
 
 function seeded(seed: number) {
@@ -143,6 +143,76 @@ test('navigation rejects unsupported and invalid actions without changing game s
   assert.deepEqual(game, before)
   assert.match(command(game, 'warp 5'), /set to 5.0/)
   assert.match(command(game, 'impulse 90 1'), /confirmation/)
+})
+
+test('docking requires an adjacent base, restores supplies, and prevents travel', () => {
+  const game = openSector()
+  game.energy = 1234
+  game.torpedoes = 3
+  game.shields = 200
+  game.crew = 320
+  game.brigSpace = 350
+  game.sectors[6]![6] = '#'
+  const before = structuredClone(game)
+  assert.match(command(game, 'dock'), /not adjacent/)
+  assert.deepEqual(game, before)
+
+  game.sectors[6]![6] = '.'
+  game.sectors[3]![4] = '#'
+  assert.match(command(game, 'do'), /docked/)
+  assert.equal(condition(game), 'DOCKED')
+  assert.equal(game.energy, 5000)
+  assert.equal(game.torpedoes, 10)
+  assert.equal(game.shields, 1500)
+  assert.equal(game.crew, 387)
+  assert.equal(game.brigSpace, 400)
+  assert.equal(game.captivesDelivered, 50)
+  assert.equal(game.shieldsUp, false)
+  assert.match(command(game, 'dock'), /already docked/)
+  assert.equal(game.captivesDelivered, 50)
+  assert.match(command(game, 'shield up'), /while docked/)
+  assert.match(command(game, 'move 90 0.1'), /Undock/)
+  assert.match(command(game, 'impulse 90 0.1'), /Undock/)
+  assert.match(command(game, 'u'), /undocked/)
+  assert.notEqual(condition(game), 'DOCKED')
+  assert.match(command(game, 'undock'), /not docked/)
+})
+
+test('shields consume energy only when raised and affect warp energy use', () => {
+  const game = openSector()
+  assert.match(command(game, 'sh d'), /lowered/)
+  assert.equal(game.energy, 5000)
+  assert.match(command(game, 'shield down'), /already down/)
+  assert.match(command(game, 'm 90 0.2'), /arrived/)
+  assert.equal(game.energy, 4975)
+  assert.match(command(game, 'shields u'), /raised/)
+  assert.equal(game.energy, 4935)
+  assert.match(command(game, 'sh up'), /already up/)
+  assert.equal(game.energy, 4935)
+  assert.match(command(game, 'shield maybe'), /Usage/)
+  game.shieldsUp = false
+  game.energy = 40
+  assert.match(command(game, 'shield up'), /not yet implemented/)
+  assert.equal(game.energy, 40)
+  assert.equal(game.shieldsUp, false)
+})
+
+test('galaxy chart reveals only previously scanned data and known bases', () => {
+  const game = openSector()
+  for (const q of game.galaxy.flat()) q.scanned = null
+  game.galaxy[0]![0]!.scanned = 1001
+  game.galaxy[0]![1]!.scanned = 1000
+  game.galaxy[0]![2]!.scanned = 207
+  assert.equal(chartCell(game, 0, 0), '.1.')
+  assert.equal(chartCell(game, 0, 1), '///')
+  assert.equal(chartCell(game, 0, 2), '207')
+  assert.equal(chartCell(game, 0, 3), '...')
+  assert.equal(chartCell(game, 3, 3), '$$$')
+  assert.match(command(game, 'c ch'), /Computer record of galaxy/)
+  assert.match(command(game, 'computer trajectory'), /not implemented|Only computer chart/)
+  longScan(game)
+  assert.notEqual(chartCell(game, 2, 2), '...')
+  assert.equal(chartCell(game, 7, 7), '...')
 })
 
 test('invalid mission settings and random values are rejected', () => {

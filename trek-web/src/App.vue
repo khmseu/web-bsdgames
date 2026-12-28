@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { command, condition, newGame, shortScan } from './game'
+import { chartCell, command, condition, newGame, shortScan } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 
 const length = ref<Length>('short')
@@ -45,8 +45,8 @@ function run(value: string) {
     </header>
 
     <p class="notice">
-      Early implementation: navigation is available with limitations. Combat, enemy
-      attacks, events, and victory or defeat are not yet implemented.
+      Early implementation: navigation and docking are available with limitations.
+      Combat, enemy attacks, events, and victory or defeat are not yet implemented.
     </p>
 
     <section class="setup panel" aria-labelledby="setup-title">
@@ -96,9 +96,33 @@ function run(value: string) {
             <button @click="run('srscan')">Short scan</button>
             <button @click="run('lrscan')">Long scan</button>
             <button @click="run('status')">Status</button>
+            <button @click="run(`shield ${game.shieldsUp ? 'down' : 'up'}`)">
+              {{ game.shieldsUp ? 'Lower shields' : 'Raise shields' }}
+            </button>
+            <button @click="run(game.docked ? 'undock' : 'dock')">
+              {{ game.docked ? 'Undock' : 'Dock' }}
+            </button>
           </div>
         </section>
       </div>
+
+      <section class="panel chart" aria-labelledby="chart-title">
+        <p class="eyebrow">ONBOARD COMPUTER</p>
+        <h2 id="chart-title">Galaxy chart</h2>
+        <p class="hint">Scans show Klingons, bases, and stars. ... unknown; .1. known base; $$$ current quadrant.</p>
+        <div class="chart-grid" role="grid" aria-label="Galaxy chart">
+          <div role="row" class="sector-row">
+            <span class="chart-heading" aria-hidden="true"></span>
+            <span v-for="(_, y) in game.galaxy" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
+          </div>
+          <div v-for="(_, x) in game.galaxy" :key="x" role="row" class="sector-row">
+            <span role="rowheader" class="chart-heading">{{ x }}</span>
+            <span v-for="(_, y) in game.galaxy[x]" :key="y" role="gridcell" class="chart-cell"
+              :aria-label="`Quadrant ${x},${y}: ${chartCell(game, x, y)}`">{{ chartCell(game, x, y) }}</span>
+          </div>
+        </div>
+        <button @click="run('computer chart')">Log chart</button>
+      </section>
 
       <section class="panel navigation" aria-labelledby="navigation-title">
         <p class="eyebrow">HELM CONTROL</p>

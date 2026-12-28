@@ -16,6 +16,7 @@ h2 { font-size: 1.15rem; margin: .25rem 0 1rem; }
 .condition.red { color: #ff9a94; border-color: #b94a48; }
 .condition.green { color: #8be6bf; border-color: #388865; }
 .condition.yellow { color: #ffdb82; border-color: #ad8235; }
+.condition.docked { color: #a9d6ff; border-color: #528fc9; }
 .notice { background: #302a1e; color: #f2d6a0; border-left: 3px solid #d2a35a; line-height: 1.5; padding: .9rem 1rem; margin: 1.5rem 0; }
 .panel { background: #121d30; border: 1px solid #293b53; border-radius: .7rem; padding: 1.25rem; }
 .setup { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin-bottom: 1rem; }
@@ -38,6 +39,11 @@ dl div { display: flex; justify-content: space-between; gap: 1rem; border-bottom
 dt { color: #a7b5ca; } dd { margin: 0; font-variant-numeric: tabular-nums; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 .actions button { font-size: .8rem; }
+.chart { margin-top: 1rem; }
+.chart .hint { margin: 0 0 1rem; font-size: .85rem; }
+.chart-grid { display: grid; grid-template-columns: 1.5rem repeat(8, 1fr); gap: 2px; max-width: 480px; margin-bottom: 1rem; }
+.chart-heading { color: #a7b5ca; display: grid; place-items: center; font: .8rem ui-monospace, monospace; }
+.chart-cell { background: #0b1525; color: #bed4e8; text-align: center; padding: .5rem .1rem; font: .85rem ui-monospace, monospace; }
 .navigation { margin-top: 1rem; }
 .navigation .hint { margin: 0; font-size: .85rem; }
 .navigation-form { flex-wrap: wrap; align-items: end; }

@@ -1,5 +1,5 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
-// warp.c, impulse.c, and setwarp.c.
+// warp.c, impulse.c, setwarp.c, dock.c, shield.c, and computer.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -31,8 +31,10 @@ export interface Game {
   torpedoes: number
   shields: number
   shieldsUp: boolean
+  docked: boolean
   crew: number
   brigSpace: number
+  captivesDelivered: number
   warp: number
   showScanStatus: boolean
 }
@@ -140,12 +142,13 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     length, skill, galaxy, sectors, quadrant, sector, stardate,
     timeLeft: 6 * lengthValue + 2, klingons,
     klingonPower: 100 + 150 * skillValue + (skillValue >= 6 ? 150 : 0),
-    energy: 5000, torpedoes: 10, shields: 1500, shieldsUp: true,
-    crew: 387, brigSpace: 400, warp: 5, showScanStatus: true,
+    energy: 5000, torpedoes: 10, shields: 1500, shieldsUp: true, docked: false,
+    crew: 387, brigSpace: 400, captivesDelivered: 0, warp: 5, showScanStatus: true,
   }
 }
 
-export function condition(game: Game): 'GREEN' | 'YELLOW' | 'RED' {
+export function condition(game: Game): 'GREEN' | 'YELLOW' | 'RED' | 'DOCKED' {
+  if (game.docked) return 'DOCKED'
   if (game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.klingons > 0) return 'RED'
   return game.energy < 1000 ? 'YELLOW' : 'GREEN'
 }
@@ -192,7 +195,52 @@ export function longScan(game: Game): string {
   return rows.join('\n')
 }
 
+export function chartCell(game: Game, x: number, y: number): string {
+  if (game.quadrant[0] === x && game.quadrant[1] === y) return '$$$'
+  const scanned = game.galaxy[x]![y]!.scanned
+  if (scanned === null) return '...'
+  if (scanned === 1000) return '///'
+  if (scanned === 1001) return '.1.'
+  return String(scanned).padStart(3)
+}
+
+export function chart(game: Game): string {
+  const header = `  ${Array.from({ length: 8 }, (_, i) => `-${i}-`).join(' ')}`
+  const rows = game.galaxy.map((row, x) =>
+    `${x} ${row.map((_, y) => chartCell(game, x, y)).join(' ')} ${x}`,
+  )
+  return ['Computer record of galaxy', header, ...rows, header].join('\n')
+}
+
+function dock(game: Game): string {
+  if (game.docked) return 'Enterprise is already docked.'
+  const [x, y] = game.sector
+  const adjacent = game.sectors.some((row, i) =>
+    Math.abs(i - x) <= 1 && row.some((cell, j) => Math.abs(j - y) <= 1 && cell === '#'),
+  )
+  if (!adjacent) return 'Enterprise is not adjacent to a starbase.'
+  game.energy = 5000
+  game.torpedoes = 10
+  game.shields = 1500
+  game.crew = 387
+  game.captivesDelivered += 400 - game.brigSpace
+  game.brigSpace = 400
+  game.shieldsUp = false
+  game.docked = true
+  return 'Enterprise docked. Supplies replenished; shields are down.'
+}
+
+function setShields(game: Game, up: boolean): string {
+  if (game.docked) return 'Shields are down while docked.'
+  if (game.shieldsUp === up) return `Shields are already ${up ? 'up' : 'down'}.`
+  if (up && game.energy <= 40) return 'Mission-ending energy depletion is not yet implemented; shields remain down.'
+  if (up) game.energy -= 40
+  game.shieldsUp = up
+  return `Shields ${up ? 'raised' : 'lowered'}.`
+}
+
 function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, random: () => number): string {
+  if (game.docked) return 'Enterprise is docked. Undock before moving.'
   if (!Number.isInteger(course) || course < 0 || course > 360 || !Number.isFinite(distance) || distance <= 0 || distance > 15) {
     return 'Course must be an integer from 0 to 360; distance must be greater than 0 and at most 15 quadrants.'
   }
@@ -274,8 +322,23 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, warp factor, move course distance, impulse course distance. Navigation has limitations; see the notice.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart, shield up|down, dock, undock, warp factor, move course distance, impulse course distance. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
+  if (matches('do', 'dock')) return args.length ? 'Usage: dock' : dock(game)
+  if (matches('u', 'undock')) {
+    if (args.length) return 'Usage: undock'
+    if (!game.docked) return 'Enterprise is not docked.'
+    game.docked = false
+    return 'Enterprise undocked.'
+  }
+  if (matches('sh', 'shields')) {
+    if (args.length !== 1 || !args[0] || !['u', 'up', 'd', 'do', 'dow', 'down'].includes(args[0])) return 'Usage: shield up|down'
+    return setShields(game, args[0].startsWith('u'))
+  }
+  if (matches('c', 'computer')) {
+    if (args.length === 1 && args[0] && args[0].length >= 2 && 'chart'.startsWith(args[0])) return chart(game)
+    return 'Only computer chart is implemented.'
+  }
   if (matches('w', 'warp')) {
     if (args.length !== 1 || !args[0] || !Number.isFinite(Number(args[0]))) return 'Usage: warp factor (1 to 10)'
     const factor = Number(args[0])
