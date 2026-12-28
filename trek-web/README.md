@@ -42,6 +42,7 @@ Queued system-loss reports must refer to a destroyed system in a supernova quadr
 Destroyed-system counts must be consistent with the number still inhabited.
 Starbase destruction counts must fit the maximum for the chosen skill level.
 Remaining and destroyed stars cannot exceed the galaxy's initial maximum.
+Life-support reserves cannot exceed the capacity for the mission's skill.
 Promotion notices must match the mission's skill level.
 Active missions reject event or repair dates earlier than the current stardate;
 events exactly at the boundary remain pending.

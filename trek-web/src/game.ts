@@ -145,6 +145,10 @@ export function maxStarbases(skill: Skill): number {
   return 6 - skills.indexOf(skill)
 }
 
+export function lifeSupportCapacity(skill: Skill): number {
+  return (5 - skills.indexOf(skill)) * 2
+}
+
 export function initialKlingonPower(skill: Skill): number {
   const level = skills.indexOf(skill) + 1
   return 100 + 150 * level + (level >= 6 ? 150 : 0)
@@ -332,7 +336,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     pendingBaseLosses: [],
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
     klingonPower,
-    energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: (6 - skillValue) * 2, navigationUncalibrated: false, shields: 1500, shieldsUp: true, cloaked: false, cloakReady: true, docked: false,
+    energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: lifeSupportCapacity(skill), navigationUncalibrated: false, shields: 1500, shieldsUp: true, cloaked: false, cloakReady: true, docked: false,
     crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, terminated: false, selfDestructed: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
   }
 }
@@ -556,7 +560,7 @@ function dock(game: Game): string {
   game.torpedoes = limits.torpedoes
   game.shields = limits.shields
   game.crew = 387
-  game.lifeSupportReserves = (5 - skills.indexOf(game.skill)) * 2
+  game.lifeSupportReserves = lifeSupportCapacity(game.skill)
   game.navigationUncalibrated = false
   game.captivesDelivered += 400 - game.brigSpace
   game.brigSpace = 400
@@ -1270,7 +1274,7 @@ function advanceTimeSegment(game: Game, elapsed: number, includeBoundary = false
       if (device === 'radio') {
         for (const report of receiveDistressReports(game)) repaired.push({ date, message: report })
       }
-      if (device === 'lifeSupport') game.lifeSupportReserves = (5 - skills.indexOf(game.skill)) * 2
+      if (device === 'lifeSupport') game.lifeSupportReserves = lifeSupportCapacity(game.skill)
       if (device === 'navigation' && !game.docked) {
         game.navigationUncalibrated = true
         repaired.push({ date, message: 'Navigation requires recalibration at a starbase.' })

@@ -83,6 +83,16 @@ test('mission saves reject impossible total star destruction', () => {
   assert.equal(parseMission(JSON.stringify(saved)).starsDestroyed, 8 * 8 * 9 - stars)
 })
 
+test('mission saves reject life support reserves above the skill capacity', () => {
+  for (const skill of ['novice', 'impossible'] as const) {
+    const game = newGame('short', skill, seeded(7))
+    const saved = JSON.parse(serializeMission(game))
+    saved.game.lifeSupportReserves = game.lifeSupportReserves + 0.01
+    assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+    assert.equal(parseMission(serializeMission(game)).lifeSupportReserves, game.lifeSupportReserves)
+  }
+})
+
 test('mission saves reject promotion text inconsistent with the skill level', () => {
   const game = newGame('short', 'novice', seeded(7))
   for (const row of game.galaxy) for (const q of row) q.klingons = 0
