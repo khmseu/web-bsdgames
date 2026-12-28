@@ -192,24 +192,29 @@ function sortEnemies(enemies: Klingon[], sector: [number, number]): void {
   enemies.sort((a, b) => distance(a) - distance(b))
 }
 
+function emptySector(sectors: Sector[][], random: () => number): [number, number] {
+  let x = randomInt(random, 10)
+  let y = randomInt(random, 10)
+  let attempts = 0
+  while (sectors[x]![y] !== '.' && attempts++ < 100) {
+    x = randomInt(random, 10)
+    y = randomInt(random, 10)
+  }
+  if (sectors[x]![y] !== '.') {
+    x = sectors.findIndex(row => row.includes('.'))
+    if (x < 0) throw new Error('Quadrant has no free sectors.')
+    y = sectors[x]!.indexOf('.')
+  }
+  return [x, y]
+}
+
 function initializeSectors(current: Quadrant, sector: [number, number], klingonPower: number, random: () => number): { sectors: Sector[][]; enemies: Klingon[] } {
   const sectors: Sector[][] = Array.from({ length: 10 }, () => Array<Sector>(10).fill('.'))
   const enemies: Klingon[] = []
   sectors[sector[0]]![sector[1]] = 'E'
   function place(symbol: Sector, count: number) {
     for (let i = 0; i < count; i++) {
-      let x = randomInt(random, 10)
-      let y = randomInt(random, 10)
-      let attempts = 0
-      while (sectors[x]![y] !== '.' && attempts++ < 100) {
-        x = randomInt(random, 10)
-        y = randomInt(random, 10)
-      }
-      if (sectors[x]![y] !== '.') {
-        x = sectors.findIndex(row => row.includes('.'))
-        if (x < 0) throw new Error('Quadrant has no free sectors.')
-        y = sectors[x]!.indexOf('.')
-      }
+      const [x, y] = emptySector(sectors, random)
       sectors[x]![y] = symbol
       if (symbol === 'K') enemies.push({ x, y, power: klingonPower })
     }
@@ -977,16 +982,13 @@ function advanceSystemDistress(game: Game, call: SystemDistress, random: () => n
   }
   if (!destination) return []
   const target = game.galaxy[destination[0]]![destination[1]]!
+  const local = destination[0] === game.quadrant[0] && destination[1] === game.quadrant[1]
+  const sector = local ? emptySector(game.sectors, random) : null
   target.klingons++
   game.timeLeft *= game.klingons / (game.klingons + 1)
   game.klingons++
-  if (destination[0] === game.quadrant[0] && destination[1] === game.quadrant[1]) {
-    let sx: number
-    let sy: number
-    do {
-      sx = randomInt(random, 10)
-      sy = randomInt(random, 10)
-    } while (game.sectors[sx]![sy] !== '.')
+  if (sector) {
+    const [sx, sy] = sector
     game.sectors[sx]![sy] = 'K'
     game.enemies.push({ x: sx, y: sy, power: game.klingonPower })
     sortEnemies(game.enemies, game.sector)

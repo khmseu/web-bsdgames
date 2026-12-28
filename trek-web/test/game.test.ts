@@ -414,6 +414,25 @@ test('Klingons arriving during rest attack at subsequent half-stardate intervals
   assert.equal(game.enemies.length, 1)
 })
 
+test('local reinforcements can be placed when random sector choices repeat', () => {
+  const game = openSector()
+  for (let x = 1; x <= 3; x++) {
+    for (let y = 1; y <= 3; y++) {
+      Object.assign(game.galaxy[x]![y]!, { stars: -1, system: null, klingons: 0, bases: 0, holes: 0 })
+    }
+  }
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 9 })
+  Object.assign(game.galaxy[3]![3]!, { stars: 0, system: null, klingons: 0, holes: 1 })
+  game.sectors[0]![0] = ' '
+  game.klingons = 10
+  game.systemDistresses.push({ quadrant: [2, 2], system: 'Talos IV', nextAt: game.stardate + 0.02, occupied: true, reported: true })
+  command(game, 'rest 0.1', () => 0)
+  assert.equal(game.enemies.length, 1)
+  const enemy = game.enemies[0]!
+  assert.equal(game.sectors[enemy.x]![enemy.y], 'K')
+  assert.equal(game.sectors[0]![0], ' ')
+})
+
 test('older occupied-system states schedule their first reinforcement on time advancement', () => {
   const game = openSector()
   Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1 })
