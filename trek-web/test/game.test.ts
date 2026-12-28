@@ -269,6 +269,38 @@ test('the replacement ship uses its own supply and regeneration limits', () => {
   assert.match(command(game, 'undock'), /Fairie Queene undocked/)
 })
 
+test('abandonment requires a shuttle and a prisoner exchange', () => {
+  const blocked = openSector()
+  blocked.deviceRepairs.shuttle = blocked.stardate + 1
+  const before = structuredClone(blocked)
+  assert.match(command(blocked, 'a'), /Shuttlecraft is damaged/)
+  assert.deepEqual(blocked, before)
+
+  const captured = openSector()
+  captured.galaxy[3]![3]!.system = null
+  assert.match(command(captured, 'abandon'), /Entire crew of 387[\s\S]*captured by Klingons/)
+  assert.equal(captured.casualties, 387)
+  assert.equal(captured.lost, 'captured')
+})
+
+test('abandonment assigns a repaired replacement at a starbase', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  game.captivesDelivered = 20
+  game.warpRepairAt = game.stardate + 1
+  game.deviceRepairs.transporter = game.stardate + 2
+  const result = command(game, 'abandon', seeded(14))
+  assert.match(result, /Fairie Queene docked/)
+  assert.equal(game.ship, 'fairie')
+  assert.equal(game.docked, true)
+  assert.equal(game.warp, 5)
+  assert.equal(game.energy, 3000)
+  assert.equal(game.torpedoes, 6)
+  assert.equal(game.shields, 1250)
+  assert.equal(game.warpRepairAt, null)
+  assert.ok(Object.values(game.deviceRepairs).every(date => date === null))
+  assert.match(command(game, 'abandon'), /cannot be abandoned/)
+})
+
 test('inhabited systems issue distress and become occupied if Klingons remain', () => {
   const game = openSector()
   Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1, bases: 0, holes: 0 })

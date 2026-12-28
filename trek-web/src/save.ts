@@ -64,7 +64,7 @@ function isGame(value: unknown): value is Game {
       !(value.baseAttackAt === null || finite(value.baseAttackAt)) ||
       !(value.systemDistressAt === null || finite(value.systemDistressAt)) ||
       !(value.promotion === null || typeof value.promotion === 'string') ||
-      !(value.lost === null || typeof value.lost === 'string' && ['energy', 'time', 'nova', 'supernova', 'rematerialization', 'warp', 'star', 'destruct', 'lifeSupport', 'crew', 'barrier', 'attack'].includes(value.lost)) ||
+      !(value.lost === null || typeof value.lost === 'string' && ['energy', 'time', 'nova', 'supernova', 'rematerialization', 'warp', 'star', 'destruct', 'lifeSupport', 'crew', 'barrier', 'attack', 'captured'].includes(value.lost)) ||
       !finite(value.warp) || value.warp < 1 || value.warp > 10) return false
   if (!object(value.deviceRepairs) || !Object.keys(deviceNames).every(device =>
     value.deviceRepairs && object(value.deviceRepairs) &&

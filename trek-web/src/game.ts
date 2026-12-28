@@ -1,7 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
 // compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
-// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, help.c, dumpme.c, ram.c, destruct.c, attack.c, and klmove.c.
+// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, help.c, dumpme.c, ram.c, destruct.c, attack.c, klmove.c, and abandon.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -118,7 +118,7 @@ export interface Game {
   won: boolean
   selfDestructed: boolean
   promotion: string | null
-  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | 'destruct' | 'lifeSupport' | 'crew' | 'barrier' | 'attack' | null
+  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | 'destruct' | 'lifeSupport' | 'crew' | 'barrier' | 'attack' | 'captured' | null
   warp: number
   showScanStatus: boolean
 }
@@ -529,6 +529,57 @@ function callForHelp(game: Game, random: () => number): string {
   return messages.join('\n')
 }
 
+function abandon(game: Game, random: () => number): string {
+  if (game.ship === 'fairie') return 'The Fairie Queene cannot be abandoned.'
+  if (!game.docked && game.deviceRepairs.shuttle !== null) return 'Shuttlecraft is damaged.'
+  const messages: string[] = []
+  if (!game.docked) {
+    messages.push('Officers escape in the shuttlecraft.')
+    const system = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.system
+    if (system === null || game.deviceRepairs.transporter !== null) {
+      game.casualties += game.crew
+      messages.push(`Entire crew of ${game.crew} left in space.`)
+    } else {
+      messages.push(`Crew beams down to ${system}.`)
+    }
+  }
+  if (game.baseLocations.length === 0 || game.captivesDelivered < 20 * (skills.indexOf(game.skill) + 1)) {
+    messages.push(lose(game, 'captured'))
+    return messages.join('\n')
+  }
+  const destination = game.baseLocations[randomInt(random, game.baseLocations.length)]!
+  const quadrant = game.galaxy[destination[0]]![destination[1]]!
+  if (quadrant.bases !== 1) throw new Error('Starbase list does not match the galaxy.')
+  let initialized: ReturnType<typeof initializeSectors>
+  let landing: [number, number][]
+  do {
+    initialized = initializeSectors(quadrant, game.sector, game.klingonPower, random)
+    initialized.sectors[game.sector[0]]![game.sector[1]] = '.'
+    const baseX = initialized.sectors.findIndex(row => row.includes('#'))
+    const baseY = initialized.sectors[baseX]!.indexOf('#')
+    landing = []
+    for (let x = Math.max(0, baseX - 1); x <= Math.min(9, baseX + 1); x++) {
+      for (let y = Math.max(0, baseY - 1); y <= Math.min(9, baseY + 1); y++) {
+        if (initialized.sectors[x]![y] === '.') landing.push([x, y])
+      }
+    }
+  } while (landing.length === 0)
+  game.ship = 'fairie'
+  game.quadrant = [...destination]
+  game.sector = landing[randomInt(random, landing.length)]!
+  game.sectors = initialized.sectors
+  game.sectors[game.sector[0]]![game.sector[1]] = 'E'
+  game.enemies = initialized.enemies
+  sortEnemies(game.enemies, game.sector)
+  game.torpedoRepairAt = null
+  game.warpRepairAt = null
+  game.deviceRepairs = newDeviceRepairs()
+  game.warp = 5
+  game.docked = false
+  messages.push('Starfleet assigns you the Fairie Queene.', dock(game))
+  return messages.join('\n')
+}
+
 function setDocked(game: Game, docked: boolean): void {
   if (game.docked === docked) return
   for (const device of ['torpedoRepairAt', 'warpRepairAt'] as const) {
@@ -630,6 +681,7 @@ function lose(game: Game, reason: NonNullable<Game['lost']>): string {
 }
 
 export function lossDescription(reason: NonNullable<Game['lost']>): string {
+  if (reason === 'captured') return 'captured by Klingons'
   if (reason === 'rematerialization') return 'could not be rematerialized'
   if (reason === 'warp') return 'ship hull imploded at high warp'
   if (reason === 'star') return 'destroyed in a star collision'
@@ -1875,7 +1927,7 @@ export function command(game: Game, input: string, random = Math.random): string
     return messages.join('\n')
   }
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture, help, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no] [stop], warp factor, move|ram|impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture, help, abandon, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no] [stop], warp factor, move|ram|impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && game.deviceRepairs.computer !== null) return 'Computer is damaged.'
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
@@ -1887,6 +1939,7 @@ export function command(game: Game, input: string, random = Math.random): string
     return args[0]!.startsWith('y') ? selfDestruct(game) : 'Self-destruct cancelled.'
   }
   if (word === 'help') return args.length ? 'Usage: help' : callForHelp(game, random)
+  if (matches('a', 'abandon')) return args.length ? 'Usage: abandon' : abandon(game, random)
   if (matches('ca', 'capture')) return args.length ? 'Usage: capture' : capture(game, random)
   if (matches('p', 'phasers')) {
     if (args[0] && 'manual'.startsWith(args[0])) return fireManualPhasers(game, args.slice(1), random)

@@ -52,6 +52,19 @@ test('replacement-ship limits are preserved and validated in saves', () => {
   assert.throws(() => serializeMission(game), SaveError)
 })
 
+test('abandonment outcomes remain saveable', () => {
+  const captured = newGame('short', 'novice', seeded(7))
+  command(captured, 'abandon', seeded(8))
+  assert.equal(captured.lost, 'captured')
+  assert.deepEqual(parseMission(serializeMission(captured)), captured)
+
+  const exchanged = newGame('short', 'novice', seeded(7))
+  exchanged.captivesDelivered = 20
+  command(exchanged, 'abandon', seeded(8))
+  assert.equal(exchanged.ship, 'fairie')
+  assert.deepEqual(parseMission(serializeMission(exchanged)), exchanged)
+})
+
 test('missions remain saveable after a remote scheduled supernova', () => {
   const game = newGame('short', 'novice', seeded(7))
   const target = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y })))
