@@ -2168,6 +2168,20 @@ test('tracked device repairs reschedule at bases and complete on timed actions',
   assert.equal(game.deviceRepairs.phasers, null)
 })
 
+test('docked long scans use starbase scanners without repairing the ship', () => {
+  const game = openSector()
+  game.deviceRepairs.longScan = game.stardate + 1
+  const before = structuredClone(game.galaxy)
+  assert.match(command(game, 'lrscan'), /damaged/)
+  assert.deepEqual(game.galaxy, before)
+  game.docked = true
+  assert.match(command(game, 'lrscan'), /Long range scan/)
+  assert.notDeepEqual(game.galaxy, before)
+  assert.notEqual(game.deviceRepairs.longScan, null)
+  game.docked = false
+  assert.match(command(game, 'lrscan'), /damaged/)
+})
+
 test('docked short scans and trajectories can use starbase scanners', () => {
   const game = combatSector()
   game.deviceRepairs.shortScan = game.stardate + 1

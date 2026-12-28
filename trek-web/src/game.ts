@@ -351,7 +351,7 @@ export function shortScan(game: Game): string {
 }
 
 export function longScan(game: Game): string {
-  if (game.deviceRepairs.longScan !== null) return 'Long-range scanners are damaged.'
+  if (game.deviceRepairs.longScan !== null && !game.docked) return 'Long-range scanners are damaged.'
   const [x, y] = game.quadrant
   const rows = [`Long range scan for quadrant ${x},${y}`]
   for (let i = x - 1; i <= x + 1; i++) {
