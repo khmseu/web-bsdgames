@@ -1476,10 +1476,10 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
   else {
     applyTimeResources(game, elapsed)
     messages.unshift(`Rested for ${elapsed.toFixed(2)} stardates.`)
-    if (game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
-    else if (game.energy <= 0) messages.push(lose(game, 'energy'))
-    else if (game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random))
-    else messages.push(...klingonAttack(game, random, false, undefined, transported || ('transported' in outcome && outcome.transported)))
+    messages.push(...klingonAttack(game, random, false, undefined, transported || ('transported' in outcome && outcome.transported)))
+    if (!game.lost && game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
+    else if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
+    else if (!game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random))
   }
   return messages.join('\n')
 }

@@ -781,6 +781,16 @@ test('timed actions resolve retaliation before checking exhausted life support',
   assert.equal(game.lost, 'lifeSupport')
 })
 
+test('long rest ends with retaliation before checking exhausted life support', () => {
+  const game = combatSector()
+  game.lifeSupportReserves = 0.01
+  game.deviceRepairs.lifeSupport = game.stardate + 2
+  const output = command(game, 'rest 0.6', values(0.99, 0, 0.5, 0, 0.99, 0.99, 0, 0.5, 0, 0.99))
+  assert.equal((output.match(/Klingon attack/g) ?? []).length, 2)
+  assert.match(output, /Klingon attack[\s\S]*Klingon attack[\s\S]*life support reserves exhausted/)
+  assert.equal(game.lost, 'lifeSupport')
+})
+
 test('Klingons maneuver around occupied sectors before attacking', () => {
   const game = combatSector()
   game.sectors[4]![6] = '.'
