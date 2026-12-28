@@ -10,7 +10,7 @@ const game = ref<Game | null>(null)
 const distressCalls = computed(() => game.value ? knownBaseAttacks(game.value) : [])
 const systemCalls = computed(() => game.value ? knownSystemDistresses(game.value) : [])
 const localSystem = computed(() => game.value ? localSystemStatus(game.value) : null)
-const scoreText = computed(() => game.value && game.value.deviceRepairs.computer === null ? score(game.value) : null)
+const scoreText = computed(() => game.value && (game.value.deviceRepairs.computer === null || game.value.docked) ? score(game.value) : null)
 const damageText = computed(() => game.value ? damageReport(game.value) : '')
 const missionEnded = computed(() => !!game.value && (game.value.won || game.value.lost !== null || game.value.terminated))
 const input = ref('')
@@ -332,7 +332,7 @@ function destruct() {
         <p class="eyebrow">ONBOARD COMPUTER</p>
         <h2 id="chart-title">Galaxy chart</h2>
         <p class="hint">Scans show Klingons, bases, and stars. ... unknown; .1. known base; $$$ current quadrant.</p>
-        <div v-if="game.deviceRepairs.computer === null" class="chart-grid" role="grid" aria-label="Galaxy chart">
+        <div v-if="game.deviceRepairs.computer === null || game.docked" class="chart-grid" role="grid" aria-label="Galaxy chart">
           <div role="row" class="sector-row">
             <span class="chart-heading" aria-hidden="true"></span>
             <span v-for="(_, y) in game.galaxy" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
@@ -350,7 +350,7 @@ function destruct() {
       <section class="panel" aria-labelledby="distress-title">
         <p class="eyebrow">ONBOARD COMPUTER</p>
         <h2 id="distress-title">Distress calls</h2>
-        <p v-if="game.deviceRepairs.computer !== null" class="notice">Computer is damaged; distress calls are unavailable.</p>
+        <p v-if="game.deviceRepairs.computer !== null && !game.docked" class="notice">Computer is damaged; distress calls are unavailable.</p>
         <template v-else>
           <ul v-if="distressCalls.length || systemCalls.length">
             <li v-for="attack in distressCalls" :key="attack.quadrant.join(',')">

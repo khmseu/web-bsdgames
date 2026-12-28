@@ -2018,7 +2018,7 @@ function executeCommand(game: Game, input: string, random: () => number): string
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
   if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture, help, abandon, terminate yes|no, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no] [stop], warp factor, move|ram|impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
-  if (matches('c', 'computer') && game.deviceRepairs.computer !== null) return 'Computer is damaged.'
+  if (matches('c', 'computer') && game.deviceRepairs.computer !== null && !game.docked) return 'Computer is damaged.'
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
   if (game.lost) return 'Mission failed. Start a new mission to continue.'

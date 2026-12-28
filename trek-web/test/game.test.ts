@@ -1250,6 +1250,16 @@ test('extreme warp can implode the ship or damage its devices', () => {
   assert.match(command(damaged, 'computer chart'), /damaged/)
 })
 
+test('a docked ship can use the starbase computer while its own is damaged', () => {
+  const game = openSector()
+  game.deviceRepairs.computer = game.stardate + 1
+  assert.match(command(game, 'computer chart'), /Computer is damaged/)
+  game.docked = true
+  assert.doesNotMatch(command(game, 'computer chart'), /damaged/i)
+  assert.doesNotMatch(command(game, 'computer score'), /damaged/i)
+  assert.match(command(game, 'destruct yes'), /Computer is damaged/)
+})
+
 test('a damaged computer causes unavoidable collisions and barrier destruction', () => {
   const game = openSector()
   game.deviceRepairs.computer = game.stardate + 1

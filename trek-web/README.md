@@ -86,7 +86,8 @@ applies the original blast, casualty, and score rules.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.
 Scores cover the mechanics implemented so far and are shown on victory or defeat.
 The mission score panel updates as the game progresses and is unavailable while
-the computer is damaged.
+the computer is damaged, unless docked at a starbase. The starbase computer
+also provides computer commands, the galaxy chart, and distress calls while docked.
 The ship status panel also shows current crew, casualties, and delivered captives.
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
 the last Klingon surrenders. Captives score only after delivery to a starbase.
