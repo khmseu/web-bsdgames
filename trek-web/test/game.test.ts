@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { chartCell, command, condition, longScan, newGame, shortScan } from '../src/game.ts'
+import { chartCell, command, condition, longScan, newGame, shortScan, startMission } from '../src/game.ts'
 import type { Game, Length, Sector, Skill } from '../src/game.ts'
 
 function seeded(seed: number) {
@@ -41,6 +41,18 @@ test('mission setup respects original galaxy and ship constraints at every diffi
       assert.equal(condition(game), current.klingons ? 'RED' : 'GREEN')
     }
   }
+})
+
+test('opening Klingon attacks are opt-in and follow the initial scan', () => {
+  const expected = newGame('long', 'expert', seeded(1))
+  assert.ok(expected.enemies.length > 0)
+  const ordinary = startMission('long', 'expert', seeded(1))
+  assert.deepEqual(ordinary.game, expected)
+  assert.deepEqual(ordinary.openingReport, [])
+  const challenged = startMission('long', 'expert', seeded(1), true)
+  assert.equal(challenged.scan, shortScan(expected))
+  assert.match(challenged.openingReport.join('\n'), /Klingon attack/)
+  assert.ok(challenged.game.energy < expected.energy || challenged.game.shields < expected.shields)
 })
 
 test('high generated enemy counts follow the original signed-char fallback', () => {

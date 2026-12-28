@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { chartCell, command, condition, damageReport, exchangeCaptivesRequired, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, newGame, score, shipName, shortScan } from './game'
+import { chartCell, command, condition, damageReport, exchangeCaptivesRequired, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipName, startMission } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
 const length = ref<Length>('short')
 const skill = ref<Skill>('novice')
+const openingAttack = ref(false)
 const game = ref<Game | null>(null)
 const distressCalls = computed(() => game.value ? knownBaseAttacks(game.value) : [])
 const systemCalls = computed(() => game.value ? knownSystemDistresses(game.value) : [])
@@ -82,9 +83,10 @@ function resetControls(mission: Game) {
 
 function start() {
   if (game.value && !window.confirm('Start a new mission and discard the current one?')) return
-  game.value = newGame(length.value, skill.value)
+  const mission = startMission(length.value, skill.value, Math.random, openingAttack.value)
+  game.value = mission.game
   resetControls(game.value)
-  log.value = [`Mission initialized. ${game.value.klingons} Klingons remain.`, shortScan(game.value)]
+  log.value = [`Mission initialized. ${game.value.klingons} Klingons remain.`, mission.scan, ...mission.openingReport]
   storageNotice.value = ''
 }
 
@@ -269,6 +271,7 @@ function destruct() {
           <option value="commodore">Commodore</option><option value="impossible">Impossible</option>
         </select>
       </label>
+      <label class="risk-confirm"><input v-model="openingAttack" type="checkbox" /> Allow an opening Klingon attack</label>
       <button @click="start">{{ game ? 'New mission' : 'Start mission' }}</button>
       <button v-if="game" @click="save">Save mission</button>
       <button @click="load">Load saved mission</button>

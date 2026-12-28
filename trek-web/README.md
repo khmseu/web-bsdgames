@@ -21,6 +21,8 @@ events exactly at the boundary remain pending.
 An active starbase attack must refer to a surviving starbase.
 Raised shields are rejected if their controls are damaged.
 Starting a new mission also asks for confirmation before discarding the current one.
+Select "Allow an opening Klingon attack" for the original opening retaliation
+when the starting quadrant contains Klingons; it is off by default.
 
 Implemented: mission setup, sector display, short-range, long-range and visual scans, galaxy chart, computer course
 and Klingon trajectory calculations, travel-cost and phaser-effectiveness estimates, status and score reports,

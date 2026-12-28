@@ -309,6 +309,13 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   }
 }
 
+export function startMission(length: Length, skill: Skill, random = Math.random, openingAttack = false): { game: Game; scan: string; openingReport: string[] } {
+  const game = newGame(length, skill, random)
+  const scan = shortScan(game)
+  const openingReport = openingAttack ? klingonAttack(game, random, false, undefined, true) : []
+  return { game, scan, openingReport }
+}
+
 export function condition(game: Game): 'GREEN' | 'YELLOW' | 'RED' | 'DOCKED' {
   if (game.docked) return 'DOCKED'
   if (game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.klingons > 0) return 'RED'
