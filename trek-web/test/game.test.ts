@@ -2926,15 +2926,16 @@ test('burst courses fan out around the requested bearing', () => {
   assert.equal(north.torpedoes, 7)
 })
 
-test('torpedo bursts finish before emergency escape after a supernova', () => {
+test('a supernova stops a torpedo burst before emergency escape', () => {
   const collision = openSector()
   collision.shieldsUp = false
   Object.assign(collision.galaxy[3]![3]!, { stars: 1, system: null, klingons: 0, bases: 0, holes: 0 })
   Object.assign(collision.galaxy[3]![4]!, { stars: 0, system: null, klingons: 0, bases: 0, holes: 0 })
   collision.sectors[4]![7] = '*'
-  const result = command(collision, 't 90 15', values(0.5, 0.5, 0.5, 0.5, 0.15, 0, 0.5, 0.5, 0.5, 0.25, 0.99))
-  assert.match(result, /Torpedo 2:[\s\S]*Supernova[\s\S]*Torpedo 3:[\s\S]*emergency override/)
-  assert.equal(collision.torpedoes, 7)
+  const result = command(collision, 't 90 15', values(0.5, 0.5, 0.5, 0.5, 0.15, 0, 0.5, 0.25, 0.99))
+  assert.match(result, /Torpedo 2:[\s\S]*Supernova[\s\S]*Burst stopped[\s\S]*emergency override/)
+  assert.doesNotMatch(result, /Torpedo 3:/)
+  assert.equal(collision.torpedoes, 8)
   assert.equal(collision.galaxy[3]![3]!.stars, -1)
 })
 

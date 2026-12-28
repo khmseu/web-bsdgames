@@ -166,8 +166,8 @@ adjacent nova can damage or destroy the Enterprise and destroy Klingons,
 starbases, and inhabited systems, and may trigger neighboring stars. An adjacent
 supernova destroys the ship immediately. A distant supernova wins the mission
 if it destroys all remaining Klingons; otherwise emergency override attempts
-to escape, including after a chain reaction. Emergency escape begins after the
-burst finishes or its tubes are damaged. Bursts use three torpedoes and an angle from 1 to 15 degrees,
+to escape, including after a chain reaction. A supernova or damaged tubes stop
+a torpedo burst before emergency escape. Bursts use three torpedoes and an angle from 1 to 15 degrees,
 or fall back to a single shot when fewer than three torpedoes remain.
 Warp travel above factor 6 risks engine damage and a shortened trip. Above warp 9,
 time portals, hull implosion, and extensive device damage can occur. The Debian
