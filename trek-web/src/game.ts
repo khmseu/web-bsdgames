@@ -916,6 +916,7 @@ function firePhasers(game: Game, mode: 'automatic' | 'manual', units: number, ba
   }
   if (extra > 0) messages.push(`${extra} units expended on empty space.`)
   if (game.energy <= 0) messages.push(lose(game, 'energy'))
+  else messages.push(...klingonAttack(game, random))
   return messages.join('\n')
 }
 
