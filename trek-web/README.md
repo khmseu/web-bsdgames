@@ -45,7 +45,9 @@ Visual scans report the three adjacent sectors in the selected direction and
 take 0.05 stardates; `?` denotes a position outside the quadrant.
 
 This is not yet a complete port: enemy attacks, most events and device damage,
-rank promotions, saving, and other original commands are not implemented.
+saving, and other original commands are not implemented. Victory can award a
+promotion when the original score and collateral-damage requirements are met;
+other original disqualifiers are not yet modeled.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.
 Scores cover the mechanics implemented so far and are shown on victory or defeat.
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless

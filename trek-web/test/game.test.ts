@@ -696,6 +696,30 @@ test('automatic banks can destroy multiple Klingons and the last kill ends the m
   assert.deepEqual(game, before)
 })
 
+test('victory promotions require the original score and collateral thresholds', () => {
+  for (const [power, captives, bases, systems, stars, promoted] of [
+    [4, 166, 0, 0, 0, false],
+    [8, 166, 0, 0, 0, true],
+    [8, 300, 1, 0, 0, false],
+    [8, 300, 0, 1, 0, false],
+    [8, 300, 0, 0, 19, true],
+    [8, 300, 0, 0, 20, false],
+  ] as const) {
+    const game = combatSector()
+    Object.assign(game, {
+      klingons: 1, klingonPower: power, captivesDelivered: captives,
+      basesDestroyed: bases, systemsDestroyed: systems, starsDestroyed: stars,
+      stardate: game.startDate + 1,
+    })
+    const result = command(game, 't 90', values(0.5, 0.5, 0.5))
+    assert.equal(result.includes('Promoted from novice to fair.'), promoted)
+    if (captives === 166) assert.match(result, new RegExp(`TOTAL: ${promoted ? 1000 : 999}`))
+  }
+  const game = combatSector()
+  Object.assign(game, { skill: 'impossible', klingons: 1, captivesDelivered: 300 })
+  assert.match(command(game, 't 90', values(0.5, 0.5, 0.5)), /Promoted to Commodore Emeritus/)
+})
+
 test('phasers reject invalid or unsafe actions without changing game state', () => {
   const game = combatSector()
   game.shieldsUp = false
@@ -1135,6 +1159,7 @@ test('a distant supernova can win by destroying the last Klingons', () => {
   assert.match(result, /Supernova at 4,7[\s\S]*Mission accomplished/)
   assert.match(result, /2 Klingons killed/)
   assert.match(result, /2 stars destroyed: -10/)
+  assert.match(result, /Promoted from novice to fair/)
   assert.doesNotMatch(result, /starbases destroyed|inhabited starsystems destroyed|Torpedo 2:/)
   assert.equal(game.torpedoes, 9)
   assert.equal(game.won, true)

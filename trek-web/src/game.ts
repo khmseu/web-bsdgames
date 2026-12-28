@@ -1,7 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
 // compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
-// visual.c, rest.c, damage.c, dcrept.c, nova.c, and snova.c.
+// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, and win.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -360,7 +360,7 @@ function lose(game: Game, reason: 'energy' | 'time' | 'nova' | 'supernova'): str
   return `Mission failed: ${reason === 'nova' || reason === 'supernova' ? `destroyed by a ${reason}` : `ran out of ${reason}`}.\n${score(game)}`
 }
 
-function score(game: Game): string {
+function scoreReport(game: Game): { text: string; total: number } {
   const lines = ['*** Your score:']
   let total = 0
   function add(label: string, value: number) {
@@ -378,7 +378,24 @@ function score(game: Game): string {
   add(`${game.systemsDestroyed} inhabited starsystems destroyed`, -150 * game.systemsDestroyed)
   add(`${game.captivesDelivered} Klingons captured`, 3 * game.captivesDelivered)
   lines.push(`TOTAL: ${total}`)
-  return lines.join('\n')
+  return { text: lines.join('\n'), total }
+}
+
+function score(game: Game): string {
+  return scoreReport(game).text
+}
+
+function win(game: Game): string[] {
+  game.won = true
+  const report = scoreReport(game)
+  const messages = ['Mission accomplished: all Klingons destroyed.', report.text]
+  if (game.basesDestroyed === 0 && game.systemsDestroyed === 0 && 5 * game.starsDestroyed < 100 && report.total >= 1000) {
+    const index = skills.indexOf(game.skill)
+    messages.push(index === skills.length - 1
+      ? 'Promoted to Commodore Emeritus.'
+      : `Promoted from ${skills[index]} to ${skills[index + 1]}.`)
+  }
+  return messages
 }
 
 function destroyKlingon(game: Game, index: number): string[] {
@@ -392,8 +409,7 @@ function destroyKlingon(game: Game, index: number): string[] {
   game.klingonsKilled++
   const messages = [`Klingon at ${enemy.x},${enemy.y} destroyed.`]
   if (game.klingons === 0) {
-    game.won = true
-    messages.push('Mission accomplished: all Klingons destroyed.', score(game))
+    messages.push(...win(game))
   } else {
     game.timeLeft *= (game.klingons + 1) / game.klingons
   }
@@ -450,8 +466,7 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
     for (const row of game.sectors) {
       for (let i = 0; i < row.length; i++) if (row[i] !== 'E') row[i] = '.'
     }
-    game.won = true
-    messages.push('Mission accomplished: all Klingons destroyed.', score(game))
+    messages.push(...win(game))
     return { supported: true, messages }
   }
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
