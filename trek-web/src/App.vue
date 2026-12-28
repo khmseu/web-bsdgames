@@ -384,10 +384,10 @@ function destruct() {
             </template>
           </dl>
           <div class="actions">
-            <button @click="run('srscan')">Short scan</button>
-            <button @click="run('lrscan')">Long scan</button>
-            <button @click="run('status')">Status</button>
-            <button @click="run('damages')">Damage report</button>
+            <button :disabled="missionEnded" @click="run('srscan')">Short scan</button>
+            <button :disabled="missionEnded" @click="run('lrscan')">Long scan</button>
+            <button :disabled="missionEnded" @click="run('status')">Status</button>
+            <button :disabled="missionEnded" @click="run('damages')">Damage report</button>
             <button @click="run('computer score')">Score</button>
             <button :disabled="missionEnded" @click="run('help')">Call starbase for help</button>
             <button :disabled="game.ship === 'fairie' || game.won || game.lost !== null || game.terminated" @click="abandonShip">Abandon ship</button>
@@ -433,7 +433,7 @@ function destruct() {
           </div>
         </div>
         <p v-else class="notice">Computer is damaged; the galaxy chart is unavailable.</p>
-        <button @click="run('computer chart')">Log chart</button>
+        <button :disabled="missionEnded" @click="run('computer chart')">Log chart</button>
       </section>
 
       <section class="panel" aria-labelledby="distress-title">
@@ -450,7 +450,7 @@ function destruct() {
             </li>
           </ul>
           <p v-else>No known distress calls are active.</p>
-          <button @click="run('computer distresslist')">Log distress calls</button>
+          <button :disabled="missionEnded" @click="run('computer distresslist')">Log distress calls</button>
         </template>
       </section>
 
