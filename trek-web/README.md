@@ -134,7 +134,8 @@ after attacking, including escaping to adjacent quadrants. During a long rest,
 attacks occur every half stardate and at the end. Enemies can also fire as the
 ship leaves a quadrant, including enemies that arrive while the ship is resting.
 The periodic event clock continues while cloaked, although a working cloak
-prevents those attacks.
+prevents those attacks. Events and repairs scheduled exactly at a periodic
+attack boundary are processed before that attack.
 Retaliation for raising shields or firing phasers occurs before the low-energy
 defeat check, unless a final phaser hit wins the mission.
 After visual scans, surrender requests, rests, and travel, time depletion takes

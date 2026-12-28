@@ -1178,23 +1178,27 @@ function applyTimeResources(game: Game, elapsed: number): void {
   if (!game.docked && game.deviceRepairs.lifeSupport !== null) game.lifeSupportReserves -= elapsed
 }
 
-function advanceTimeSegment(game: Game, elapsed: number): { outOfTime: boolean; repaired: string[] } {
+function advanceTimeSegment(game: Game, elapsed: number, includeBoundary = false): { outOfTime: boolean; repaired: string[] } {
   if (elapsed > 0) game.cloakReady = true
   const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
   const repaired: { date: number; message: string }[] = []
+  const completes = (date: number | null): date is number => date !== null &&
+    (elapsed > 0 || includeBoundary) &&
+    (date < game.stardate + elapsed || includeBoundary && date === game.stardate + elapsed) &&
+    date < game.stardate + game.timeLeft
   for (const [device, message] of [
     ['torpedoRepairAt', 'Scotty reports torpedo tube repairs complete.'],
     ['warpRepairAt', 'Scotty reports warp engine repairs complete.'],
   ] as const) {
     const date = game[device]
-    if (elapsed > 0 && date !== null && date < game.stardate + elapsed && date < game.stardate + game.timeLeft) {
+    if (completes(date)) {
       repaired.push({ date, message })
       game[device] = null
     }
   }
   for (const device of Object.keys(deviceNames) as Device[]) {
     const date = game.deviceRepairs[device]
-    if (elapsed > 0 && date !== null && date < game.stardate + elapsed && date < game.stardate + game.timeLeft) {
+    if (completes(date)) {
       repaired.push({ date, message: `${deviceNames[device]} repairs complete.` })
       game.deviceRepairs[device] = null
       if (device === 'radio') {
@@ -1212,7 +1216,7 @@ function advanceTimeSegment(game: Game, elapsed: number): { outOfTime: boolean; 
   return { outOfTime, repaired: repaired.sort((a, b) => a.date - b.date).map(item => item.message) }
 }
 
-function advanceTime(game: Game, elapsed: number, random: () => number, spaceWarp = false, deferResources = false, stopOnDistress = false, raiseOnEntry = false): { outOfTime: boolean; repaired: string[]; elapsed: number; transported: boolean; interrupted: boolean; shieldsChanging: boolean } {
+function advanceTime(game: Game, elapsed: number, random: () => number, spaceWarp = false, deferResources = false, stopOnDistress = false, raiseOnEntry = false, includeBoundary = false): { outOfTime: boolean; repaired: string[]; elapsed: number; transported: boolean; interrupted: boolean; shieldsChanging: boolean } {
   if (elapsed <= 0) return { ...advanceTimeSegment(game, elapsed), elapsed, transported: false, interrupted: false, shieldsChanging: false }
   game.cloakReady = true
   const target = game.stardate + elapsed
@@ -1248,13 +1252,13 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
     const repairs = [game.torpedoRepairAt, game.warpRepairAt, ...Object.values(game.deviceRepairs)]
     const fatalEvent = repairs.reduce<number>((earliest, date) =>
       date !== null && date >= deadline ? Math.min(earliest, date) : earliest, next)
-    if (fatalEvent < target && fatalEvent >= deadline) {
+    if ((fatalEvent < target || includeBoundary && fatalEvent === target) && fatalEvent >= deadline) {
       const step = fatalEvent - game.stardate
       const segment = advanceTimeSegment(game, step)
       messages.push(...segment.repaired)
       return { outOfTime: true, repaired: messages, elapsed: elapsed - remaining + step, transported: false, interrupted: false, shieldsChanging: false }
     }
-    if (next >= target) break
+    if (next > target || next === target && !includeBoundary) break
     const step = next - game.stardate
     remaining -= step
     const segment = advanceTimeSegment(game, step)
@@ -1307,7 +1311,7 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
       messages.push(...advanceSystemDistress(game, occupation, random))
     }
   }
-  const result = advanceTimeSegment(game, remaining)
+  const result = advanceTimeSegment(game, remaining, includeBoundary)
   messages.push(...result.repaired)
   if (!result.outOfTime && !spaceWarp && !deferResources) applyTimeResources(game, elapsed)
   return { outOfTime: result.outOfTime, repaired: messages, elapsed, transported: false, interrupted: false, shieldsChanging: false }
@@ -1503,7 +1507,7 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
   let interrupted = false
   let shieldsChanging = false
   while (duration - elapsed > 0.5) {
-    const outcome = advanceTime(game, 0.5, random, false, true, stopOnDistress, raiseOnEntry)
+    const outcome = advanceTime(game, 0.5, random, false, true, stopOnDistress, raiseOnEntry, true)
     elapsed += outcome.elapsed
     messages.push(...outcome.repaired)
     if (game.won || game.lost) return messages.join('\n')

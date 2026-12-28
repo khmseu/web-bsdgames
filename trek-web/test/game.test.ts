@@ -1180,6 +1180,26 @@ test('cloaked long rests still check time at periodic attack events', () => {
   assert.equal(safe.energy, Math.trunc(3900 + 1100 * (1 - Math.exp(-0.2 * 1.1))))
 })
 
+test('events at a periodic rest boundary occur before the attack', () => {
+  const game = combatSector()
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: null, klingons: 0, bases: 0, holes: 0 })
+  game.supernovaAt = game.stardate + 0.5
+  game.deviceRepairs.phasers = game.stardate + 0.5
+  const rolls = [0.25, 0.25, 0.5]
+  const fallback = seeded(23)
+  const output = command(game, 'rest 1', () => rolls.shift() ?? fallback())
+  assert.match(output, /supernova[\s\S]*Phasers repairs complete[\s\S]*Klingon attack/i)
+  assert.equal(game.deviceRepairs.phasers, null)
+
+  const fatal = combatSector()
+  fatal.galaxy[3]![3]!.stars = 1
+  fatal.sectors[4]![4] = '*'
+  fatal.supernovaAt = fatal.stardate + 0.5
+  const result = command(fatal, 'rest 1', values(0.4, 0.4, 0))
+  assert.match(result, /supernova[\s\S]*Mission failed/)
+  assert.doesNotMatch(result, /Klingon attack/)
+})
+
 test('long rest is interrupted by periodic Klingon attacks and ends with another attack', () => {
   const game = combatSector()
   const start = game.stardate
