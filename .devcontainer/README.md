@@ -14,6 +14,13 @@ so Git settings, including credential-helper configuration, are available in
 the container. The host config file must exist, and its settings are visible to
 processes running in the container.
 
+The host's `~/.ssh/id_rsa` and `~/.ssh/id_rsa.pub` are mounted read-only in
+`/home/node/.ssh`. Both files must exist on the host. The private key must be
+readable by the container's `node` user and have permissions accepted by SSH
+(typically `0600`). Container processes with access to the key can use or copy
+it, despite the read-only mount. Known hosts are stored separately in the
+container. Rebuild the container after changing the mounts or image.
+
 The Vue - Official and ESLint extensions are installed in the container. Add
 TypeScript, Vue, and other JavaScript tools to each application's own
 `package.json`; they are not installed globally. Port 5173 is forwarded for

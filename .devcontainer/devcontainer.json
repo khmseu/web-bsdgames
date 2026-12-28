@@ -4,7 +4,9 @@
     "dockerfile": "Dockerfile"
   },
   "mounts": [
-    "source=${localEnv:HOME}/.gitconfig,target=/home/node/.gitconfig,type=bind,readonly"
+    "source=${localEnv:HOME}/.gitconfig,target=/home/node/.gitconfig,type=bind,readonly",
+    "source=${localEnv:HOME}/.ssh/id_rsa,target=/home/node/.ssh/id_rsa,type=bind,readonly",
+    "source=${localEnv:HOME}/.ssh/id_rsa.pub,target=/home/node/.ssh/id_rsa.pub,type=bind,readonly"
   ],
   "remoteUser": "node",
   "customizations": {
