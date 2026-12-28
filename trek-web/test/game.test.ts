@@ -2376,6 +2376,30 @@ test('Klingons can fire on a departing ship before it enters the next quadrant',
   assert.equal(fatal.lost, 'attack')
 })
 
+test('departure clears local distress when the last Klingon escapes during the attack', () => {
+  const game = combatSector()
+  game.sectors[4]![5] = '.'
+  game.sectors[4]![6] = '.'
+  game.sector = [4, 8]
+  game.sectors[4]![8] = 'E'
+  game.sectors[0]![0] = 'K'
+  Object.assign(game.enemies[0]!, { x: 0, y: 0 })
+  Object.assign(game.galaxy[3]![3]!, { stars: 1, system: 'Rigel III', bases: 1, holes: 0 })
+  game.sectors[7]![7] = '#'
+  game.sectors[7]![8] = '@'
+  addCurrentBase(game)
+  game.baseAttacks.push({ quadrant: [3, 3], destroyAt: game.stardate + 1, reported: true })
+  game.systemDistresses.push({ quadrant: [3, 3], system: 'Rigel III', nextAt: game.stardate + 1, occupied: true, reported: true })
+  Object.assign(game.galaxy[3]![2]!, { klingons: 0, stars: 0, bases: 0, system: null, holes: 0 })
+  Object.assign(game.galaxy[3]![4]!, { klingons: 0, stars: 0, bases: 0, system: null, holes: 0 })
+  const output = command(game, 'move 90 0.3', values(0.99, 0, 0.5, 0, 0, 0, 0.5, 0.5))
+  assert.match(output, /escapes to quadrant 3,2[\s\S]*starbase in quadrant 3,3 nullified[\s\S]*Rigel III in quadrant 3,3 nullified/)
+  assert.equal(game.galaxy[3]![3]!.klingons, 0)
+  assert.equal(game.baseAttacks.length, 0)
+  assert.equal(game.systemDistresses.length, 0)
+  assert.deepEqual(game.quadrant, [3, 4])
+})
+
 test('single torpedoes damage and destroy Klingons with shared kill accounting', () => {
   const game = combatSector()
   game.enemies[0]!.power = 800

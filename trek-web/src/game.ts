@@ -1873,6 +1873,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     if (x < 0 || y < 0 || x >= 10 || y >= 10) {
       messages.push(...klingonAttack(game, random, false, [Math.trunc(x), Math.trunc(y)]))
       if (game.lost) return messages.join('\n')
+      messages.push(...clearLocalDistress(game))
       const targetX = game.quadrant[0] * 10 + startX + dx * 10 * distance * bigger
       const targetY = game.quadrant[1] * 10 + startY + dy * 10 * distance * bigger
       const absoluteX = targetX < 0 ? -1 : Math.floor(targetX + 0.5)
