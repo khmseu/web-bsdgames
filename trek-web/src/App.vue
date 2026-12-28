@@ -179,6 +179,10 @@ function abandonShip() {
   run('abandon')
 }
 
+function terminateMission() {
+  if (window.confirm('End this mission without destroying the ship?')) run('terminate yes')
+}
+
 function computerTravel() {
   run(`computer move ${targetQuadrantX.value},${targetQuadrantY.value}/${targetSectorX.value},${targetSectorY.value}${confirmRisk.value ? ' yes' : ''}`)
   confirmRisk.value = false
@@ -237,6 +241,7 @@ function destruct() {
     <template v-if="game">
       <p v-if="game.won" class="notice" role="status">Mission complete. <template v-if="game.selfDestructed">The {{ shipName(game) }} was destroyed. </template><template v-if="game.promotion">{{ game.promotion }} </template>Start a new mission to play again.</p>
       <p v-if="game.lost" class="notice" role="status">Mission failed: {{ lossDescription(game.lost) }}. Start a new mission to play again.</p>
+      <p v-if="game.terminated" class="notice" role="status">Mission terminated. Start a new mission to play again.</p>
       <div class="dashboard">
         <section class="panel" aria-labelledby="scan-title">
           <div class="section-heading">
@@ -292,7 +297,8 @@ function destruct() {
             <button @click="run('damages')">Damage report</button>
             <button @click="run('computer score')">Score</button>
             <button @click="run('help')">Call starbase for help</button>
-            <button :disabled="game.ship === 'fairie' || game.won || game.lost !== null" @click="abandonShip">Abandon ship</button>
+            <button :disabled="game.ship === 'fairie' || game.won || game.lost !== null || game.terminated" @click="abandonShip">Abandon ship</button>
+            <button :disabled="game.won || game.lost !== null || game.terminated" @click="terminateMission">End mission</button>
             <button @click="run(`shield ${game.shieldsUp ? 'down' : 'up'}`)">
               {{ game.shieldsUp ? 'Lower shields' : 'Raise shields' }}
             </button>

@@ -75,7 +75,8 @@ cannot be abandoned, and disqualifies promotion. Its sector marker remains `E`.
 The button asks for confirmation; entering `abandon` executes it immediately.
 Ship status shows shuttle and transporter condition and the exchange threshold.
 Use `terminate yes` to end a mission without destroying the ship; `terminate no`
-cancels. The ended mission and its score can still be saved or exported.
+cancels. The End mission button also asks for confirmation. The ended mission
+and its score can still be saved or exported.
 Self-destruct requires confirmation rather than the original password and
 applies the original blast, casualty, and score rules.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.
