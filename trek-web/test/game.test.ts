@@ -978,11 +978,11 @@ test('capture requests select a Klingon, use the surrender threshold, and take t
   game.enemies.push({ x: 4, y: 7, power: 250 })
   game.sectors[4]![7] = 'K'
   const start = game.stardate
-  assert.match(command(game, 'ca', values(0.6, 0.08)), /refuses/)
+  assert.match(command(game, 'ca', values(0.6, 0.08, 0, 0.5, 0, 0, 0.5, 0)), /refuses[\s\S]*Klingon attack/)
   assert.equal(game.stardate, start + 0.05)
   assert.equal(game.timeLeft, 7.95)
   assert.equal(game.enemies.length, 2)
-  assert.match(command(game, 'capture', values(0.6, 0.07, 0.5)), /Klingon at 4,7 surrenders/)
+  assert.match(command(game, 'capture', values(0.6, 0.07, 0.5, 0, 0.5, 0)), /Klingon at 4,7 surrenders[\s\S]*Klingon attack/)
   assert.equal(game.sectors[4]![7], '.')
   assert.equal(game.enemies[0]!.y, 6)
   assert.equal(game.brigSpace, 300)
@@ -1399,7 +1399,7 @@ test('damaged bridge devices reject their commands until repaired', () => {
   command(game, 'rest 0.11')
   assert.match(command(game, 'shield down'), /lowered/)
   assert.match(command(game, 'computer chart'), /Computer record/)
-  assert.match(command(game, 'capture', values(0.99)), /refuses/)
+  assert.match(command(game, 'capture', values(0.99, 0, 0.5, 0)), /refuses/)
   assert.match(command(game, 'cloak up'), /raised/)
 })
 

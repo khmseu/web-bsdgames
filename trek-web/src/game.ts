@@ -837,7 +837,8 @@ function capture(game: Game, random: () => number): string {
   } else {
     messages.push('Klingon refuses to surrender.')
   }
-  return finishTimedAction(game, messages.join('\n'), 0.05)
+  const result = finishTimedAction(game, messages.join('\n'), 0.05)
+  return [result, ...(game.lost ? [] : klingonAttack(game, random))].join('\n')
 }
 
 interface PhaserBank {
