@@ -73,6 +73,21 @@ test('mission imports reject energy exceeding the current ship capacity', () => 
   assert.throws(() => parseMission(JSON.stringify(replacement)), SaveError)
 })
 
+test('active missions reject overdue events and repairs but allow boundary dates', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const saved = JSON.parse(serializeMission(game))
+  for (const field of ['supernovaAt', 'tractorAt', 'baseAttackAt', 'systemDistressAt', 'snapshotAt', 'torpedoRepairAt', 'warpRepairAt']) {
+    const original = saved.game[field]
+    saved.game[field] = game.stardate
+    assert.doesNotThrow(() => parseMission(JSON.stringify(saved)), field)
+    saved.game[field] = game.stardate - 1
+    assert.throws(() => parseMission(JSON.stringify(saved)), SaveError, field)
+    saved.game[field] = original
+  }
+  saved.game.deviceRepairs.radio = game.stardate - 1
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+})
+
 test('mission setup completes and saves with repeated random choices', () => {
   const game = newGame('long', 'impossible', () => 0)
   assert.equal(game.galaxy.flat().filter(q => q.system !== null).length, 31)

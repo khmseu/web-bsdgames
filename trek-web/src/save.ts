@@ -89,6 +89,12 @@ function consistent(game: Game): boolean {
       game.captivesDelivered < exchangeCaptivesRequired(game))) return false
   if (game.selfDestructed && !game.won && game.lost !== 'destruct' || game.lost === 'destruct' && !game.selfDestructed) return false
   if (!game.won && game.lost === null && (game.energy <= 0 || game.timeLeft <= 0 || game.crew === 0 || game.lifeSupportReserves < 0 || quadrant.stars < 0)) return false
+  if (!game.won && game.lost === null && !game.terminated) {
+    const dates = [game.supernovaAt, game.tractorAt, game.baseAttackAt, game.systemDistressAt, game.snapshotAt,
+      game.torpedoRepairAt, game.warpRepairAt, ...Object.values(game.deviceRepairs),
+      ...game.baseAttacks.map(attack => attack.destroyAt), ...game.systemDistresses.map(call => call.nextAt)]
+    if (dates.some(date => date !== null && date < game.stardate)) return false
+  }
   if (!Number.isSafeInteger(game.energy) || game.energy > limits.energy || !integer(game.shields, 0, limits.shields) ||
       game.stardate < game.startDate || game.klingons > 127 ||
       game.torpedoes > limits.torpedoes || game.brigSpace > 400 || game.crew > 387 ||
