@@ -261,11 +261,12 @@ test('the replacement ship uses its own supply and regeneration limits', () => {
   assert.match(command(game, 'cloak up'), /no cloaking device/)
   addCurrentBase(game)
   game.sectors[4]![6] = '#'
-  assert.match(command(game, 'dock'), /docked/)
+  assert.match(command(game, 'dock'), /Fairie Queene docked/)
   assert.equal(game.energy, 3000)
   assert.equal(game.shields, 1250)
   assert.equal(game.torpedoes, 6)
   assert.match(command(game, 'status'), /100%/)
+  assert.match(command(game, 'undock'), /Fairie Queene undocked/)
 })
 
 test('inhabited systems issue distress and become occupied if Klingons remain', () => {

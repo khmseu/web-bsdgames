@@ -427,12 +427,12 @@ function computerEstimate(game: Game, mode: 'pheff' | 'warpcost' | 'impcost', ar
 }
 
 function dock(game: Game): string {
-  if (game.docked) return 'Enterprise is already docked.'
+  if (game.docked) return `${shipName(game)} is already docked.`
   const [x, y] = game.sector
   const adjacent = game.sectors.some((row, i) =>
     Math.abs(i - x) <= 1 && row.some((cell, j) => Math.abs(j - y) <= 1 && cell === '#'),
   )
-  if (!adjacent) return 'Enterprise is not adjacent to a starbase.'
+  if (!adjacent) return `${shipName(game)} is not adjacent to a starbase.`
   const limits = shipLimits(game)
   game.energy = limits.energy
   game.torpedoes = limits.torpedoes
@@ -445,7 +445,7 @@ function dock(game: Game): string {
   game.shieldsUp = false
   game.cloaked = false
   setDocked(game, true)
-  return ['Enterprise docked. Supplies replenished; shields are down.', ...receiveDistressReports(game)].join('\n')
+  return [`${shipName(game)} docked. Supplies replenished; shields are down.`, ...receiveDistressReports(game)].join('\n')
 }
 
 function receiveDistressReports(game: Game): string[] {
@@ -480,7 +480,7 @@ function reportRemoteBaseLoss(game: Game, x: number, y: number): string[] {
 }
 
 function callForHelp(game: Game, random: () => number): string {
-  if (game.docked) return 'Enterprise is already docked.'
+  if (game.docked) return `${shipName(game)} is already docked.`
   if (game.deviceRepairs.radio !== null) return 'Subspace radio is damaged.'
   let destination: [number, number] | null = null
   let distance = Infinity
@@ -585,7 +585,7 @@ function collisionDamage(game: Game, random: () => number): string {
     damageDevice(game, device, (2.5 * (randomValue(random) + randomValue(random)) + 1) * factor)
   }
   game.shieldsUp = false
-  return `Enterprise heavily damaged; ${casualties} casualties. Shields knocked down.`
+  return `${shipName(game)} heavily damaged; ${casualties} casualties. Shields knocked down.`
 }
 
 function damageReport(game: Game): string {
@@ -705,7 +705,7 @@ function selfDestruct(game: Game): string {
   game.casualties += game.crew
   game.crew = 0
   const blast = 20 * game.energy
-  const messages = ['Enterprise self-destruct sequence completed.']
+  const messages = [`${shipName(game)} self-destruct sequence completed.`]
   for (let i = 0; i < game.enemies.length;) {
     const enemy = game.enemies[i]!
     const distance = Math.hypot(game.sector[0] - enemy.x, game.sector[1] - enemy.y)
@@ -817,7 +817,7 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
         const absorbed = game.shieldsUp ? Math.min(game.shields, 2000) : 0
         game.shields -= absorbed
         game.energy -= 2000 - absorbed
-        messages.push(`Enterprise hit by nova: shields absorb ${absorbed}, energy hit ${2000 - absorbed}.`)
+        messages.push(`${shipName(game)} hit by nova: shields absorb ${absorbed}, energy hit ${2000 - absorbed}.`)
         if (game.energy <= 0) messages.push(lose(game, 'nova'))
       } else if (cell === 'K') {
         const index = game.enemies.findIndex(enemy => enemy.x === i && enemy.y === j)
@@ -1020,7 +1020,7 @@ function tractorBeam(game: Game, random: () => number): string[] {
       game.sector = sector
       game.sectors = initialized.sectors
       game.enemies = initialized.enemies
-      return [`Enterprise caught in a long-range tractor beam; pulled to quadrant ${x},${y}.`]
+      return [`${shipName(game)} caught in a long-range tractor beam; pulled to quadrant ${x},${y}.`]
     }
   }
   throw new Error('Klingon count does not match the galaxy.')
@@ -1264,7 +1264,7 @@ function klingonAttack(game: Game, random: () => number, shieldsChanging = false
     return [enemy, (current + previousDistance) / 2]
   }))
   const messages = moveKlingons(game, random, 'before', mode, ship, distances)
-  if (game.docked) return resting ? messages : [...messages, 'Starbase shields protect the Enterprise.']
+  if (game.docked) return resting ? messages : [...messages, `Starbase shields protect the ${shipName(game)}.`]
   const shieldFactor = shieldsChanging ? 0.25 + 0.5 * randomValue(random) : 1
   let total = 0
   let maximum = 0
@@ -1644,7 +1644,7 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
 }
 
 function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number, ram: boolean, emergency = false): string {
-  if (game.docked) return 'Enterprise is docked. Undock before moving.'
+  if (game.docked) return `${shipName(game)} is docked. Undock before moving.`
   if (!Number.isInteger(course) || course < 0 || course > 360 || !Number.isFinite(distance) || distance <= 0 || distance > 15) {
     return 'Course must be an integer from 0 to 360; distance must be greater than 0 and at most 15 quadrants.'
   }
@@ -1725,7 +1725,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
       if (colliding && cell === 'K') {
         const index = game.enemies.findIndex(enemy => enemy.x === ix && enemy.y === iy)
         if (index < 0) throw new Error('Rammed Klingon is absent from the enemy list.')
-        messages.push(`Enterprise rams Klingon at ${ix},${iy}.`, ...destroyKlingon(game, index))
+        messages.push(`${shipName(game)} rams Klingon at ${ix},${iy}.`, ...destroyKlingon(game, index))
         if (game.won) return messages.join('\n')
       }
       if (colliding && cell === '#') {
@@ -1774,7 +1774,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   game.sector = sector
   sortEnemies(game.enemies, sector)
   if (spaceWarpDelay !== null) {
-    messages.push(throughHole ? 'Enterprise falls into a black hole; space warp entered.' : 'Galactic barrier avoided; space warp entered.')
+    messages.push(throughHole ? `${shipName(game)} falls into a black hole; space warp entered.` : 'Galactic barrier avoided; space warp entered.')
     delayRepairs(game, spaceWarpDelay)
     const outcome = advanceTime(game, spaceWarpDelay, random, true)
     messages.push(...outcome.repaired)
@@ -1791,7 +1791,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     }
   }
   game.energy = energy
-  const prefix = stopped ? 'Computer reports navigation error; Enterprise stopped' : 'Enterprise arrived'
+  const prefix = stopped ? `Computer reports navigation error; ${shipName(game)} stopped` : `${shipName(game)} arrived`
   if (engine === 'warp' && game.warp > 9) {
     if (randomInt(random, 100) >= 100 * traveled) {
       messages.push('High-warp equilibrium restored.')
@@ -1855,7 +1855,7 @@ function computerMove(game: Game, args: string[], random: () => number): string 
   if (typeof target === 'string') return target
   if (confirmation === 'n' || confirmation === 'no') return 'Course cancelled.'
   const { course, distance } = calculateCourse(game, target.quadrant, target.sector)
-  if (distance === 0) return 'Enterprise is already at the target sector.'
+  if (distance === 0) return `${shipName(game)} is already at the target sector.`
   return `Computer course ${course}  dist ${distance.toFixed(3)}.\n${navigate(game, 'warp', course, distance, confirmation === 'y' || confirmation === 'yes', random)}`
 }
 
@@ -1906,9 +1906,9 @@ export function command(game: Game, input: string, random = Math.random): string
   if (matches('da', 'damages')) return args.length ? 'Usage: damages' : damageReport(game)
   if (matches('u', 'undock')) {
     if (args.length) return 'Usage: undock'
-    if (!game.docked) return 'Enterprise is not docked.'
+    if (!game.docked) return `${shipName(game)} is not docked.`
     setDocked(game, false)
-    return ['Enterprise undocked.', ...klingonAttack(game, random)].join('\n')
+    return [`${shipName(game)} undocked.`, ...klingonAttack(game, random)].join('\n')
   }
   if (matches('sh', 'shields') || matches('cl', 'cloak')) {
     const cloak = word.startsWith('cl')
