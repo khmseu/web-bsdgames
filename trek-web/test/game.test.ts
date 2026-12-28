@@ -278,6 +278,28 @@ test('time defeat during rest happens before regeneration', () => {
   assert.equal(game.lost, 'time')
 })
 
+test('long rest is interrupted by periodic Klingon attacks and ends with another attack', () => {
+  const game = combatSector()
+  const start = game.stardate
+  const result = command(game, 'rest 1.1', values(0, 0.5, 0, 0, 0.5, 0, 0, 0.5, 0))
+  assert.equal((result.match(/Klingon attack/g) ?? []).length, 3)
+  assert.ok(Math.abs(game.stardate - start - 1.1) < 1e-9)
+  assert.ok(Math.abs(game.enemies[0]!.power - 128) < 1e-9)
+
+  const short = combatSector()
+  assert.equal((command(short, 'rest 0.5', values(0, 0.5, 0)).match(/Klingon attack/g) ?? []).length, 1)
+})
+
+test('a lethal rest-period attack stops rest before its requested end', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  game.energy = 1
+  const start = game.stardate
+  assert.match(command(game, 'rest 1.1', values(0, 0.5, 0)), /destroyed by Klingon attack/)
+  assert.equal(game.stardate, start + 0.5)
+  assert.equal(game.lost, 'attack')
+})
+
 test('warp and impulse navigation update position, energy, and time', () => {
   const game = openSector()
   const initialDate = game.stardate

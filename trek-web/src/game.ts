@@ -696,7 +696,16 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
   return { supported: true, messages }
 }
 
-function advanceTime(game: Game, elapsed: number, spaceWarp = false): { outOfTime: boolean; repaired: string[] } {
+function applyTimeResources(game: Game, elapsed: number): void {
+  if (game.cloaked) game.energy = Math.trunc(game.energy - 1000 * elapsed)
+  const regenFactor = Math.max(0, (4 - skills.indexOf(game.skill)) * 0.05)
+  const regenerated = 1 - Math.exp(-regenFactor * elapsed)
+  game.shields = Math.trunc(game.shields + (1500 - game.shields) * regenerated)
+  game.energy = Math.trunc(game.energy + (5000 - game.energy) * regenerated)
+  if (!game.docked && game.deviceRepairs.lifeSupport !== null) game.lifeSupportReserves -= elapsed
+}
+
+function advanceTime(game: Game, elapsed: number, spaceWarp = false, deferResources = false): { outOfTime: boolean; repaired: string[] } {
   const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
   const repaired: { date: number; message: string }[] = []
   for (const [device, message] of [
@@ -723,14 +732,7 @@ function advanceTime(game: Game, elapsed: number, spaceWarp = false): { outOfTim
   }
   game.stardate += elapsed
   game.timeLeft -= elapsed
-  if (!outOfTime && elapsed > 0 && !spaceWarp) {
-    if (game.cloaked) game.energy = Math.trunc(game.energy - 1000 * elapsed)
-    const regenFactor = Math.max(0, (4 - skills.indexOf(game.skill)) * 0.05)
-    const regenerated = 1 - Math.exp(-regenFactor * elapsed)
-    game.shields = Math.trunc(game.shields + (1500 - game.shields) * regenerated)
-    game.energy = Math.trunc(game.energy + (5000 - game.energy) * regenerated)
-    if (!game.docked && game.deviceRepairs.lifeSupport !== null) game.lifeSupportReserves -= elapsed
-  }
+  if (!outOfTime && elapsed > 0 && !spaceWarp && !deferResources) applyTimeResources(game, elapsed)
   return { outOfTime, repaired: repaired.sort((a, b) => a.date - b.date).map(item => item.message) }
 }
 
@@ -796,12 +798,39 @@ function klingonAttack(game: Game, random: () => number, shieldsChanging = false
   return messages
 }
 
-function rest(game: Game, duration: number, confirmed: boolean): string {
+function rest(game: Game, duration: number, confirmed: boolean, random: () => number): string {
   if (!Number.isFinite(duration) || duration <= 0) return 'Rest duration must be a positive number.'
   const percent = Math.floor(100 * duration / game.timeLeft + 0.5)
   if (!Number.isFinite(percent) || !Number.isFinite(game.stardate + duration)) return 'Rest duration is too large.'
   if (!confirmed && percent >= 70) return `Warning: resting would take ${percent}% of remaining time. Add yes to confirm or no to cancel.`
-  return finishTimedAction(game, `Rested for ${duration.toFixed(2)} stardates.`, duration)
+  if (game.enemies.length === 0 || game.cloaked || game.docked || duration <= 0.5) {
+    const result = finishTimedAction(game, `Rested for ${duration.toFixed(2)} stardates.`, duration)
+    return [result, ...(game.lost ? [] : klingonAttack(game, random))].join('\n')
+  }
+  const messages: string[] = []
+  let elapsed = 0
+  while (duration - elapsed > 0.5) {
+    const outcome = advanceTime(game, 0.5, false, true)
+    elapsed += 0.5
+    messages.push(...outcome.repaired)
+    if (outcome.outOfTime) {
+      messages.push(lose(game, 'time'))
+      return messages.join('\n')
+    }
+    messages.push(...klingonAttack(game, random))
+    if (game.lost) return messages.join('\n')
+  }
+  const outcome = advanceTime(game, duration - elapsed, false, true)
+  messages.push(...outcome.repaired)
+  if (outcome.outOfTime) messages.push(lose(game, 'time'))
+  else {
+    applyTimeResources(game, duration)
+    messages.unshift(`Rested for ${duration.toFixed(2)} stardates.`)
+    if (game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
+    else if (game.energy <= 0) messages.push(lose(game, 'energy'))
+    else messages.push(...klingonAttack(game, random))
+  }
+  return messages.join('\n')
 }
 
 function visualScan(game: Game, direction: number, random: () => number): string {
@@ -1334,7 +1363,7 @@ export function command(game: Game, input: string, random = Math.random): string
     }
     if (!Number.isFinite(Number(args[0])) || Number(args[0]) <= 0) return 'Rest duration must be a positive number.'
     if (args[1] === 'n' || args[1] === 'no') return 'Rest cancelled.'
-    return rest(game, Number(args[0]), args[1] === 'y' || args[1] === 'yes')
+    return rest(game, Number(args[0]), args[1] === 'y' || args[1] === 'yes', random)
   }
   if (matches('c', 'computer')) {
     if (args.length === 1 && args[0] && args[0].length >= 2 && 'chart'.startsWith(args[0])) return chart(game)
