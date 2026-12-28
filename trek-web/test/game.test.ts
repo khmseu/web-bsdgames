@@ -613,12 +613,10 @@ test('raised shields increase the random torpedo course deviation', () => {
 
 test('torpedoes reject unimplemented effects without changing game state', () => {
   const game = openSector()
-  for (const cell of ['*', '@', '#'] as const) {
-    game.sectors[4]![7] = cell
-    const before = structuredClone(game)
-    assert.match(command(game, 't 90 no', values(0.5, 0.5)), /collision.*not yet implemented/)
-    assert.deepEqual(game, before)
-  }
+  game.sectors[4]![7] = '*'
+  const beforeCollision = structuredClone(game)
+  assert.match(command(game, 't 90 no', values(0.5, 0.5)), /collision.*not yet implemented/)
+  assert.deepEqual(game, beforeCollision)
   const before = structuredClone(game)
   assert.match(command(game, 't 90 no', values(0.99, 0.99)), /misfire.*not yet implemented/)
   assert.match(command(game, 't 90 yes'), /Usage/)
@@ -626,6 +624,56 @@ test('torpedoes reject unimplemented effects without changing game state', () =>
   assert.deepEqual(game, before)
   game.torpedoes = 0
   assert.match(command(game, 't 90 no'), /expended/)
+})
+
+test('torpedoes destroy inhabited systems and record the score penalty', () => {
+  const game = openSector()
+  game.klingons = 2
+  const q = game.galaxy[3]![3]!
+  Object.assign(q, { stars: 3, system: 'Talos IV', scanned: 103 })
+  game.sectors[4]![7] = '@'
+  assert.match(command(game, 't 90', values(0.5, 0.5)), /Inhabited starsystem Talos IV at 4,7 destroyed/)
+  assert.equal(game.torpedoes, 9)
+  assert.equal(game.sectors[4]![7], '.')
+  assert.equal(q.system, null)
+  assert.equal(q.stars, 2)
+  assert.equal(q.scanned, 103)
+  const score = command(game, 'computer score')
+  assert.match(score, /1 inhabited starsystems destroyed: -150/)
+  assert.match(score, /TOTAL: -950/)
+  command(game, 'srscan')
+  assert.equal(q.scanned, q.klingons * 100 + q.bases * 10 + 2)
+})
+
+test('destroying a docked starbase undocks and later burst shots use ammunition', () => {
+  const game = openSector()
+  game.klingons = 2
+  const q = game.galaxy[3]![3]!
+  Object.assign(q, { bases: 1, scanned: 111 })
+  game.sectors[4]![6] = '#'
+  assert.match(command(game, 'dock'), /docked/)
+  const output = command(game, 't 90 5', values(0.5, 0.5, 0.5, 0.5, 0.5, 0.5))
+  assert.match(output, /Torpedo 1:[\s\S]*Starbase at 4,6 destroyed[\s\S]*Torpedo 3:/)
+  assert.equal(game.docked, false)
+  assert.equal(game.sectors[4]![6], '.')
+  assert.equal(q.bases, 0)
+  assert.equal(q.scanned, 101)
+  assert.equal(game.torpedoes, 8)
+  assert.match(command(game, 'dock'), /not adjacent/)
+  const score = command(game, 'computer score')
+  assert.match(score, /1 starbases destroyed: -100/)
+  assert.match(score, /TOTAL: -900/)
+})
+
+test('destroying a known but unscanned starbase removes it from the chart', () => {
+  const game = openSector()
+  const q = game.galaxy[3]![3]!
+  Object.assign(q, { bases: 1, scanned: 1001 })
+  game.sectors[4]![7] = '#'
+  assert.match(command(game, 't 90', values(0.5, 0.5)), /Starbase at 4,7 destroyed/)
+  assert.equal(q.scanned, null)
+  game.quadrant = [3, 4]
+  assert.equal(chartCell(game, 3, 3), '...')
 })
 
 test('torpedo bursts fire three independently deviated shots and stop on victory', () => {

@@ -36,6 +36,8 @@ export interface Game {
   timeLeft: number
   klingons: number
   klingonsKilled: number
+  basesDestroyed: number
+  systemsDestroyed: number
   klingonPower: number
   energy: number
   torpedoes: number
@@ -161,7 +163,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   current.scanned = scanValue(current)
   return {
     length, skill, galaxy, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
-    timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0,
+    timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, shields: 1500, shieldsUp: true, docked: false,
     crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, lost: null, warp: 5, showScanStatus: true,
@@ -306,6 +308,8 @@ function score(game: Game): string {
   add(`Penalty for ${game.klingons} Klingons remaining`, Math.trunc(-400 * (game.klingons / (game.klingonsKilled + 1))))
   if (game.won) add(`Bonus for winning a ${game.skill} game`, 100 * (skills.indexOf(game.skill) + 1))
   if (game.lost === 'energy') add('Penalty for getting killed', -500)
+  add(`${game.basesDestroyed} starbases destroyed`, -100 * game.basesDestroyed)
+  add(`${game.systemsDestroyed} inhabited starsystems destroyed`, -150 * game.systemsDestroyed)
   add(`${game.captivesDelivered} Klingons captured`, 3 * game.captivesDelivered)
   lines.push(`TOTAL: ${total}`)
   return lines.join('\n')
@@ -481,12 +485,15 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
       break
     }
   }
-  if (hit === '*' || hit === '@' || hit === '#') {
+  if (hit === '*') {
     return { text: `Torpedo collision with ${hit} at ${hitX},${hitY} is not yet implemented; no torpedo fired.`, fired: false }
   }
+  const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
+  if (hit === '#' && q.bases !== 1) throw new Error('Torpedo hit a starbase absent from the quadrant.')
+  if (hit === '@' && (q.system === null || q.stars <= 0)) throw new Error('Torpedo hit an inhabited system absent from the quadrant.')
   const enemyIndex = hit === 'K' ? game.enemies.findIndex(enemy => enemy.x === hitX && enemy.y === hitY) : -1
   if (hit === 'K' && enemyIndex < 0) throw new Error('Torpedo hit a Klingon absent from the enemy list.')
-  if (hit !== null && hit !== 'K' && hit !== ' ') {
+  if (hit !== null && hit !== 'K' && hit !== ' ' && hit !== '#' && hit !== '@') {
     throw new Error(`Unexpected torpedo collision with ${hit} at ${hitX},${hitY}.`)
   }
   const damage = enemyIndex >= 0 ? 500 + randomInt(random, 501) : 0
@@ -496,6 +503,20 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
     messages.push('Torpedo missed.')
   } else if (hit === ' ') {
     messages.push('Torpedo disappears into a black hole.')
+  } else if (hit === '#') {
+    game.sectors[hitX]![hitY] = '.'
+    q.bases = 0
+    if (q.scanned !== null && q.scanned < 1000) q.scanned -= 10
+    else if (q.scanned !== null && q.scanned > 1000) q.scanned = null
+    game.basesDestroyed++
+    game.docked = false
+    messages.push(`Starbase at ${hitX},${hitY} destroyed.`)
+  } else if (hit === '@') {
+    game.sectors[hitX]![hitY] = '.'
+    messages.push(`Inhabited starsystem ${q.system} at ${hitX},${hitY} destroyed.`)
+    q.system = null
+    q.stars--
+    game.systemsDestroyed++
   } else {
     const enemy = game.enemies[enemyIndex]!
     enemy.power -= damage

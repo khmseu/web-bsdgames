@@ -36,9 +36,10 @@ Scores cover the mechanics implemented so far and are shown on victory or defeat
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
 the last Klingon surrenders. Captives score only after delivery to a starbase.
 Commands do not trigger enemy attacks or events, and docking does not yet
-reschedule repairs or deliver radio messages. Torpedo misfires and collisions with
-stars, inhabited systems, or starbases are rejected without firing until their
-effects are implemented. A burst stops before an unsupported shot; earlier shots
+reschedule repairs or deliver radio messages. Torpedoes can destroy starbases and
+inhabited systems, with score penalties; destroying the base while docked undocks
+the ship. Torpedo misfires and collisions with stars are rejected without firing
+until their effects are implemented. A burst stops before an unsupported shot; earlier shots
 remain in effect. Bursts use three torpedoes and an angle from 1 to 15 degrees,
 or fall back to a single shot when fewer than three torpedoes remain.
 Travel above warp 6, crossing
