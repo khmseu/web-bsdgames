@@ -56,6 +56,7 @@ const log = ref<string[]>([])
 const logNotice = ref('')
 const storageNotice = ref('')
 const logElement = ref<HTMLElement | null>(null)
+const commandElement = ref<HTMLInputElement | null>(null)
 const followLog = ref(true)
 const labels: Record<Sector, string> = {
   '.': 'Empty sector', E: 'Enterprise', K: 'Klingon', '#': 'Starbase',
@@ -222,6 +223,7 @@ function clearLog() {
   followLog.value = true
   log.value = []
   logNotice.value = 'Command log cleared; command history is unchanged.'
+  logElement.value?.focus()
 }
 
 async function importMission(event: Event) {
@@ -289,6 +291,7 @@ function clearHistory() {
   commandHistory.value = []
   historyIndex.value = null
   historyDraft.value = ''
+  commandElement.value?.focus()
 }
 
 function validatePositiveInput(event: Event) {
@@ -671,7 +674,7 @@ function destruct() {
         <p v-if="logNotice" role="status">{{ logNotice }}</p>
         <form @submit.prevent="submitCommand">
           <label for="command" class="visually-hidden">Trek command</label>
-          <input id="command" v-model="input" autocomplete="off" placeholder="Enter a Trek command" @keydown="handleCommandKey" />
+          <input id="command" ref="commandElement" v-model="input" autocomplete="off" placeholder="Enter a Trek command" @keydown="handleCommandKey" />
           <button type="submit">Send</button>
           <button type="button" :disabled="!commandHistory.length" @click="clearHistory">Clear history</button>
         </form>
