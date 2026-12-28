@@ -32,6 +32,7 @@ const visualDirection = ref(0)
 const distance = ref(0.1)
 const warpFactor = ref(5)
 const confirmRisk = ref(false)
+const raiseOnEntry = ref(false)
 const restDuration = ref(0.5)
 const confirmRest = ref(false)
 const stopOnDistress = ref(false)
@@ -58,6 +59,7 @@ watch(log, () => {
 function resetControls(mission: Game) {
   warpFactor.value = mission.warp
   confirmRisk.value = false
+  raiseOnEntry.value = false
   confirmRest.value = false
   stopOnDistress.value = false
   targetQuadrantX.value = mission.quadrant[0]
@@ -183,8 +185,9 @@ function browseHistory(direction: -1 | 1) {
 
 function travel(engine: 'move' | 'impulse' | 'ram') {
   if (engine === 'ram' && !window.confirm('Ramming can destroy the ship. Proceed?')) return
-  run(`${engine} ${course.value} ${distance.value}${confirmRisk.value ? ' yes' : ''}`)
+  run(`${engine} ${course.value} ${distance.value}${confirmRisk.value ? ' yes' : ''}${raiseOnEntry.value ? ' raise' : ''}`)
   confirmRisk.value = false
+  raiseOnEntry.value = false
 }
 
 function abandonShip() {
@@ -197,8 +200,9 @@ function terminateMission() {
 }
 
 function computerTravel() {
-  run(`computer move ${targetQuadrantX.value},${targetQuadrantY.value}/${targetSectorX.value},${targetSectorY.value}${confirmRisk.value ? ' yes' : ''}`)
+  run(`computer move ${targetQuadrantX.value},${targetQuadrantY.value}/${targetSectorX.value},${targetSectorY.value}${confirmRisk.value ? ' yes' : ''}${raiseOnEntry.value ? ' raise' : ''}`)
   confirmRisk.value = false
+  raiseOnEntry.value = false
 }
 
 function rest() {
@@ -397,6 +401,7 @@ function destruct() {
         <fieldset class="mission-controls" :disabled="missionEnded">
         <p class="hint">Course: 0° north, 90° east. Distance is in quadrants. Warp above 6 risks engine damage; above 9 it risks severe incidents.</p>
         <label class="risk-confirm"><input v-model="confirmRisk" type="checkbox" /> Confirm energy and time warnings</label>
+        <label class="risk-confirm"><input v-model="raiseOnEntry" type="checkbox" /> Raise shields on hostile quadrant entry</label>
         <form class="navigation-form" @submit.prevent="run(`warp ${warpFactor}`)">
           <label>Warp factor
             <input v-model.number="warpFactor" type="number" min="1" max="10" step="0.1" required />

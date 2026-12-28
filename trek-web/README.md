@@ -51,6 +51,8 @@ For navigation, append `raise` to request shields on entry into a
 Klingon-occupied quadrant. This requires working computer, short-range scanners,
 and shield control. Raising costs 40 energy; the arrival attack gets partial
 shield protection, and warp travel is charged with shields up.
+The navigation panel offers the same option and clears it after each travel
+attempt, just like the risk confirmation checkbox.
 Computer-directed moves use the same warp checks and obstacle handling as manual
 travel. A rounded course or an obstacle may prevent arrival at the exact target.
 Energy and shields regenerate on timed actions at a rate determined by skill.
