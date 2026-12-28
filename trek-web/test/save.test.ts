@@ -34,6 +34,18 @@ test('a saved mission round-trips and remains playable', () => {
   assert.ok(loaded.stardate > game.stardate)
 })
 
+test('missions remain saveable after a remote scheduled supernova', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const target = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y })))
+    .find(({ q, x, y }) => (x !== game.quadrant[0] || y !== game.quadrant[1]) && q.stars > 0 && q.klingons < game.klingons)!
+  game.supernovaAt = game.stardate + 0.01
+  game.tractorAt = game.stardate + 100
+  const rolls = [(target.x + 0.5) / 8, (target.y + 0.5) / 8, 0.5]
+  const fallback = seeded(91)
+  assert.match(command(game, 'visual 0', () => rolls.shift() ?? fallback()), /supernova/)
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+})
+
 test('loading reports missing, corrupt, incompatible, and inconsistent saves', () => {
   const storage = new MemoryStorage()
   assert.throws(() => loadMission(storage), SaveError)

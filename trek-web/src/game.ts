@@ -765,6 +765,7 @@ function randomSupernova(game: Game, random: () => number): string[] {
       const last = game.baseLocations.pop()!
       if (index < game.baseLocations.length) game.baseLocations[index] = last
       q.bases = 0
+      if (game.deviceRepairs.radio === null) messages.push(`Starfleet reports the starbase in quadrant ${qx},${qy} was destroyed.`)
     }
   }
   q.stars = -1
@@ -1386,6 +1387,12 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   }
   if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
   const messages = warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []
+  if (!emergency && game.tractorAt === null) game.tractorAt = scheduleTractor(game.stardate, game.length, game.klingons, random)
+  let tractorTravelTime: number | null = null
+  if (!emergency && game.tractorAt !== null && game.enemies.length < 3 && distance / speed > game.tractorAt - game.stardate) {
+    tractorTravelTime = Math.max(0, game.tractorAt - game.stardate) + 0.005
+    distance = tractorTravelTime * speed
+  }
   let angle = course * 0.0174532925
   if (game.deviceRepairs.navigation !== null) angle += 0.75 * (randomValue(random) - 0.5)
   else if (game.navigationUncalibrated) angle += 1.5 * (randomValue(random) - 0.5)
@@ -1461,7 +1468,8 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     sector = [ix, iy]
   }
 
-  const traveled = crossed || steps === 0 ? distance : Math.hypot(sector[0] - startX, sector[1] - startY) / 10
+  let traveled = crossed || steps === 0 ? distance : Math.hypot(sector[0] - startX, sector[1] - startY) / 10
+  if (!crossed && tractorTravelTime !== null) traveled = Math.max(traveled, tractorTravelTime * speed)
   const elapsed = traveled / speed
   let energy = stopped ? Math.trunc(game.energy - 50 * speed) : game.energy
   energy = engine === 'warp'
@@ -1493,7 +1501,9 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
       return messages.join('\n')
     }
     if (outcome.transported) {
+      game.energy = energy
       messages.push(...klingonAttack(game, random, false, undefined, true))
+      if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
       return messages.join('\n')
     }
   }
@@ -1508,6 +1518,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
         const jump = (game.warp - 8) * traveled * (randomValue(random) + 1)
         game.stardate += jump
         delayRepairs(game, jump)
+        if (game.tractorAt !== null) game.tractorAt += jump
         messages.push(`Positive time portal entered; stardate ${game.stardate.toFixed(2)}.`)
       } else if (event < 80) {
         messages.push(lose(game, 'warp'))

@@ -75,6 +75,7 @@ test('new missions schedule supernovas and tractor beams with the original expon
       game.supernovaAt = game.stardate + 0.25
       const result = command(game, 'rest 0.5', values(0.25, 0.25, 0.5))
       assert.match(result, /reports a supernova in quadrant 2,2/)
+      assert.match(result, /starbase in quadrant 2,2 was destroyed/)
       assert.equal(q.stars, -1)
       assert.equal(q.scanned, 1000)
       assert.equal(q.bases, 0)
@@ -257,6 +258,22 @@ test('tractor beams do not move docked ships or pull them into their own quadran
     assert.deepEqual(game.quadrant, [3, 3])
     assert.equal(game.stardate, start + 0.05)
   }
+})
+
+test('travel is shortened before a scheduled tractor beam instead of charging the full course', () => {
+  const game = openSector()
+  for (const q of game.galaxy.flat()) q.klingons = 0
+  Object.assign(game.galaxy[2]![2]!, { klingons: 1, stars: 0, holes: 0, bases: 0, system: null })
+  game.klingons = 1
+  const start = game.stardate
+  game.tractorAt = start + 0.12
+  const initial = [0.5, 0, 0.4, 0.5, 0.8, 0.8, 0.99, 0, 0.5, 0, 0.99]
+  const fallback = seeded(91)
+  const output = command(game, 'move 90 1', () => initial.shift() ?? fallback())
+  assert.match(output, /arrived at 3,3\/4,8[\s\S]*tractor beam/)
+  assert.deepEqual(game.quadrant, [2, 2])
+  assert.ok(Math.abs(game.stardate - start - 0.12) < 1e-9)
+  assert.ok(game.energy > 4800)
 })
 
 test('visual scans round directions to three adjacent sectors and consume time', () => {
@@ -723,6 +740,7 @@ test('warp above nine can travel normally or enter a positive time portal', () =
   const portal = openSector()
   portal.warp = 10
   portal.torpedoRepairAt = portal.stardate + 1
+  portal.tractorAt = portal.stardate + 0.5
   const date = portal.stardate
   const time = portal.timeLeft
   const result = command(portal, 'move 90 0.2', values(0.99, 0, 0.69, 0.5))
@@ -730,6 +748,7 @@ test('warp above nine can travel normally or enter a positive time portal', () =
   assert.ok(Math.abs(portal.stardate - date - 0.62) < 1e-9)
   assert.ok(Math.abs(portal.timeLeft - time + 0.02) < 1e-9)
   assert.ok(Math.abs(portal.torpedoRepairAt! - date - 1.6) < 1e-9)
+  assert.ok(Math.abs(portal.tractorAt! - date - 1.1) < 1e-9)
 })
 
 test('extreme warp can implode the ship or damage its devices', () => {

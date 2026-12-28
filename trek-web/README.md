@@ -81,7 +81,8 @@ Supernovas also occur at randomly scheduled stardates during timed actions.
 They can destroy starbases and Klingons without affecting the captain's score;
 the subspace radio reports distant supernovas when operational.
 Long-range tractor beams can interrupt a timed action and pull an undocked ship
-into a quadrant containing Klingons. Docking protects the ship from the beam.
+into a quadrant containing Klingons. Docking protects the ship from the beam;
+travel may be shortened before a scheduled encounter.
 The distress list reports no active calls; distress events are not implemented.
 Device repair schedules progress on timed actions and take half as long while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and
