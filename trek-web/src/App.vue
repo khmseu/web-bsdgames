@@ -233,11 +233,12 @@ function destruct() {
             <div><p class="eyebrow">QUADRANT {{ game.quadrant.join(',') }}</p><h2 id="scan-title">Short-range scan</h2></div>
             <span :class="['condition', condition(game).toLowerCase()]">{{ condition(game) }}</span>
           </div>
-          <div class="sector-grid" role="grid" aria-label="Sector map">
+          <div v-if="game.deviceRepairs.shortScan === null" class="sector-grid" role="grid" aria-label="Sector map">
             <div v-for="(row, x) in game.sectors" :key="x" role="row" class="sector-row">
               <span v-for="(cell, y) in row" :key="y" role="gridcell" :class="['sector', { ship: cell === 'E', enemy: cell === 'K' }]" :aria-label="`${x},${y}: ${labels[cell]}`" :title="`${x},${y}: ${labels[cell]}`">{{ cell === ' ' ? '○' : cell }}</span>
             </div>
           </div>
+          <p v-else class="notice">Short-range scanners are damaged. Use a visual scan to inspect adjacent sectors.</p>
           <p class="legend">E Enterprise &nbsp; K Klingon &nbsp; # Starbase &nbsp; @ System &nbsp; * Star &nbsp; ○ Black hole</p>
           <form class="navigation-form" @submit.prevent="run(`visual ${visualDirection}`)">
             <label>Visual scan direction

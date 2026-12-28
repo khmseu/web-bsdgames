@@ -1272,6 +1272,24 @@ test('tracked device repairs reschedule at bases and complete on timed actions',
   assert.equal(game.deviceRepairs.phasers, null)
 })
 
+test('damaged scanners, phasers, and impulse engines reject use until repaired', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  for (const device of ['shortScan', 'longScan', 'phasers', 'impulse'] as const) {
+    game.deviceRepairs[device] = game.stardate + 0.1
+  }
+  const before = structuredClone(game)
+  for (const input of ['srscan no', 'lrscan', 'computer trajectory', 'phasers automatic 100', 'impulse 90 0.1']) {
+    assert.match(command(game, input), /damaged/, input)
+    assert.deepEqual(game, before, input)
+  }
+  assert.match(command(game, 'rest 0.11'), /Short-range scanners repairs complete/)
+  assert.match(command(game, 'srscan'), /Short range sensor scan/)
+  assert.match(command(game, 'lrscan'), /Long range scan/)
+  assert.match(command(game, 'phasers automatic 100', values(0.5)), /Phasers fired/)
+  assert.doesNotMatch(command(game, 'impulse 270 0.1'), /damaged/)
+})
+
 test('tube repairs complete during warp travel', () => {
   const game = openSector()
   game.torpedoRepairAt = game.stardate + 0.05

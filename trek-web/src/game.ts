@@ -226,6 +226,7 @@ export function status(game: Game): string {
 }
 
 export function shortScan(game: Game): string {
+  if (game.deviceRepairs.shortScan !== null) return 'Short-range scanners are damaged.'
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
   q.scanned = q.stars < 0 ? 1000 : scanValue(q)
   return [
@@ -238,6 +239,7 @@ export function shortScan(game: Game): string {
 }
 
 export function longScan(game: Game): string {
+  if (game.deviceRepairs.longScan !== null) return 'Long-range scanners are damaged.'
   const [x, y] = game.quadrant
   const rows = [`Long range scan for quadrant ${x},${y}`]
   for (let i = x - 1; i <= x + 1; i++) {
@@ -288,6 +290,7 @@ function courseTo(game: Game, quadrant: [number, number], sector: [number, numbe
 }
 
 function trajectory(game: Game): string {
+  if (game.deviceRepairs.shortScan !== null) return 'Short-range scanners are damaged.'
   if (game.enemies.length === 0) return 'No Klingons in this quadrant.'
   return game.enemies.map(enemy =>
     `Klingon at ${enemy.x},${enemy.y}: ${courseTo(game, game.quadrant, [enemy.x, enemy.y])}`,
@@ -742,6 +745,7 @@ function firePhasers(game: Game, mode: 'automatic' | 'manual', units: number, ba
   if (game.docked) return 'Phasers cannot fire through starbase shields.'
   if (game.shieldsUp) return 'Phasers cannot fire through raised shields.'
   if (game.cloaked) return 'Phasers cannot fire while cloaked.'
+  if (game.deviceRepairs.phasers !== null) return 'Phasers are damaged.'
   if (mode === 'automatic' && game.enemies.length === 0) return 'There are no Klingons in this quadrant.'
   if (!Number.isSafeInteger(units) || units <= 0) return 'Phaser units must be a positive integer.'
   if (units > game.energy) return 'Available energy exceeded.'
@@ -989,6 +993,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     return 'Course must be an integer from 0 to 360; distance must be greater than 0 and at most 15 quadrants.'
   }
   if (engine === 'warp' && game.warpRepairAt !== null) return 'Warp engines are damaged.'
+  if (engine === 'impulse' && game.deviceRepairs.impulse !== null) return 'Impulse engines are damaged.'
   const speed = engine === 'warp' ? game.warp ** 2 / 10 : 0.095
   const estimatedPower = engine === 'warp' ? (distance + 0.05) * game.warp ** 3 : Math.trunc(20 + 100 * distance)
   const energyPercent = Math.floor(100 * estimatedPower / game.energy + 0.5)
@@ -1260,6 +1265,7 @@ export function command(game: Game, input: string, random = Math.random): string
   }
   if (matches('s', 'srscan')) {
     if (args.length > 1 || (args[0] && !['y', 'ye', 'yes', 'n', 'no'].includes(args[0]))) return 'Usage: srscan [yes|no]'
+    if (game.deviceRepairs.shortScan !== null) return 'Short-range scanners are damaged.'
     if (args[0]) game.showScanStatus = args[0].startsWith('y')
     return shortScan(game)
   }
