@@ -1843,6 +1843,21 @@ test('a distant supernova counts local kills and escapes while remote Klingons r
   assert.equal(game.galaxy[3]![3]!.stars, -1)
 })
 
+test('emergency escape triggers immediate destination attacks without advancing time again', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[3]![3]!, { stars: 1, system: null, klingons: 1, bases: 0, holes: 0 })
+  Object.assign(game.galaxy[3]![4]!, { stars: 0, system: null, klingons: 1, bases: 0, holes: 0 })
+  game.klingons = 2
+  game.enemies = [{ x: 2, y: 1, power: 250 }]
+  game.sectors[2]![1] = 'K'
+  game.sectors[4]![7] = '*'
+  const date = game.stardate
+  const output = command(game, 't 90', values(0.5, 0.5, 0.5, 0, 0.5, 0.25, 0.99, 0, 0, 0.99, 0, 0.5, 0, 0.99))
+  assert.match(output, /emergency override[\s\S]*arrived[\s\S]*Klingon attack/)
+  assert.equal(game.stardate, date)
+  assert.equal(game.enemies[0]!.power, 200)
+})
+
 test('nova destruction of a docked base undocks before hitting the ship', () => {
   const game = openSector()
   addCurrentBase(game)

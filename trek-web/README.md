@@ -55,7 +55,7 @@ time; add `yes` or use the confirmation checkbox to proceed.
 Visual scans report the three adjacent sectors in the selected direction and
 take 0.05 stardates; `?` denotes a position outside the quadrant.
 
-This is not yet a complete port: emergency-escape attacks, most events, other
+This is not yet a complete port: most events, other
 device damage sources, and some original commands are not implemented. Browser saves are separate from
 the original Trek save format. Victory can award a
 promotion when the original score and collateral-damage requirements are met;
@@ -102,7 +102,7 @@ time portals, hull implosion, and extensive device damage can occur. Crossing th
 space warp to a random quadrant and delays repairs, unless the computer is
 damaged, in which case the ship is destroyed. Entering a supernova quadrant
 triggers an emergency warp attempt; damaged engines or failure to escape can
-destroy the ship. Enemy attacks during emergency escape are not yet implemented.
+destroy the ship. Klingons in the destination quadrant can attack immediately.
 The `ram` command collides with objects rather than stopping; a damaged computer
 also prevents automatic collision avoidance. Colliding with a base or a
 non-final Klingon causes casualties and device damage. Collisions with stars
