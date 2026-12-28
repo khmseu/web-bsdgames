@@ -1,0 +1,60 @@
+import { strict as assert } from 'node:assert'
+import { test } from 'node:test'
+import { command, newGame } from '../src/game.ts'
+import { hasSavedMission, loadMission, saveMission, SaveError } from '../src/save.ts'
+
+class MemoryStorage implements Storage {
+  private values = new Map<string, string>()
+  get length() { return this.values.size }
+  clear() { this.values.clear() }
+  getItem(key: string) { return this.values.get(key) ?? null }
+  key(index: number) { return [...this.values.keys()][index] ?? null }
+  removeItem(key: string) { this.values.delete(key) }
+  setItem(key: string, value: string) { this.values.set(key, value) }
+}
+
+function seeded(seed: number) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 0x100000000
+  }
+}
+
+test('a saved mission round-trips and remains playable', () => {
+  const storage = new MemoryStorage()
+  const game = newGame('short', 'novice', seeded(7))
+  command(game, 'rest 0.1')
+  assert.equal(hasSavedMission(storage), false)
+  saveMission(storage, game)
+  assert.equal(hasSavedMission(storage), true)
+  const loaded = loadMission(storage)
+  assert.deepEqual(loaded, game)
+  assert.notEqual(loaded, game)
+  assert.match(command(loaded, 'rest 0.1'), /Rested/)
+  assert.ok(loaded.stardate > game.stardate)
+})
+
+test('loading reports missing, corrupt, incompatible, and inconsistent saves', () => {
+  const storage = new MemoryStorage()
+  assert.throws(() => loadMission(storage), SaveError)
+  storage.setItem('trek-web:mission', '{')
+  assert.throws(() => loadMission(storage), /not valid JSON/)
+  storage.setItem('trek-web:mission', JSON.stringify({ version: 2, game: {} }))
+  assert.throws(() => loadMission(storage), /unsupported version/)
+  const game = newGame('short', 'novice', seeded(7))
+  saveMission(storage, game)
+  const saved = JSON.parse(storage.getItem('trek-web:mission')!)
+  saved.game.sectors[game.sector[0]][game.sector[1]] = '.'
+  storage.setItem('trek-web:mission', JSON.stringify(saved))
+  assert.throws(() => loadMission(storage), /invalid/)
+})
+
+test('invalid mission state cannot overwrite a valid save', () => {
+  const storage = new MemoryStorage()
+  const game = newGame('short', 'novice', seeded(7))
+  saveMission(storage, game)
+  const before = storage.getItem('trek-web:mission')
+  game.sectors[game.sector[0]]![game.sector[1]] = '.'
+  assert.throws(() => saveMission(storage, game), /not saved/)
+  assert.equal(storage.getItem('trek-web:mission'), before)
+})

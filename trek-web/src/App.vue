@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { chartCell, command, condition, lossDescription, newGame, shortScan } from './game'
 import type { Game, Length, Sector, Skill } from './game'
+import { hasSavedMission, loadMission, saveMission, SaveError } from './save'
 
 const length = ref<Length>('short')
 const skill = ref<Skill>('novice')
@@ -24,6 +25,7 @@ const manualBanks = ref([{ units: 250, course: 90, spread: 0 }])
 const torpedoCourse = ref(90)
 const torpedoSpread = ref(5)
 const log = ref<string[]>([])
+const storageNotice = ref('')
 const logElement = ref<HTMLElement | null>(null)
 const labels: Record<Sector, string> = {
   '.': 'Empty sector', E: 'Enterprise', K: 'Klingon', '#': 'Starbase',
@@ -33,16 +35,48 @@ watch(log, () => {
   if (logElement.value) logElement.value.scrollTop = logElement.value.scrollHeight
 }, { deep: true, flush: 'post' })
 
-function start() {
-  game.value = newGame(length.value, skill.value)
-  warpFactor.value = game.value.warp
+function resetControls(mission: Game) {
+  warpFactor.value = mission.warp
   confirmRisk.value = false
   confirmRest.value = false
-  targetQuadrantX.value = game.value.quadrant[0]
-  targetQuadrantY.value = game.value.quadrant[1]
-  targetSectorX.value = game.value.sector[0]
-  targetSectorY.value = game.value.sector[1]
+  targetQuadrantX.value = mission.quadrant[0]
+  targetQuadrantY.value = mission.quadrant[1]
+  targetSectorX.value = mission.sector[0]
+  targetSectorY.value = mission.sector[1]
+}
+
+function start() {
+  game.value = newGame(length.value, skill.value)
+  resetControls(game.value)
   log.value = [`Mission initialized. ${game.value.klingons} Klingons remain.`, shortScan(game.value)]
+}
+
+function save() {
+  if (!game.value) return
+  try {
+    if (hasSavedMission(window.localStorage) && !window.confirm('Replace the saved mission?')) return
+    saveMission(window.localStorage, game.value)
+    storageNotice.value = 'Mission saved in this browser.'
+  } catch (error) {
+    if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
+    storageNotice.value = `Unable to save mission: ${error.message}`
+  }
+}
+
+function load() {
+  try {
+    const mission = loadMission(window.localStorage)
+    if (game.value && !window.confirm('Replace the current mission with the saved mission?')) return
+    game.value = mission
+    length.value = mission.length
+    skill.value = mission.skill
+    resetControls(mission)
+    log.value = ['Saved mission loaded.']
+    storageNotice.value = 'Saved mission loaded.'
+  } catch (error) {
+    if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
+    storageNotice.value = `Unable to load mission: ${error.message}`
+  }
 }
 
 function run(value: string) {
@@ -99,6 +133,9 @@ function rest() {
         </select>
       </label>
       <button @click="start">{{ game ? 'New mission' : 'Start mission' }}</button>
+      <button v-if="game" @click="save">Save mission</button>
+      <button @click="load">Load saved mission</button>
+      <p v-if="storageNotice" role="status">{{ storageNotice }}</p>
     </section>
 
     <template v-if="game">

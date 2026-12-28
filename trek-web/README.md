@@ -9,7 +9,9 @@ npm run dev
 ```
 
 Open the URL printed by Vite. Run `npm test` for engine tests and `npm run build`
-for a production build. Game state currently lives in the browser and resets on reload.
+for a production build. Use Save mission and Load saved mission to store one
+mission in browser-local storage; unsaved progress is lost on reload. Saving and
+loading require confirmation before replacing an existing mission.
 
 Implemented: mission setup, sector display, short-range, long-range and visual scans, galaxy chart, computer course
 and Klingon trajectory calculations, travel-cost and phaser-effectiveness estimates, status and score reports,
@@ -45,7 +47,8 @@ Visual scans report the three adjacent sectors in the selected direction and
 take 0.05 stardates; `?` denotes a position outside the quadrant.
 
 This is not yet a complete port: enemy attacks, most events and device damage,
-saving, and other original commands are not implemented. Victory can award a
+other original commands are not implemented. Browser saves are separate from
+the original Trek save format. Victory can award a
 promotion when the original score and collateral-damage requirements are met;
 the promotion stays visible in the victory notice. Other original disqualifiers
 are not yet modeled.
