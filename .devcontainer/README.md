@@ -8,6 +8,11 @@ standard compiler and Debian packaging tools, including `debuild`, `dpkg-buildpa
 `debhelper`, `dh_make`, `lintian`, `quilt`, and `equivs`. The `node` user has
 passwordless sudo for installing additional development dependencies.
 
+The host user's `~/.gitconfig` is mounted read-only as `/home/node/.gitconfig`,
+so Git settings, including credential-helper configuration, are available in
+the container. The host config file must exist, and its settings are visible to
+processes running in the container.
+
 The Vue - Official and ESLint extensions are installed in the container. Add
 TypeScript, Vue, and other JavaScript tools to each application's own
 `package.json`; they are not installed globally. Port 5173 is forwarded for
