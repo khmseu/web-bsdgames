@@ -941,7 +941,9 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
     const baseAttack = game.baseAttackAt ?? Infinity
     const destruction = game.baseAttacks.reduce<BaseAttack | undefined>((earliest, attack) =>
       !earliest || attack.destroyAt < earliest.destroyAt ? attack : earliest, undefined)
-    const next = Math.min(supernova, tractor, baseAttack, destruction?.destroyAt ?? Infinity)
+    const radioRepair = stopOnDistress && game.baseAttacks.some(attack => !attack.reported)
+      ? game.deviceRepairs.radio ?? Infinity : Infinity
+    const next = Math.min(supernova, tractor, baseAttack, radioRepair, destruction?.destroyAt ?? Infinity)
     if (next >= target || next >= game.stardate + game.timeLeft) break
     const step = Math.max(0, next - game.stardate)
     remaining -= step
@@ -971,6 +973,12 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
           return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true }
         }
       } else game.baseAttackAt = null
+    } else if (next === radioRepair) {
+      game.deviceRepairs.radio = null
+      messages.push(`${deviceNames.radio} repairs complete.`, ...receiveDistressReports(game))
+      const actual = elapsed - remaining
+      if (!spaceWarp && !deferResources) applyTimeResources(game, actual)
+      return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true }
     } else if (destruction) {
       messages.push(...finishBaseAttack(game, destruction))
     }

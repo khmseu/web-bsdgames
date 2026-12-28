@@ -297,6 +297,27 @@ test('repairing the radio delivers hidden starbase distress reports once', () =>
   assert.doesNotMatch(command(game, 'rest 0.1', values()), /starbase in quadrant 2,2/i)
 })
 
+test('rest can stop when radio repairs reveal an active distress call', () => {
+  const game = openSector()
+  game.deviceRepairs.radio = game.stardate + 0.25
+  game.baseAttacks.push({ quadrant: [2, 2], destroyAt: game.stardate + 5, reported: false })
+  const start = game.stardate
+  const output = command(game, 'rest 1 stop', values())
+  assert.match(output, /Rested for 0.25[\s\S]*radio repairs complete[\s\S]*starbase in quadrant 2,2/i)
+  assert.ok(Math.abs(game.stardate - start - 0.25) < 1e-9)
+  assert.equal(game.deviceRepairs.radio, null)
+  assert.equal(game.baseAttacks[0]!.reported, true)
+})
+
+test('a delayed base-loss report alone does not interrupt rest', () => {
+  const game = openSector()
+  game.deviceRepairs.radio = game.stardate + 0.25
+  game.pendingBaseLosses.push([2, 2])
+  const start = game.stardate
+  assert.match(command(game, 'rest 1 stop', values()), /Rested for 1.00[\s\S]*starbase in quadrant 2,2 was destroyed/i)
+  assert.ok(Math.abs(game.stardate - start - 1) < 1e-9)
+})
+
 test('docking receives hidden starbase distress reports even with a damaged radio', () => {
   const game = openSector()
   addCurrentBase(game)
