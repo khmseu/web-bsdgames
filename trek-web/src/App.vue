@@ -491,7 +491,7 @@ function destruct() {
           <fieldset class="mission-controls" :disabled="missionEnded">
             <form class="navigation-form" @submit.prevent="rest">
               <label>Rest duration (stardates)
-                <input v-model.number="restDuration" type="number" min="0" step="any" required />
+                <input v-model.number="restDuration" type="number" min="0" step="any" required @input="validatePositiveInput" />
               </label>
               <label class="risk-confirm"><input v-model="confirmRest" type="checkbox" /> Confirm time warning</label>
               <label class="risk-confirm"><input v-model="stopOnDistress" type="checkbox" /> Stop for new distress calls</label>
