@@ -692,6 +692,16 @@ test('docking requires an adjacent base, restores supplies, and prevents travel'
   assert.match(command(game, 'undock'), /not docked/)
 })
 
+test('undocking exposes the ship to Klingon fire', () => {
+  const game = combatSector()
+  game.docked = true
+  game.shieldsUp = false
+  game.sectors[3]![5] = '#'
+  assert.match(command(game, 'undock', values(0, 0.5, 0)), /undocked[\s\S]*Klingon attack/)
+  assert.equal(game.energy, 4888)
+  assert.equal(game.docked, false)
+})
+
 test('help rematerializes and docks at a local starbase with a score penalty', () => {
   const game = openSector()
   for (const q of game.galaxy.flat()) q.bases = 0

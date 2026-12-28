@@ -1350,7 +1350,7 @@ export function command(game: Game, input: string, random = Math.random): string
     if (args.length) return 'Usage: undock'
     if (!game.docked) return 'Enterprise is not docked.'
     setDocked(game, false)
-    return 'Enterprise undocked.'
+    return ['Enterprise undocked.', ...klingonAttack(game, random)].join('\n')
   }
   if (matches('sh', 'shields') || matches('cl', 'cloak')) {
     const cloak = word.startsWith('cl')
