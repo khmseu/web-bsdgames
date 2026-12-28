@@ -29,6 +29,8 @@ const historyIndex = ref<number | null>(null)
 const historyDraft = ref('')
 const course = ref(90)
 const visualDirection = ref(0)
+const raiseOnVisual = ref(false)
+const raiseOnCapture = ref(false)
 const distance = ref(0.1)
 const warpFactor = ref(5)
 const confirmRisk = ref(false)
@@ -64,6 +66,8 @@ function resetControls(mission: Game) {
   confirmRest.value = false
   stopOnDistress.value = false
   raiseOnRest.value = false
+  raiseOnVisual.value = false
+  raiseOnCapture.value = false
   targetQuadrantX.value = mission.quadrant[0]
   targetQuadrantY.value = mission.quadrant[1]
   targetSectorX.value = mission.sector[0]
@@ -213,6 +217,16 @@ function rest() {
   raiseOnRest.value = false
 }
 
+function visual() {
+  run(`visual ${visualDirection.value}${raiseOnVisual.value ? ' raise' : ''}`)
+  raiseOnVisual.value = false
+}
+
+function capture() {
+  run(`capture${raiseOnCapture.value ? ' raise' : ''}`)
+  raiseOnCapture.value = false
+}
+
 function destruct() {
   if (window.confirm('Start the self-destruct sequence? This ends the mission.')) run('destruct yes')
 }
@@ -280,10 +294,11 @@ function destruct() {
           <p v-if="(game.deviceRepairs.shortScan === null || game.docked) && localSystem">{{ localSystem }}</p>
           <p class="legend">E {{ shipName(game) }} &nbsp; K Klingon &nbsp; # Starbase &nbsp; @ System &nbsp; * Star &nbsp; ○ Black hole</p>
           <fieldset class="mission-controls" :disabled="missionEnded">
-            <form class="navigation-form" @submit.prevent="run(`visual ${visualDirection}`)">
+            <form class="navigation-form" @submit.prevent="visual">
               <label>Visual scan direction
                 <input v-model.number="visualDirection" type="number" min="0" max="360" step="1" required />
               </label>
+              <label class="risk-confirm"><input v-model="raiseOnVisual" type="checkbox" /> Raise shields if the scan is interrupted</label>
               <button type="submit">Visual scan</button>
             </form>
           </fieldset>
@@ -451,9 +466,10 @@ function destruct() {
         <p class="hint">Phasers require shields down. Automatic targeting requires the computer; manual fire does not. Weapons and surrender requests are unavailable while cloaked. Firing can trigger retaliation.</p>
         <div class="actions">
           <button @click="run('computer trajectory')">Klingon trajectories</button>
-          <button @click="run('capture')">Request surrender</button>
+          <button @click="capture">Request surrender</button>
           <button @click="destruct">Self-destruct</button>
         </div>
+        <label class="risk-confirm"><input v-model="raiseOnCapture" type="checkbox" /> Raise shields if the surrender request is interrupted</label>
         <form class="navigation-form" @submit.prevent="run(`computer pheff ${phaserRange}`)">
           <label>Phaser range (quadrants)
             <input v-model.number="phaserRange" type="number" min="0" step="any" required />

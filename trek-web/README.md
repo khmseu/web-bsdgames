@@ -54,6 +54,7 @@ shield protection, and warp travel is charged with shields up.
 The same choice applies if a tractor beam interrupts travel; append `raise` to
 rest, visual scan, or capture commands to make this choice if they are interrupted.
 The rest controls offer a matching checkbox, which clears after each attempt.
+The visual scan and surrender controls also offer one-shot checkboxes.
 The navigation panel offers the same option and clears it after each travel
 attempt, just like the risk confirmation checkbox.
 Computer-directed moves use the same warp checks and obstacle handling as manual
