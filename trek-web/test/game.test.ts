@@ -353,6 +353,51 @@ test('computer calculates courses to local and distant sectors without moving', 
   assert.deepEqual(game, before)
 })
 
+test('computer moves use calculated courses and normal warp obstacle handling', () => {
+  const game = openSector()
+  assert.match(command(game, 'c m /4,7'), /course 90  dist 0\.200[\s\S]*arrived at 3,3\/4,7/)
+  assert.deepEqual(game.sector, [4, 7])
+  assert.ok(game.energy < 5000)
+  const date = game.stardate
+  assert.match(command(game, 'computer move 3,3/4,7'), /already at the target/)
+  assert.equal(game.stardate, date)
+
+  const blocked = openSector()
+  blocked.sectors[4]![7] = '*'
+  assert.match(command(blocked, 'c move /4,8'), /navigation error/)
+  assert.deepEqual(blocked.sector, [4, 6])
+})
+
+test('computer moves validate coordinates and honor navigation warnings and cancellation', () => {
+  const game = openSector()
+  game.timeLeft = 0.09
+  const before = structuredClone(game)
+  for (const input of ['c move', 'c move /4,10', 'c move /-1,2', 'c move /4,7 maybe', 'c move 8,0/1,2']) {
+    assert.match(command(game, input), /Usage|must be/, input)
+    assert.deepEqual(game, before, input)
+  }
+  assert.match(command(game, 'c move /4,7'), /Warning.*remaining time/)
+  assert.match(command(game, 'c move /4,7 no'), /cancelled/)
+  assert.deepEqual(game, before)
+  assert.match(command(game, 'c move /4,7 yes'), /arrived/)
+  assert.deepEqual(game.sector, [4, 7])
+
+  const docked = openSector()
+  docked.docked = true
+  assert.match(command(docked, 'c move /4,7'), /docked/)
+  docked.docked = false
+  docked.warp = 7
+  assert.match(command(docked, 'c move /4,7'), /above factor 6/)
+})
+
+test('computer moves can cross into a target quadrant', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[3]![4]!, { klingons: 0, stars: 0, bases: 0, system: null, holes: 0 })
+  assert.match(command(game, 'computer move 3,4/4,1', seeded(22)), /arrived at 3,4\/4,1/)
+  assert.deepEqual(game.quadrant, [3, 4])
+  assert.deepEqual(game.sector, [4, 1])
+})
+
 test('computer trajectory reports local Klingons and rejects malformed coordinates', () => {
   const game = openSector()
   assert.match(command(game, 'c t'), /No Klingons/)

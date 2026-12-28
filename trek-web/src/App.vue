@@ -52,6 +52,11 @@ function travel(engine: 'move' | 'impulse') {
   run(`${engine} ${course.value} ${distance.value}${confirmRisk.value ? ' yes' : ''}`)
   confirmRisk.value = false
 }
+
+function computerTravel() {
+  run(`computer move ${targetQuadrantX.value},${targetQuadrantY.value}/${targetSectorX.value},${targetSectorY.value}${confirmRisk.value ? ' yes' : ''}`)
+  confirmRisk.value = false
+}
 </script>
 
 <template>
@@ -193,6 +198,7 @@ function travel(engine: 'move' | 'impulse') {
             <input v-model.number="targetSectorY" type="number" min="0" max="9" step="1" required />
           </label>
           <button type="submit">Calculate course</button>
+          <button type="button" @click="computerTravel">Warp to target</button>
         </form>
       </section>
 

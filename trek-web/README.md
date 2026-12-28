@@ -17,6 +17,7 @@ shield control, starbase docking, initial warp and impulse navigation,
 automatic and manual phasers, single torpedoes and bursts, surrender requests, and defeat from time or energy depletion. Use
 the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`, `computer chart`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
+`computer move qx,qy/sx,sy [yes|no]` (or `computer move /sx,sy [yes|no]`),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`,
 `capture`, `shield up|down`, `dock`, `undock`, `warp factor`, `move course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
@@ -31,6 +32,8 @@ implemented phaser damage calculation. Warp-cost estimates include the original
 Navigation warns when estimated energy or time use reaches 85% of what remains.
 Use `yes` (or the navigation checkbox) to confirm both warnings, or `no` to cancel.
 The checkbox resets after each travel attempt.
+Computer-directed moves use the same warp checks and obstacle handling as manual
+travel. A rounded course or an obstacle may prevent arrival at the exact target.
 Courses that deplete energy or time end the mission.
 Visual scans report the three adjacent sectors in the selected direction and
 take 0.05 stardates; `?` denotes a position outside the quadrant.
