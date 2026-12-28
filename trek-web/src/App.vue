@@ -394,9 +394,9 @@ function destruct() {
             <div><p class="eyebrow">QUADRANT {{ game.quadrant.join(',') }}</p><h2 id="scan-title">Short-range scan</h2></div>
             <span :class="['condition', condition(game).toLowerCase()]">{{ condition(game) }}</span>
           </div>
-          <div v-if="game.deviceRepairs.shortScan === null || game.docked" class="sector-grid" role="grid" aria-label="Sector map">
+          <div v-if="game.deviceRepairs.shortScan === null || game.docked" class="sector-grid" role="table" aria-label="Sector map">
             <div v-for="(row, x) in game.sectors" :key="x" role="row" class="sector-row">
-              <span v-for="(cell, y) in row" :key="y" role="gridcell" :class="['sector', { ship: cell === 'E', enemy: cell === 'K' }]" :aria-label="`${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`" :title="`${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`">{{ cell === ' ' ? '○' : cell }}</span>
+              <span v-for="(cell, y) in row" :key="y" role="cell" :class="['sector', { ship: cell === 'E', enemy: cell === 'K' }]" :aria-label="`${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`" :title="`${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`">{{ cell === ' ' ? '○' : cell }}</span>
             </div>
           </div>
           <p v-else class="notice">Short-range scanners are damaged. Use a visual scan to inspect adjacent sectors.</p>
@@ -481,14 +481,14 @@ function destruct() {
         <p class="eyebrow">ONBOARD COMPUTER</p>
         <h2 id="chart-title">Galaxy chart</h2>
         <p class="hint">Scans show Klingons, bases, and stars. ... unknown; .1. known base; $$$ current quadrant.</p>
-        <div v-if="game.deviceRepairs.computer === null || game.docked" class="chart-grid" role="grid" aria-label="Galaxy chart">
+        <div v-if="game.deviceRepairs.computer === null || game.docked" class="chart-grid" role="table" aria-label="Galaxy chart">
           <div role="row" class="sector-row">
             <span class="chart-heading" aria-hidden="true"></span>
             <span v-for="(_, y) in game.galaxy" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
           </div>
           <div v-for="(_, x) in game.galaxy" :key="x" role="row" class="sector-row">
             <span role="rowheader" class="chart-heading">{{ x }}</span>
-            <span v-for="(_, y) in game.galaxy[x]" :key="y" role="gridcell" class="chart-cell"
+            <span v-for="(_, y) in game.galaxy[x]" :key="y" role="cell" class="chart-cell"
               :aria-label="`Quadrant ${x},${y}: ${chartCell(game, x, y)}`">{{ chartCell(game, x, y) }}</span>
           </div>
         </div>
