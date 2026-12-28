@@ -68,3 +68,17 @@ test('portable mission files use the same validated format as browser saves', ()
   assert.throws(() => parseMission(JSON.stringify(altered)), /invalid/)
   assert.throws(() => parseMission('{'), /not valid JSON/)
 })
+
+test('mission imports reject impossible navigation and active mission states', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const save = serializeMission(game)
+  const crowded = JSON.parse(save)
+  crowded.game.galaxy[0][0].holes = 100
+  assert.throws(() => parseMission(JSON.stringify(crowded)), /invalid/)
+  const expired = JSON.parse(save)
+  expired.game.timeLeft = 0
+  assert.throws(() => parseMission(JSON.stringify(expired)), /invalid/)
+  const overflowing = JSON.parse(save)
+  overflowing.game.shields = 1501
+  assert.throws(() => parseMission(JSON.stringify(overflowing)), /invalid/)
+})

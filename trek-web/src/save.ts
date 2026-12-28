@@ -58,6 +58,14 @@ function consistent(game: Game): boolean {
   const cells = game.sectors.flat()
   if (cells.filter(cell => cell === 'E').length !== 1 || game.sectors[sx]![sy] !== 'E') return false
   if (game.won && game.lost !== null || game.won !== (game.klingons === 0) || game.promotion !== null && !game.won) return false
+  if (!game.won && game.lost === null && (game.energy <= 0 || game.timeLeft <= 0 || game.crew === 0 || quadrant.stars < 0)) return false
+  if (!Number.isSafeInteger(game.energy) || !integer(game.shields, 0, 1500) ||
+      game.stardate < game.startDate || game.torpedoes > 10 || game.brigSpace > 400 || game.crew > 387) return false
+  if (game.galaxy.flat().some(q =>
+    q.stars < 0
+      ? q.klingons !== 0 || q.bases !== 0
+      : q.klingons + q.bases + q.holes + q.stars + 1 > 100 || q.system !== null && q.stars === 0,
+  )) return false
   if (game.docked && (game.shieldsUp || game.cloaked)) return false
   if (game.docked && !game.sectors.some((row, x) =>
     Math.abs(x - sx) <= 1 && row.some((cell, y) => Math.abs(y - sy) <= 1 && cell === '#'),
