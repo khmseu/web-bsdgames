@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { chartCell, command, condition, damageReport, exchangeCaptivesRequired, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipName, startMission, startSeededMission } from './game'
 import type { Game, Length, Sector, Skill } from './game'
-import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
+import { deleteSavedMission, hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
 const length = ref<Length>('short')
 const skill = ref<Skill>('novice')
@@ -154,6 +154,18 @@ function load() {
   } catch (error) {
     if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
     storageNotice.value = `Unable to load mission: ${error.message}`
+  }
+}
+
+function deleteSave() {
+  try {
+    if (!hasSavedMission(window.localStorage)) throw new SaveError('No saved mission was found.')
+    if (!window.confirm('Delete the saved mission from this browser?')) return
+    deleteSavedMission(window.localStorage)
+    storageNotice.value = 'Saved mission deleted.'
+  } catch (error) {
+    if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
+    storageNotice.value = `Unable to delete saved mission: ${error.message}`
   }
 }
 
@@ -329,6 +341,7 @@ function destruct() {
       <button v-if="game && game.missionSeed !== null && game.seedOpeningAttack !== null" @click="replayMission">Replay this mission</button>
       <button v-if="game" @click="save">Save mission</button>
       <button @click="load">Load saved mission</button>
+      <button @click="deleteSave">Delete saved mission</button>
       <button v-if="game" @click="exportMission">Export mission</button>
       <label>Import mission
         <input type="file" accept=".json,application/json" @change="importMission" />

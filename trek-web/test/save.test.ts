@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { command, newGame, startSeededMission } from '../src/game.ts'
-import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from '../src/save.ts'
+import { deleteSavedMission, hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from '../src/save.ts'
 
 class MemoryStorage implements Storage {
   private values = new Map<string, string>()
@@ -32,6 +32,20 @@ test('a saved mission round-trips and remains playable', () => {
   assert.notEqual(loaded, game)
   assert.match(command(loaded, 'rest 0.1'), /Rested/)
   assert.ok(loaded.stardate > game.stardate)
+})
+
+test('deleting a saved mission leaves the current mission and other storage untouched', () => {
+  const storage = new MemoryStorage()
+  const game = newGame('short', 'novice', seeded(7))
+  const before = structuredClone(game)
+  storage.setItem('other', 'keep')
+  assert.throws(() => deleteSavedMission(storage), /No saved mission/)
+  saveMission(storage, game)
+  deleteSavedMission(storage)
+  assert.equal(hasSavedMission(storage), false)
+  assert.equal(storage.getItem('other'), 'keep')
+  assert.deepEqual(game, before)
+  assert.throws(() => loadMission(storage), /No saved mission/)
 })
 
 test('seeded missions replay commands after save and load', () => {

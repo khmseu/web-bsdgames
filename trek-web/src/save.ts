@@ -152,6 +152,11 @@ export function hasSavedMission(storage: Storage): boolean {
   return storage.getItem(key) !== null
 }
 
+export function deleteSavedMission(storage: Storage): void {
+  if (!hasSavedMission(storage)) throw new SaveError('No saved mission was found.')
+  storage.removeItem(key)
+}
+
 export function loadMission(storage: Storage): Game {
   const saved = storage.getItem(key)
   if (saved === null) throw new SaveError('No saved mission was found.')
