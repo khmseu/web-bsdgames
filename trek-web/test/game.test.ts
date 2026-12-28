@@ -170,6 +170,24 @@ test('entry-shield requests apply to emergency escape after a timed action', () 
   assert.deepEqual(game.quadrant, [3, 4])
 })
 
+test('entry shields still changing give partial protection after emergency escape', () => {
+  const game = openSector()
+  game.shieldsUp = false
+  Object.assign(game.galaxy[3]![3]!, { stars: 0, system: null, klingons: 0, bases: 0, holes: 0 })
+  Object.assign(game.galaxy[3]![4]!, { stars: 1, system: null, klingons: 1, bases: 0, holes: 0 })
+  Object.assign(game.galaxy[3]![5]!, { stars: 0, system: null, klingons: 1, bases: 0, holes: 0 })
+  game.klingons = 2
+  game.supernovaAt = game.stardate + 0.01
+  const initial = [0, 0, 0.4, 0.8, 0.4, 0.55, 0, 0.5, 0.5, 0.25, 0.99, 0, 0, 0.99, 0.5, 0, 0.5, 0, 0.99]
+  const fallback = seeded(91)
+  const output = command(game, 'move 90 0.6 raise', () => initial.shift() ?? fallback())
+  assert.match(output, /Shields raised on quadrant entry[\s\S]*supernova[\s\S]*emergency override[\s\S]*Klingon attack/i)
+  const hit = output.match(/Hit: (\d+) units[^;]*; shields absorb (\d+)/)
+  assert.ok(hit)
+  assert.ok(Number(hit[2]) < Number(hit[1]) * 0.8)
+  assert.deepEqual(game.quadrant, [3, 5])
+})
+
     test('scheduled supernovas at the exact action boundary wait until time advances again', () => {
       const game = openSector()
       Object.assign(game.galaxy[2]![2]!, { stars: 1, system: null, klingons: 0, bases: 0, holes: 0 })

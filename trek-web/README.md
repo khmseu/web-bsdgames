@@ -59,6 +59,8 @@ If a required device is damaged, the action reports why shields could not rise.
 The same choice applies if a tractor beam interrupts travel; append `raise` to
 rest, visual scan, or capture commands to make this choice if they are interrupted.
 The choice also applies to an emergency escape triggered by the action.
+Shields raised earlier in the same travel action still provide partial
+protection during the emergency arrival attack.
 Append `raise` to a torpedo command to request shields during emergency escape
 from a supernova caused by that shot. The weapons panel offers the same
 one-shot choice for single torpedoes and bursts.
