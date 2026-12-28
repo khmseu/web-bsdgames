@@ -76,6 +76,17 @@ test('replacement placement completes with a repeating random source', () => {
   assert.deepEqual(parseMission(serializeMission(game)), game)
 })
 
+test('replacement placement handles a densely occupied starbase quadrant', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  game.captivesDelivered = 20
+  const [x, y] = game.baseLocations[0]!
+  const quadrant = game.galaxy[x]![y]!
+  quadrant.holes = 97 - quadrant.stars - quadrant.klingons
+  const result = command(game, 'abandon', () => 0)
+  assert.match(result, /Fairie Queene docked/)
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+})
+
 test('missions remain saveable after a remote scheduled supernova', () => {
   const game = newGame('short', 'novice', seeded(7))
   const target = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y })))

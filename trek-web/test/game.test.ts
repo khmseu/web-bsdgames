@@ -303,6 +303,53 @@ test('abandonment assigns a repaired replacement at a starbase', () => {
   assert.match(command(game, 'abandon'), /cannot be abandoned/)
 })
 
+test('exchange requirements count delivered captives at every skill level', () => {
+  const skills: Skill[] = ['novice', 'fair', 'good', 'expert', 'commodore', 'impossible']
+  for (const [index, skill] of skills.entries()) {
+    const game = newGame('short', skill, seeded(index + 30))
+    game.captivesDelivered = 20 * (index + 1) - 1
+    game.brigSpace = 0
+    assert.match(command(game, 'abandon', seeded(14)), /captured by Klingons/, skill)
+    assert.equal(game.ship, 'enterprise')
+    assert.equal(game.captivesDelivered, 20 * (index + 1) - 1)
+
+    const exchanged = newGame('short', skill, seeded(index + 30))
+    exchanged.captivesDelivered = 20 * (index + 1)
+    assert.match(command(exchanged, 'abandon', seeded(14)), /Fairie Queene docked/, skill)
+  }
+  const noBases = newGame('short', 'novice', seeded(7))
+  noBases.captivesDelivered = 20
+  for (const [x, y] of noBases.baseLocations) noBases.galaxy[x]![y]!.bases = 0
+  noBases.baseLocations = []
+  for (const row of noBases.sectors) {
+    const index = row.indexOf('#')
+    if (index >= 0) row[index] = '.'
+  }
+  assert.match(command(noBases, 'abandon'), /captured by Klingons/)
+})
+
+test('abandonment preserves crew when docked or beamed to a system', () => {
+  const beamed = openSector()
+  beamed.galaxy[3]![3]!.system = 'Rigel III'
+  assert.match(command(beamed, 'abandon'), /Crew beams down to Rigel III/)
+  assert.equal(beamed.casualties, 0)
+
+  const damaged = openSector()
+  damaged.galaxy[3]![3]!.system = 'Rigel III'
+  damaged.deviceRepairs.transporter = damaged.stardate + 1
+  assert.match(command(damaged, 'abandon'), /Entire crew of 387/)
+  assert.equal(damaged.casualties, 387)
+
+  const docked = newGame('short', 'novice', seeded(7))
+  docked.captivesDelivered = 20
+  docked.docked = true
+  docked.deviceRepairs.shuttle = docked.stardate + 1
+  const result = command(docked, 'abandon', seeded(8))
+  assert.match(result, /Fairie Queene docked/)
+  assert.doesNotMatch(result, /crew|shuttlecraft/i)
+  assert.equal(docked.casualties, 0)
+})
+
 test('inhabited systems issue distress and become occupied if Klingons remain', () => {
   const game = openSector()
   Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1, bases: 0, holes: 0 })
@@ -1680,6 +1727,15 @@ test('victory promotions require the original score and collateral thresholds', 
   const rescued = combatSector()
   Object.assign(rescued, { klingons: 1, captivesDelivered: 300, helpCalls: 1 })
   assert.doesNotMatch(command(rescued, 't 90', values(0.5, 0.5, 0.5)), /Promoted/)
+})
+
+test('victory in the Fairie Queene cannot earn promotion', () => {
+  const game = combatSector()
+  Object.assign(game, { ship: 'fairie', klingons: 1, captivesDelivered: 300, shields: 1250, torpedoes: 6 })
+  const result = command(game, 't 90', values(0.5, 0.5, 0.5))
+  assert.match(result, /Mission accomplished/)
+  assert.doesNotMatch(result, /Promoted/)
+  assert.equal(game.promotion, null)
 })
 
 test('self-destruct requires confirmation and can win with casualty penalties', () => {
