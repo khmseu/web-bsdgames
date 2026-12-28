@@ -93,11 +93,26 @@ function start() {
   const mission = seed
     ? startSeededMission(length.value, skill.value, Number(seed), openingAttack.value)
     : startMission(length.value, skill.value, Math.random, openingAttack.value)
+  installMission(mission)
+}
+
+function installMission(mission: ReturnType<typeof startMission>) {
   game.value = mission.game
   resetControls(game.value)
   log.value = [mission.briefing, mission.scan, ...mission.openingReport]
   setupNotice.value = ''
   storageNotice.value = ''
+}
+
+function replayMission() {
+  const current = game.value
+  if (!current || current.missionSeed === null || current.seedOpeningAttack === null) return
+  if (!window.confirm('Restart this seeded mission and discard the current progress?')) return
+  length.value = current.length
+  skill.value = current.skill
+  missionSeed.value = String(current.missionSeed)
+  openingAttack.value = current.seedOpeningAttack
+  installMission(startSeededMission(current.length, current.skill, current.missionSeed, current.seedOpeningAttack))
 }
 
 function save() {
@@ -288,6 +303,7 @@ function destruct() {
       </label>
       <label class="risk-confirm"><input v-model="openingAttack" type="checkbox" /> Allow an opening Klingon attack</label>
       <button @click="start">{{ game ? 'New mission' : 'Start mission' }}</button>
+      <button v-if="game && game.missionSeed !== null && game.seedOpeningAttack !== null" @click="replayMission">Replay this mission</button>
       <button v-if="game" @click="save">Save mission</button>
       <button @click="load">Load saved mission</button>
       <button v-if="game" @click="exportMission">Export mission</button>

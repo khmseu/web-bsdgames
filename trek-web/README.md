@@ -12,6 +12,9 @@ Version 18 seeded saves continue their random stream but cannot recover the
 original seed; version 19 saves do not retain the opening-attack choice.
 The ship status panel and `status` command show these settings, and loading a
 seeded save restores the available settings in the new-mission form.
+Use Replay this mission to restart a seeded mission with its original settings;
+the button asks before discarding progress and is unavailable if an older save
+does not contain all the required settings.
 The web generator does not reproduce the original C library's random sequence.
 
 ```sh
