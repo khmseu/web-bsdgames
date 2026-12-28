@@ -1237,6 +1237,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   else if (!emergency && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
     messages.push(emergencyOverride(game, random))
   }
+  else if (!emergency) messages.push(...klingonAttack(game, random))
   return messages.join('\n')
 }
 

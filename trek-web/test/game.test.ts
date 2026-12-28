@@ -1257,10 +1257,18 @@ test('enemy power is reinitialized when a quadrant is re-entered', () => {
   Object.assign(game.galaxy[3]![3]!, { klingons: 1, stars: 1, bases: 0, system: null, holes: 0 })
   assert.match(command(game, 'move 90 0.3', seeded(11)), /arrived/)
   assert.equal(game.enemies.length, 0)
+  game.cloaked = true
   assert.match(command(game, 'move 270 0.3', seeded(12)), /arrived/)
   assert.deepEqual(game.quadrant, [3, 3])
   assert.equal(game.enemies.length, 1)
   assert.equal(game.enemies[0]!.power, game.klingonPower)
+})
+
+test('travel triggers attacks in the arrival quadrant', () => {
+  const game = combatSector()
+  assert.match(command(game, 'move 270 0.1', values(0, 0.5, 0)), /arrived[\s\S]*Klingon attack/)
+  assert.deepEqual(game.sector, [4, 4])
+  assert.equal(game.enemies[0]!.power, 200)
 })
 
 test('single torpedoes damage and destroy Klingons with shared kill accounting', () => {
