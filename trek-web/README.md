@@ -3,10 +3,10 @@
 A work-in-progress TypeScript port of Debian bsdgames Trek 2.17-35, with a Vue interface.
 Node.js 24 and npm are required for development.
 
-The engine also supports reproducible missions through
-`startSeededMission(length, skill, seed, openingAttack)`, with an unsigned
-32-bit integer seed. Identical settings and commands produce identical
-outcomes; the random state is preserved in browser saves and exported files.
+Optionally enter a whole-number mission seed from 0 to 4294967295. Identical
+seeds, settings, and commands produce identical outcomes; the random state is
+preserved in browser saves and exported files. The engine exposes the same
+feature through `startSeededMission(length, skill, seed, openingAttack)`.
 The web generator does not reproduce the original C library's random sequence.
 
 ```sh

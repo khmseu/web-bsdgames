@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { chartCell, command, condition, damageReport, exchangeCaptivesRequired, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipName, startMission } from './game'
+import { chartCell, command, condition, damageReport, exchangeCaptivesRequired, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipName, startMission, startSeededMission } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
 const length = ref<Length>('short')
 const skill = ref<Skill>('novice')
 const openingAttack = ref(false)
+const missionSeed = ref('')
+const setupNotice = ref('')
 const game = ref<Game | null>(null)
 const distressCalls = computed(() => game.value ? knownBaseAttacks(game.value) : [])
 const systemCalls = computed(() => game.value ? knownSystemDistresses(game.value) : [])
@@ -82,11 +84,19 @@ function resetControls(mission: Game) {
 }
 
 function start() {
+  const seed = missionSeed.value.trim()
+  if (seed && (!/^\d+$/.test(seed) || Number(seed) > 0xffffffff)) {
+    setupNotice.value = 'Mission seed must be a whole number from 0 to 4294967295.'
+    return
+  }
   if (game.value && !window.confirm('Start a new mission and discard the current one?')) return
-  const mission = startMission(length.value, skill.value, Math.random, openingAttack.value)
+  const mission = seed
+    ? startSeededMission(length.value, skill.value, Number(seed), openingAttack.value)
+    : startMission(length.value, skill.value, Math.random, openingAttack.value)
   game.value = mission.game
   resetControls(game.value)
   log.value = [mission.briefing, mission.scan, ...mission.openingReport]
+  setupNotice.value = ''
   storageNotice.value = ''
 }
 
@@ -271,6 +281,9 @@ function destruct() {
           <option value="commodore">Commodore</option><option value="impossible">Impossible</option>
         </select>
       </label>
+      <label>Mission seed (optional)
+        <input v-model="missionSeed" type="text" inputmode="numeric" maxlength="10" aria-describedby="seed-hint" />
+      </label>
       <label class="risk-confirm"><input v-model="openingAttack" type="checkbox" /> Allow an opening Klingon attack</label>
       <button @click="start">{{ game ? 'New mission' : 'Start mission' }}</button>
       <button v-if="game" @click="save">Save mission</button>
@@ -280,6 +293,8 @@ function destruct() {
         <input type="file" accept=".json,application/json" @change="importMission" />
       </label>
       <p v-if="storageNotice" role="status">{{ storageNotice }}</p>
+      <p id="seed-hint" class="hint">Use the same seed, settings, and commands to replay a mission. Leave blank for a random mission.</p>
+      <p v-if="setupNotice" role="alert">{{ setupNotice }}</p>
     </section>
 
     <template v-if="game">
