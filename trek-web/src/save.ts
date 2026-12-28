@@ -86,6 +86,8 @@ function consistent(game: Game): boolean {
   const systems = game.galaxy.flat().flatMap(q => q.system === null ? [] : [q.system])
   if (new Set(systems).size !== systems.length || systems.some(system => !isSystemName(system)) ||
       systems.length + game.systemsDestroyed > systemCount) return false
+  const stars = game.galaxy.flat().reduce((total, q) => total + Math.max(0, q.stars), 0)
+  if (stars + game.starsDestroyed + game.systemsDestroyed > 8 * 8 * 9) return false
   if (game.missionSeed !== null && game.randomState === null) return false
   if (game.seedOpeningAttack !== null && game.missionSeed === null) return false
   if (game.klingonPower !== initialKlingonPower(game.skill) ||

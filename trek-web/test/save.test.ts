@@ -73,6 +73,16 @@ test('mission saves reject impossible starbase destruction totals', () => {
   assert.equal(parseMission(JSON.stringify(saved)).basesDestroyed, 1)
 })
 
+test('mission saves reject impossible total star destruction', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const saved = JSON.parse(serializeMission(game))
+  const stars = game.galaxy.flat().reduce((total, q) => total + q.stars, 0)
+  saved.game.starsDestroyed = 8 * 8 * 9 - stars + 1
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  saved.game.starsDestroyed--
+  assert.equal(parseMission(JSON.stringify(saved)).starsDestroyed, 8 * 8 * 9 - stars)
+})
+
 test('mission saves reject promotion text inconsistent with the skill level', () => {
   const game = newGame('short', 'novice', seeded(7))
   for (const row of game.galaxy) for (const q of row) q.klingons = 0

@@ -41,6 +41,7 @@ inhabited systems cannot appear twice.
 Queued system-loss reports cannot name a system that still exists.
 Destroyed-system counts must be consistent with the number still inhabited.
 Starbase destruction counts must fit the maximum for the chosen skill level.
+Remaining and destroyed stars cannot exceed the galaxy's initial maximum.
 Promotion notices must match the mission's skill level.
 Active missions reject event or repair dates earlier than the current stardate;
 events exactly at the boundary remain pending.
