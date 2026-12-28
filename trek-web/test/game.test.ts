@@ -542,6 +542,22 @@ test('invalid commands do not change outstanding local distress calls', () => {
   assert.deepEqual(game, before)
 })
 
+test('docking clears newly reported local distress when no Klingons remain', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[3]![3]!, { stars: 1, system: 'Rigel III', klingons: 0, bases: 1, holes: 0 })
+  game.sectors[4]![6] = '#'
+  game.sectors[7]![7] = '@'
+  addCurrentBase(game)
+  game.deviceRepairs.radio = game.stardate + 5
+  game.baseAttacks.push({ quadrant: [3, 3], destroyAt: game.stardate + 1, reported: false })
+  game.systemDistresses.push({ quadrant: [3, 3], system: 'Rigel III', nextAt: game.stardate + 1, occupied: true, reported: false })
+  const output = command(game, 'dock')
+  assert.match(output, /under Klingon attack[\s\S]*Rigel III[\s\S]*starbase in quadrant 3,3 nullified[\s\S]*Rigel III in quadrant 3,3 nullified/)
+  assert.equal(game.baseAttacks.length, 0)
+  assert.equal(game.systemDistresses.length, 0)
+  assert.equal(game.docked, true)
+})
+
 test('short-range scans identify local distress even when its radio report is hidden', () => {
   const game = openSector()
   Object.assign(game.galaxy[3]![3]!, { system: 'Talos IV', stars: 1 })
