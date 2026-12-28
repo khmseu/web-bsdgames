@@ -58,6 +58,7 @@ const raiseOnTorpedo = ref(false)
 const log = ref<string[]>([])
 const logNotice = ref('')
 const storageNotice = ref('')
+let importSequence = 0
 const logElement = ref<HTMLElement | null>(null)
 const commandElement = ref<HTMLInputElement | null>(null)
 const followLog = ref(true)
@@ -249,13 +250,17 @@ async function importMission(event: Event) {
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
+  const sequence = ++importSequence
   try {
     if (file.size > 1000000) throw new SaveError('Mission file exceeds 1 MB.')
-    const mission = parseMission(await file.text())
+    const content = await file.text()
+    if (sequence !== importSequence) return
+    const mission = parseMission(content)
     if (game.value && !window.confirm('Replace the current mission with the imported mission?')) return
     restore(mission, 'imported')
   } catch (error) {
     if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
+    if (sequence !== importSequence) return
     storageNotice.value = `Unable to import mission: ${error.message}`
   }
 }
