@@ -833,14 +833,15 @@ function moveKlingons(game: Game, random: () => number, phase: 'before' | 'after
   return messages
 }
 
-function klingonAttack(game: Game, random: () => number, shieldsChanging = false, departure?: [number, number], entered = false, resting = false): string[] {
+function klingonAttack(game: Game, random: () => number, shieldsChanging = false, departure?: [number, number], entered = false, resting = false, previousPosition?: [number, number]): string[] {
   if (game.enemies.length === 0 || game.cloaked && game.cloakReady || game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) return []
   const ship = departure ?? game.sector
   const mode = departure ? 'departure' : entered ? 'entry' : 'old'
   const distances = new Map(game.enemies.map(enemy => {
     const current = Math.hypot(ship[0] - enemy.x, ship[1] - enemy.y)
-    const previous = Math.hypot(game.sector[0] - enemy.x, game.sector[1] - enemy.y)
-    return [enemy, departure ? (current + previous) / 2 : current]
+    const previous = previousPosition ?? (departure ? game.sector : ship)
+    const previousDistance = Math.hypot(previous[0] - enemy.x, previous[1] - enemy.y)
+    return [enemy, (current + previousDistance) / 2]
   }))
   const messages = moveKlingons(game, random, 'before', mode, ship, distances)
   if (game.docked) return resting ? messages : [...messages, 'Starbase shields protect the Enterprise.']
@@ -1377,7 +1378,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   else if (game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
     messages.push(emergencyOverride(game, random))
   }
-  else messages.push(...klingonAttack(game, random, false, undefined, crossed))
+  else messages.push(...klingonAttack(game, random, false, undefined, crossed, false, crossed ? undefined : [startX, startY]))
   return messages.join('\n')
 }
 

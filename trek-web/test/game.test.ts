@@ -1371,6 +1371,18 @@ test('travel triggers attacks in the arrival quadrant', () => {
   assert.equal(game.enemies[0]!.power, 200)
 })
 
+test('Klingon maneuvering accounts for the ship movement before the attack', () => {
+  const game = combatSector()
+  game.sectors[4]![6] = '.'
+  game.enemies[0]!.y = 9
+  game.sectors[4]![9] = 'K'
+  const result = command(game, 'move 270 0.3', values(0, 0.36, 0.5, 0.5, 0, 0.5, 0, 0.99))
+  assert.match(result, /arrived[\s\S]*Klingon attack/)
+  assert.doesNotMatch(result, /moves to/)
+  assert.deepEqual(game.sector, [4, 2])
+  assert.deepEqual([game.enemies[0]!.x, game.enemies[0]!.y], [4, 9])
+})
+
 test('Klingons can fire on a departing ship before it enters the next quadrant', () => {
   const game = combatSector()
   game.sectors[4]![5] = '.'
