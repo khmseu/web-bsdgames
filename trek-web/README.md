@@ -85,8 +85,8 @@ into a quadrant containing Klingons. Docking protects the ship from the beam;
 travel may be shortened before a scheduled encounter.
 Klingons can attack and destroy starbases sharing their quadrant; the radio
 reports attacks when operational, and the computer distress list shows known
-attacks. Delayed reports are not yet implemented, and rest is not interrupted to
-confirm a distress response.
+attacks. Hidden attack reports are delivered when the radio is repaired or the
+ship docks. Rest is not interrupted to confirm a distress response.
 Device repair schedules progress on timed actions and take half as long while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and
 torpedo misfires can damage warp engines and torpedo tubes respectively.
@@ -94,8 +94,7 @@ Damaged scanners, phasers, impulse engines, shield and cloak controls, computer,
 and subspace radio are unavailable until repaired. Damaged life support consumes
 reserves while undocked; repairs or docking replenish them. Navigation damage
 causes course errors; repair in flight requires recalibration at a starbase.
-Other device effects and
-docked radio messages are not implemented. Torpedoes can destroy starbases and
+Other device effects and some docked radio messages are not implemented. Torpedoes can destroy starbases and
 inhabited systems, with score penalties; destroying the base while docked undocks
 the ship. A damaged radio prevents starbase destruction from updating the chart.
 Torpedo misfires increase course deviation and may damage the tubes,

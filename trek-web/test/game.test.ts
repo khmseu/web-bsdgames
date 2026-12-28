@@ -261,6 +261,25 @@ test('starbase attacks retry when no base shares a quadrant with Klingons', () =
   assert.ok(Math.abs(game.baseAttackAt! - (start + 2.01)) < 1e-9)
 })
 
+test('repairing the radio delivers hidden starbase distress reports once', () => {
+  const game = openSector()
+  game.deviceRepairs.radio = game.stardate + 0.02
+  game.baseAttacks.push({ quadrant: [2, 2], destroyAt: game.stardate + 5, reported: false })
+  assert.match(command(game, 'rest 0.1', values()), /radio repairs complete[\s\S]*starbase in quadrant 2,2 is under Klingon attack/i)
+  assert.match(command(game, 'computer distresslist'), /quadrant 2,2/)
+  assert.doesNotMatch(command(game, 'rest 0.1', values()), /starbase in quadrant 2,2/i)
+})
+
+test('docking receives hidden starbase distress reports even with a damaged radio', () => {
+  const game = openSector()
+  addCurrentBase(game)
+  game.sectors[4]![6] = '#'
+  game.deviceRepairs.radio = game.stardate + 5
+  game.baseAttacks.push({ quadrant: [2, 2], destroyAt: game.stardate + 5, reported: false })
+  assert.match(command(game, 'dock'), /docked[\s\S]*starbase in quadrant 2,2 is under Klingon attack/i)
+  assert.match(command(game, 'computer distresslist'), /quadrant 2,2/)
+})
+
 test('tractor beams interrupt timed actions and pull the ship to a Klingon quadrant', () => {
   const game = openSector()
   for (const q of game.galaxy.flat()) q.klingons = 0

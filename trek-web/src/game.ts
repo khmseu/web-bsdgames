@@ -398,7 +398,17 @@ function dock(game: Game): string {
   game.shieldsUp = false
   game.cloaked = false
   setDocked(game, true)
-  return 'Enterprise docked. Supplies replenished; shields are down.'
+  return ['Enterprise docked. Supplies replenished; shields are down.', ...receiveDistressReports(game)].join('\n')
+}
+
+function receiveDistressReports(game: Game): string[] {
+  const reports: string[] = []
+  for (const attack of game.baseAttacks) {
+    if (attack.reported) continue
+    attack.reported = true
+    reports.push(`Starbase in quadrant ${attack.quadrant.join(',')} is under Klingon attack.`)
+  }
+  return reports
 }
 
 function callForHelp(game: Game, random: () => number): string {
@@ -879,6 +889,9 @@ function advanceTimeSegment(game: Game, elapsed: number): { outOfTime: boolean; 
     if (elapsed > 0 && date !== null && date < game.stardate + elapsed && date < game.stardate + game.timeLeft) {
       repaired.push({ date, message: `${deviceNames[device]} repairs complete.` })
       game.deviceRepairs[device] = null
+      if (device === 'radio') {
+        for (const report of receiveDistressReports(game)) repaired.push({ date, message: report })
+      }
       if (device === 'lifeSupport') game.lifeSupportReserves = (5 - skills.indexOf(game.skill)) * 2
       if (device === 'navigation' && !game.docked) {
         game.navigationUncalibrated = true
