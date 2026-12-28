@@ -249,6 +249,25 @@ function addCurrentBase(game: Game): void {
   if (!game.baseLocations.some(([qx, qy]) => qx === x && qy === y)) game.baseLocations.push([x, y])
 }
 
+test('the replacement ship uses its own supply and regeneration limits', () => {
+  const game = openSector()
+  game.ship = 'fairie'
+  game.energy = 2000
+  game.shields = 600
+  game.torpedoes = 0
+  assert.match(command(game, 'rest 0.5', values()), /Rested/)
+  assert.ok(game.energy > 2000 && game.energy < 3000)
+  assert.ok(game.shields > 600 && game.shields < 1250)
+  assert.match(command(game, 'cloak up'), /no cloaking device/)
+  addCurrentBase(game)
+  game.sectors[4]![6] = '#'
+  assert.match(command(game, 'dock'), /docked/)
+  assert.equal(game.energy, 3000)
+  assert.equal(game.shields, 1250)
+  assert.equal(game.torpedoes, 6)
+  assert.match(command(game, 'status'), /100%/)
+})
+
 test('inhabited systems issue distress and become occupied if Klingons remain', () => {
   const game = openSector()
   Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1, bases: 0, holes: 0 })

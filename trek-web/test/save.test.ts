@@ -34,6 +34,21 @@ test('a saved mission round-trips and remains playable', () => {
   assert.ok(loaded.stardate > game.stardate)
 })
 
+test('replacement-ship limits are preserved and validated in saves', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const previous = JSON.parse(serializeMission(game))
+  previous.version = 14
+  delete previous.game.ship
+  assert.deepEqual(parseMission(JSON.stringify(previous)), game)
+  game.ship = 'fairie'
+  game.energy = 3000
+  game.shields = 1250
+  game.torpedoes = 6
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+  game.torpedoes = 7
+  assert.throws(() => serializeMission(game), SaveError)
+})
+
 test('missions remain saveable after a remote scheduled supernova', () => {
   const game = newGame('short', 'novice', seeded(7))
   const target = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y })))

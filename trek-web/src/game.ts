@@ -7,6 +7,7 @@
 
 export type Length = 'short' | 'medium' | 'long'
 export type Skill = 'novice' | 'fair' | 'good' | 'expert' | 'commodore' | 'impossible'
+export type Ship = 'enterprise' | 'fairie'
 export type Sector = '.' | 'E' | 'K' | '#' | '@' | '*' | ' '
 
 export const deviceNames = {
@@ -73,6 +74,7 @@ export function knownSystemDistresses(game: Game): SystemDistress[] {
 export interface Game {
   length: Length
   skill: Skill
+  ship: Ship
   galaxy: Quadrant[][]
   baseLocations: [number, number][]
   sectors: Sector[][]
@@ -119,6 +121,16 @@ export interface Game {
   lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | 'destruct' | 'lifeSupport' | 'crew' | 'barrier' | 'attack' | null
   warp: number
   showScanStatus: boolean
+}
+
+export function shipName(game: Game): string {
+  return game.ship === 'fairie' ? 'Fairie Queene' : 'Enterprise'
+}
+
+export function shipLimits(game: Game): { energy: number; shields: number; torpedoes: number } {
+  return game.ship === 'fairie'
+    ? { energy: 3000, shields: 1250, torpedoes: 6 }
+    : { energy: 5000, shields: 1500, torpedoes: 10 }
 }
 
 const lengths: Record<Length, number> = { short: 1, medium: 2, long: 4 }
@@ -254,7 +266,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   const { sectors, enemies } = initializeSectors(current, sector, klingonPower, random)
   current.scanned = scanValue(current)
   return {
-    length, skill, galaxy, baseLocations, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
+    length, skill, ship: 'enterprise', galaxy, baseLocations, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
     supernovaAt: scheduleSupernova(stardate, length, random),
     tractorAt: scheduleTractor(stardate, length, klingons, random),
     baseAttackAt: scheduleBaseAttack(stardate, length, random),
@@ -277,10 +289,11 @@ export function condition(game: Game): 'GREEN' | 'YELLOW' | 'RED' | 'DOCKED' {
 }
 
 export function status(game: Game): string {
+  const limits = shipLimits(game)
   return [
     `Stardate ${game.stardate.toFixed(2)}   Condition ${condition(game)}`,
     `Position ${game.quadrant.join(',')}/${game.sector.join(',')}   Warp ${game.warp.toFixed(1)}`,
-    `Energy ${game.energy}   Torpedoes ${game.torpedoes}   Shields ${game.deviceRepairs.shields !== null ? 'damaged' : game.shieldsUp ? 'up' : 'down'}, ${Math.floor(game.shields / 15)}%`,
+    `Energy ${game.energy}   Torpedoes ${game.torpedoes}   Shields ${game.deviceRepairs.shields !== null ? 'damaged' : game.shieldsUp ? 'up' : 'down'}, ${Math.floor(100 * game.shields / limits.shields)}%`,
     `Cloaking device ${game.cloaked ? 'up' : 'down'}`,
     `Life support ${game.deviceRepairs.lifeSupport === null ? 'active' : `damaged, reserves ${game.lifeSupportReserves.toFixed(2)}`}`,
     `Klingons left ${game.klingons}   Time left ${game.timeLeft.toFixed(2)}`,
@@ -420,9 +433,10 @@ function dock(game: Game): string {
     Math.abs(i - x) <= 1 && row.some((cell, j) => Math.abs(j - y) <= 1 && cell === '#'),
   )
   if (!adjacent) return 'Enterprise is not adjacent to a starbase.'
-  game.energy = 5000
-  game.torpedoes = 10
-  game.shields = 1500
+  const limits = shipLimits(game)
+  game.energy = limits.energy
+  game.torpedoes = limits.torpedoes
+  game.shields = limits.shields
   game.crew = 387
   game.lifeSupportReserves = (5 - skills.indexOf(game.skill)) * 2
   game.navigationUncalibrated = false
@@ -601,6 +615,7 @@ function setShields(game: Game, up: boolean, random: () => number): string {
 }
 
 function setCloak(game: Game, up: boolean, random: () => number): string {
+  if (game.ship === 'fairie') return 'The Fairie Queene has no cloaking device.'
   if (game.deviceRepairs.cloak !== null) return 'Cloaking device is damaged.'
   if (game.docked) return 'Cloaking device is down while docked.'
   if (game.cloaked === up) return `Cloaking device is already ${up ? 'up' : 'down'}.`
@@ -657,7 +672,7 @@ function win(game: Game): string[] {
   game.won = true
   const report = scoreReport(game)
   const messages = ['Mission accomplished: all Klingons destroyed.', report.text]
-  if (game.helpCalls === 0 && game.basesDestroyed === 0 && game.systemsDestroyed === 0 && 5 * game.starsDestroyed + game.casualties < 100 && report.total >= 1000) {
+  if (game.ship === 'enterprise' && game.helpCalls === 0 && game.basesDestroyed === 0 && game.systemsDestroyed === 0 && 5 * game.starsDestroyed + game.casualties < 100 && report.total >= 1000) {
     const index = skills.indexOf(game.skill)
     game.promotion = index === skills.length - 1
       ? 'Promoted to Commodore Emeritus.'
@@ -1015,8 +1030,9 @@ function applyTimeResources(game: Game, elapsed: number): void {
   if (game.cloaked) game.energy = Math.trunc(game.energy - 1000 * elapsed)
   const regenFactor = Math.max(0, (4 - skills.indexOf(game.skill)) * 0.05)
   const regenerated = 1 - Math.exp(-regenFactor * elapsed)
-  game.shields = Math.trunc(game.shields + (1500 - game.shields) * regenerated)
-  game.energy = Math.trunc(game.energy + (5000 - game.energy) * regenerated)
+  const limits = shipLimits(game)
+  game.shields = Math.trunc(game.shields + (limits.shields - game.shields) * regenerated)
+  game.energy = Math.trunc(game.energy + (limits.energy - game.energy) * regenerated)
   if (!game.docked && game.deviceRepairs.lifeSupport !== null) game.lifeSupportReserves -= elapsed
 }
 
@@ -1258,7 +1274,7 @@ function klingonAttack(game: Game, random: () => number, shieldsChanging = false
     const distance = distances.get(enemy)!
     const hit = Math.trunc(enemy.power * (0.9 + 0.01 * randomValue(random)) ** distance * 0.5)
     enemy.power *= 0.8 * (0.9 + 0.2 * randomValue(random))
-    const absorbed = game.shieldsUp || shieldsChanging ? Math.min(game.shields, Math.trunc(game.shields / 1500 * shieldFactor * hit)) : 0
+    const absorbed = game.shieldsUp || shieldsChanging ? Math.min(game.shields, Math.trunc(game.shields / shipLimits(game).shields * shieldFactor * hit)) : 0
     game.shields -= absorbed
     const effective = hit - absorbed
     if (!announced) {
@@ -1493,7 +1509,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
     deviation = Math.trunc(deviation * (1 + 2 * randomValue(random)))
   }
   if (game.shieldsUp || game.docked) {
-    deviation = Math.trunc(deviation * (game.docked ? 2 : 1 + game.shields / 1500))
+    deviation = Math.trunc(deviation * (game.docked ? 2 : 1 + game.shields / shipLimits(game).shields))
   }
   const angle = (course + deviation) * 0.0174532925
   let dx = -Math.cos(angle)

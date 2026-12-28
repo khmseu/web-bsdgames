@@ -1,4 +1,4 @@
-import { deviceNames, newDeviceRepairs } from './game.ts'
+import { deviceNames, newDeviceRepairs, shipLimits } from './game.ts'
 import type { Game } from './game'
 
 const key = 'trek-web:mission'
@@ -26,6 +26,7 @@ function isGame(value: unknown): value is Game {
   if (!object(value)) return false
   if (typeof value.length !== 'string' || !['short', 'medium', 'long'].includes(value.length) ||
       typeof value.skill !== 'string' || !['novice', 'fair', 'good', 'expert', 'commodore', 'impossible'].includes(value.skill)) return false
+  if (value.ship !== 'enterprise' && value.ship !== 'fairie') return false
   if (!position(value.quadrant, 7) || !position(value.sector, 9)) return false
   if (!Array.isArray(value.galaxy) || value.galaxy.length !== 8 ||
       !value.galaxy.every(row => Array.isArray(row) && row.length === 8 && row.every(q =>
@@ -76,14 +77,16 @@ function consistent(game: Game): boolean {
   const [qx, qy] = game.quadrant
   const [sx, sy] = game.sector
   const quadrant = game.galaxy[qx]![qy]!
+  const limits = shipLimits(game)
   const cells = game.sectors.flat()
   if (cells.filter(cell => cell === 'E').length !== 1 || game.sectors[sx]![sy] !== 'E') return false
   if (game.won && game.lost !== null || game.won !== (game.klingons === 0) || game.promotion !== null && !game.won) return false
   if (game.selfDestructed && !game.won && game.lost !== 'destruct' || game.lost === 'destruct' && !game.selfDestructed) return false
   if (!game.won && game.lost === null && (game.energy <= 0 || game.timeLeft <= 0 || game.crew === 0 || game.lifeSupportReserves < 0 || quadrant.stars < 0)) return false
-  if (!Number.isSafeInteger(game.energy) || !integer(game.shields, 0, 1500) ||
+  if (!Number.isSafeInteger(game.energy) || !integer(game.shields, 0, limits.shields) ||
       game.stardate < game.startDate || game.klingons > 127 ||
-      game.torpedoes > 10 || game.brigSpace > 400 || game.crew > 387) return false
+      game.torpedoes > limits.torpedoes || game.brigSpace > 400 || game.crew > 387 ||
+      game.ship === 'fairie' && game.cloaked) return false
   if (game.galaxy.flat().some(q =>
     q.stars < 0
       ? q.klingons !== 0 || q.bases !== 0
@@ -119,7 +122,7 @@ function consistent(game: Game): boolean {
 
 export function serializeMission(game: Game): string {
   if (!isGame(game) || !consistent(game)) throw new SaveError('Current mission state is invalid and was not saved.')
-  return JSON.stringify({ version: 14, game })
+  return JSON.stringify({ version: 15, game })
 }
 
 export function saveMission(storage: Storage, game: Game): void {
@@ -144,11 +147,11 @@ export function parseMission(saved: string): Game {
     if (!(error instanceof SyntaxError)) throw error
     throw new SaveError('Saved mission is not valid JSON.')
   }
-  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10 && value.version !== 11 && value.version !== 12 && value.version !== 13 && value.version !== 14) {
+  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10 && value.version !== 11 && value.version !== 12 && value.version !== 13 && value.version !== 14 && value.version !== 15) {
     throw new SaveError('Saved mission is invalid or uses an unsupported version.')
   }
   let game = value.game
-  if (value.version !== 14 && object(game)) {
+  if (value.version !== 15 && object(game)) {
     const skill = ['novice', 'fair', 'good', 'expert', 'commodore', 'impossible'].indexOf(String(game.skill))
     if (skill < 0) throw new SaveError('Saved mission is invalid or uses an unsupported version.')
     game = {
@@ -165,7 +168,8 @@ export function parseMission(saved: string): Game {
       ...(value.version < 11 ? { pendingBaseLosses: [] } : {}),
       ...(value.version < 12 ? { systemDistressAt: null } : {}),
       ...(value.version < 13 ? { systemDistresses: [] } : {}),
-      pendingSystemLosses: [],
+      ...(value.version < 14 ? { pendingSystemLosses: [] } : {}),
+      ship: 'enterprise',
     }
   }
   if (!isGame(game) || !consistent(game)) throw new SaveError('Saved mission is invalid or uses an unsupported version.')
