@@ -118,6 +118,10 @@ function scanValue(q: Quadrant): number {
   return q.klingons * 100 + q.bases * 10 + q.stars
 }
 
+function forgetKlingon(q: Quadrant): void {
+  if (q.scanned !== null && q.scanned < 1000) q.scanned = q.scanned >= 100 ? q.scanned - 100 : null
+}
+
 function sortEnemies(enemies: Klingon[], sector: [number, number]): void {
   const distance = (enemy: Klingon) => Math.hypot(sector[0] - enemy.x, sector[1] - enemy.y)
   enemies.sort((a, b) => distance(a) - distance(b))
@@ -573,7 +577,7 @@ function destroyKlingon(game: Game, index: number): string[] {
   game.enemies.splice(index, 1)
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
   q.klingons--
-  if (q.scanned !== null && q.scanned < 1000) q.scanned -= 100
+  forgetKlingon(q)
   game.klingons--
   game.klingonsKilled++
   const messages = [`Klingon at ${enemy.x},${enemy.y} destroyed.`]
@@ -792,7 +796,7 @@ function moveKlingons(game: Game, random: () => number, phase: 'before' | 'after
         if (game.deviceRepairs.shortScan === null) {
           messages.push(`Klingon at ${enemy.x},${enemy.y} escapes to quadrant ${qx},${qy}.`)
           if (target.scanned !== null && target.scanned < 1000) target.scanned += 100
-          if (current.scanned !== null && current.scanned < 1000) current.scanned -= 100
+          forgetKlingon(current)
         }
         game.sectors[enemy.x]![enemy.y] = '.'
         target.klingons++

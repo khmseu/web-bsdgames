@@ -136,7 +136,6 @@ test('a mission remains saveable after a Klingon escapes to another quadrant', (
   game.sectors[4]![5] = 'E'
   game.galaxy[1]![5]!.klingons--
   game.galaxy[qx]![qy]!.klingons++
-  game.galaxy[qx]![qy]!.scanned! += 100
   game.sectors[0]![0] = 'K'
   game.enemies.push({ x: 0, y: 0, power: game.klingonPower })
   const rolls = [0, 0, 0.5, 0.5]
@@ -145,5 +144,6 @@ test('a mission remains saveable after a Klingon escapes to another quadrant', (
     assert.notEqual(roll, undefined)
     return roll
   }), /escapes to quadrant 2,3/)
+  assert.equal(game.galaxy[qx]![qy]!.scanned, null)
   assert.deepEqual(parseMission(serializeMission(game)), game)
 })

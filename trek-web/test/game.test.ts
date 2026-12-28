@@ -219,6 +219,13 @@ test('Klingons can escape to adjacent quadrants and update known charts', () => 
   assert.equal(game.klingons, 2)
 })
 
+test('destroying a Klingon in an outdated chart makes that entry unknown', () => {
+  const game = combatSector()
+  game.galaxy[3]![3]!.scanned = 1
+  assert.match(command(game, 'torpedo 90', values(0.5, 0.5, 0)), /destroyed/)
+  assert.equal(game.galaxy[3]![3]!.scanned, null)
+})
+
 test('escaping Klingons leave charts unchanged when short-range scanners are damaged', () => {
   const game = combatSector()
   game.sectors[4]![6] = '.'
