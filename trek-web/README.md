@@ -61,7 +61,8 @@ in the command field. Commands accept the original
 abbreviations. Use the up and down arrow keys in the command field to recall
 commands from the current mission; navigating back down restores an unfinished
 draft. Other controls leave the command field unchanged. History is cleared when
-starting or loading a mission.
+starting or loading a mission. Clear history removes recalled commands after
+confirmation without clearing the current input or log.
 Export command log downloads the currently displayed transcript as text; it is
 not a save file, and loading a mission starts a new transcript.
 Clear command log removes the displayed transcript after confirmation without

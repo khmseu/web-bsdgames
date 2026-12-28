@@ -277,6 +277,13 @@ function browseHistory(direction: -1 | 1) {
   input.value = commandHistory.value[historyIndex.value]!
 }
 
+function clearHistory() {
+  if (!window.confirm('Clear command history? The current input and log will be kept.')) return
+  commandHistory.value = []
+  historyIndex.value = null
+  historyDraft.value = ''
+}
+
 function travel(engine: 'move' | 'impulse' | 'ram') {
   if (engine === 'ram' && !window.confirm('Ramming can destroy the ship. Proceed?')) return
   run(`${engine} ${course.value} ${distance.value}${confirmRisk.value ? ' yes' : ''}${raiseOnEntry.value ? ' raise' : ''}`)
@@ -640,6 +647,7 @@ function destruct() {
           <label for="command" class="visually-hidden">Trek command</label>
           <input id="command" v-model="input" autocomplete="off" placeholder="Enter a Trek command" @keydown.up.prevent="browseHistory(-1)" @keydown.down.prevent="browseHistory(1)" />
           <button type="submit">Send</button>
+          <button type="button" :disabled="!commandHistory.length" @click="clearHistory">Clear history</button>
         </form>
       </section>
     </template>
