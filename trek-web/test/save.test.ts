@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { command, newGame } from '../src/game.ts'
+import { command, newGame, startSeededMission } from '../src/game.ts'
 import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from '../src/save.ts'
 
 class MemoryStorage implements Storage {
@@ -32,6 +32,35 @@ test('a saved mission round-trips and remains playable', () => {
   assert.notEqual(loaded, game)
   assert.match(command(loaded, 'rest 0.1'), /Rested/)
   assert.ok(loaded.stardate > game.stardate)
+})
+
+test('seeded missions replay commands after save and load', () => {
+  const first = startSeededMission('long', 'expert', 12345, true)
+  const second = startSeededMission('long', 'expert', 12345, true)
+  assert.deepEqual(first, second)
+  assert.match(first.briefing, /Mission seed: 12345/)
+  const restored = parseMission(serializeMission(first.game))
+  for (const action of ['visual 90', 'rest 0.2', 'move 90 0.1 yes raise', 'shield down']) {
+    assert.equal(command(first.game, action), command(restored, action), action)
+    assert.deepEqual(first.game, restored, action)
+  }
+  assert.notDeepEqual(startSeededMission('long', 'expert', 12346).game, second.game)
+  for (const seed of [-1, 0x100000000, 1.5, NaN]) {
+    assert.throws(() => startSeededMission('short', 'novice', seed), RangeError)
+  }
+})
+
+test('seeded random state is validated and version 17 saves migrate', () => {
+  const game = startSeededMission('short', 'novice', 0).game
+  const saved = JSON.parse(serializeMission(game))
+  for (const value of [-1, 0x100000000, 1.5, '1']) {
+    saved.game.randomState = value
+    assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  }
+  delete saved.game.randomState
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  saved.version = 17
+  assert.deepEqual(parseMission(JSON.stringify(saved)), { ...game, randomState: null })
 })
 
 test('mission imports reject impossible Klingon power values', () => {

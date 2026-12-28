@@ -90,6 +90,7 @@ export interface Game {
   systemDistressAt: number | null
   snapshotAt: number | null
   snapshotTaken: boolean
+  randomState: number | null
   systemDistresses: SystemDistress[]
   pendingSystemLosses: { quadrant: [number, number]; system: string }[]
   baseAttacks: BaseAttack[]
@@ -166,6 +167,10 @@ function randomValue(random: () => number): number {
 
 function randomInt(random: () => number, max: number): number {
   return Math.floor(randomValue(random) * max)
+}
+
+function nextRandomState(state: number): number {
+  return (Math.imul(state, 1664525) + 1013904223) >>> 0
 }
 
 function scheduleSupernova(stardate: number, length: Length, random: () => number): number {
@@ -298,6 +303,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     systemDistressAt: scheduleBaseAttack(stardate, length, random),
     snapshotAt: scheduleSupernova(stardate, length, random),
     snapshotTaken: false,
+    randomState: null,
     systemDistresses: [],
     pendingSystemLosses: [],
     baseAttacks: [],
@@ -319,6 +325,18 @@ export function startMission(length: Length, skill: Skill, random = Math.random,
   const scan = shortScan(game)
   const openingReport = openingAttack ? klingonAttack(game, random, false, undefined, true) : []
   return { game, briefing, scan, openingReport }
+}
+
+export function startSeededMission(length: Length, skill: Skill, seed: number, openingAttack = false): ReturnType<typeof startMission> {
+  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new RangeError('Mission seed must be an unsigned 32-bit integer.')
+  let state = seed
+  const mission = startMission(length, skill, () => {
+    state = nextRandomState(state)
+    return state / 0x100000000
+  }, openingAttack)
+  mission.game.randomState = state
+  mission.briefing += `\nMission seed: ${seed}.`
+  return mission
 }
 
 export function condition(game: Game): 'GREEN' | 'YELLOW' | 'RED' | 'DOCKED' {
@@ -2081,7 +2099,12 @@ function clearLocalDistress(game: Game): string[] {
   return messages
 }
 
-export function command(game: Game, input: string, random = Math.random): string {
+export function command(game: Game, input: string, random?: () => number): string {
+  const source = random ?? (game.randomState === null ? Math.random : () => {
+    if (game.randomState === null) throw new Error('Seeded mission random state is unavailable.')
+    game.randomState = nextRandomState(game.randomState)
+    return game.randomState / 0x100000000
+  })
   const [x, y] = game.quadrant
   const [sx, sy] = game.sector
   const klingons = game.galaxy[x]![y]!.klingons
@@ -2092,7 +2115,7 @@ export function command(game: Game, input: string, random = Math.random): string
   const computerRequest = !input.includes(';') && !!words[0] && 'computer'.startsWith(words[0])
   const usingStarbaseComputer = computerRequest && game.docked && game.deviceRepairs.computer !== null &&
     (!(game.won || game.lost || game.terminated) || words.length === 2 && !!words[1] && 'score'.startsWith(words[1]))
-  const result = executeCommand(game, input, random)
+  const result = executeCommand(game, input, source)
   const output = usingStarbaseComputer ? `Using starbase computer.\n${result}` : result
   if (game.won || game.lost || game.terminated) return output
   if (game.quadrant[0] === x && game.quadrant[1] === y &&
