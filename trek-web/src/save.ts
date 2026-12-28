@@ -46,6 +46,7 @@ function isGame(value: unknown): value is Game {
   if (!['shieldsUp', 'cloaked', 'cloakReady', 'docked', 'won', 'selfDestructed', 'showScanStatus', 'navigationUncalibrated'].every(field => typeof value[field] === 'boolean')) return false
   if (!(value.torpedoRepairAt === null || finite(value.torpedoRepairAt)) ||
       !(value.warpRepairAt === null || finite(value.warpRepairAt)) ||
+      !(value.supernovaAt === null || finite(value.supernovaAt)) ||
       !(value.promotion === null || typeof value.promotion === 'string') ||
       !(value.lost === null || typeof value.lost === 'string' && ['energy', 'time', 'nova', 'supernova', 'rematerialization', 'warp', 'star', 'destruct', 'lifeSupport', 'crew', 'barrier', 'attack'].includes(value.lost)) ||
       !finite(value.warp) || value.warp < 1 || value.warp > 10) return false
@@ -95,7 +96,7 @@ function consistent(game: Game): boolean {
 
 export function serializeMission(game: Game): string {
   if (!isGame(game) || !consistent(game)) throw new SaveError('Current mission state is invalid and was not saved.')
-  return JSON.stringify({ version: 6, game })
+  return JSON.stringify({ version: 7, game })
 }
 
 export function saveMission(storage: Storage, game: Game): void {
@@ -120,20 +121,21 @@ export function parseMission(saved: string): Game {
     if (!(error instanceof SyntaxError)) throw error
     throw new SaveError('Saved mission is not valid JSON.')
   }
-  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6) {
+  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7) {
     throw new SaveError('Saved mission is invalid or uses an unsupported version.')
   }
   let game = value.game
-  if (value.version !== 6 && object(game)) {
+  if (value.version !== 7 && object(game)) {
     const skill = ['novice', 'fair', 'good', 'expert', 'commodore', 'impossible'].indexOf(String(game.skill))
     if (skill < 0) throw new SaveError('Saved mission is invalid or uses an unsupported version.')
     game = {
       ...game,
       ...(value.version === 1 ? { casualties: 0, selfDestructed: false } : {}),
       ...(value.version === 1 || value.version === 2 ? { deviceRepairs: newDeviceRepairs() } : {}),
-      ...(value.version !== 4 && value.version !== 5 ? { lifeSupportReserves: (5 - skill) * 2 } : {}),
-      ...(value.version !== 5 ? { navigationUncalibrated: false } : {}),
-      cloakReady: true,
+      ...(value.version !== 4 && value.version !== 5 && value.version !== 6 ? { lifeSupportReserves: (5 - skill) * 2 } : {}),
+      ...(value.version !== 5 && value.version !== 6 ? { navigationUncalibrated: false } : {}),
+      ...(value.version !== 6 ? { cloakReady: true } : {}),
+      supernovaAt: null,
     }
   }
   if (!isGame(game) || !consistent(game)) throw new SaveError('Saved mission is invalid or uses an unsupported version.')

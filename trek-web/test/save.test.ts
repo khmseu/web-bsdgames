@@ -89,15 +89,15 @@ test('older missions migrate without changing gameplay and damaged devices round
   old.version = 1
   delete old.game.casualties
   delete old.game.selfDestructed
-  assert.deepEqual(parseMission(JSON.stringify(old)), game)
+  assert.deepEqual(parseMission(JSON.stringify(old)), { ...game, supernovaAt: null })
   const version2 = JSON.parse(serializeMission(game))
   version2.version = 2
   delete version2.game.deviceRepairs
-  assert.deepEqual(parseMission(JSON.stringify(version2)), game)
+  assert.deepEqual(parseMission(JSON.stringify(version2)), { ...game, supernovaAt: null })
   const version3 = JSON.parse(serializeMission(game))
   version3.version = 3
   delete version3.game.lifeSupportReserves
-  assert.deepEqual(parseMission(JSON.stringify(version3)), game)
+  assert.deepEqual(parseMission(JSON.stringify(version3)), { ...game, supernovaAt: null })
   const version4 = JSON.parse(serializeMission(game))
   version4.version = 4
   version4.game.lifeSupportReserves = 0.25
@@ -107,6 +107,10 @@ test('older missions migrate without changing gameplay and damaged devices round
   version5.version = 5
   delete version5.game.cloakReady
   assert.equal(parseMission(JSON.stringify(version5)).cloakReady, true)
+  const version6 = JSON.parse(serializeMission(game))
+  version6.version = 6
+  delete version6.game.supernovaAt
+  assert.equal(parseMission(JSON.stringify(version6)).supernovaAt, null)
   game.cloaked = true
   game.cloakReady = false
   assert.deepEqual(parseMission(serializeMission(game)), game)

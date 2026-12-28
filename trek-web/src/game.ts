@@ -60,6 +60,7 @@ export interface Game {
   stardate: number
   startDate: number
   timeLeft: number
+  supernovaAt: number | null
   klingons: number
   klingonsKilled: number
   basesDestroyed: number
@@ -112,6 +113,12 @@ function randomValue(random: () => number): number {
 
 function randomInt(random: () => number, max: number): number {
   return Math.floor(randomValue(random) * max)
+}
+
+function scheduleSupernova(stardate: number, length: Length, random: () => number): number {
+  const sample = Math.max(randomValue(random), Number.MIN_VALUE)
+  const delay = -0.5 * (6 * lengths[length] + 2) * Math.log(sample)
+  return stardate + Math.max(delay, Math.abs(stardate) * Number.EPSILON)
 }
 
 function scanValue(q: Quadrant): number {
@@ -207,6 +214,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   current.scanned = scanValue(current)
   return {
     length, skill, galaxy, baseLocations, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
+    supernovaAt: scheduleSupernova(stardate, length, random),
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: (6 - skillValue) * 2, navigationUncalibrated: false, shields: 1500, shieldsUp: true, cloaked: false, cloakReady: true, docked: false,

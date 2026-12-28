@@ -50,6 +50,16 @@ test('high generated enemy counts follow the original signed-char fallback', () 
     if (first) { first = false; return 0.99 }
     return next()
   })
+
+  test('new missions schedule the first supernova from the original exponential delay', () => {
+    const next = seeded(7)
+    let last = 0
+    const game = newGame('short', 'novice', () => {
+      last = next()
+      return last
+    })
+    assert.ok(Math.abs(game.supernovaAt! - game.stardate + 4 * Math.log(last)) < 1e-9)
+  })
   assert.equal(game.klingons, 120)
 })
 
