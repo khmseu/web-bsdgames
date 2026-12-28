@@ -133,6 +133,7 @@ function rest() {
             <div><dt>Cloak</dt><dd>{{ game.cloaked ? 'Up' : 'Down' }}</dd></div>
             <div><dt>Torpedoes</dt><dd>{{ game.torpedoes }}</dd></div>
             <div><dt>Torpedo tubes</dt><dd>{{ game.torpedoRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
+            <div><dt>Warp engines</dt><dd>{{ game.warpRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
             <div><dt>Warp factor</dt><dd>{{ game.warp.toFixed(1) }}</dd></div>
             <div><dt>Klingons left</dt><dd>{{ game.klingons }}</dd></div>
             <div><dt>Brig space</dt><dd>{{ game.brigSpace }}</dd></div>
@@ -187,7 +188,7 @@ function rest() {
       <section class="panel navigation" aria-labelledby="navigation-title">
         <p class="eyebrow">HELM CONTROL</p>
         <h2 id="navigation-title">Navigation</h2>
-        <p class="hint">Course: 0° north, 90° east. Distance is in quadrants.</p>
+        <p class="hint">Course: 0° north, 90° east. Distance is in quadrants. Warp above 6 risks engine damage; travel above 9 is not implemented.</p>
         <label class="risk-confirm"><input v-model="confirmRisk" type="checkbox" /> Confirm energy and time warnings</label>
         <form class="navigation-form" @submit.prevent="run(`warp ${warpFactor}`)">
           <label>Warp factor

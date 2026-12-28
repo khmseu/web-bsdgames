@@ -57,7 +57,7 @@ Scores cover the mechanics implemented so far and are shown on victory or defeat
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
 the last Klingon surrenders. Captives score only after delivery to a starbase.
 Commands do not trigger enemy attacks, tractor beams, or other random events.
-Torpedo tube repairs progress on timed actions and take half as long while docked;
+Torpedo tube and warp engine repairs progress on timed actions and take half as long while docked;
 other device repairs and docked radio messages are not implemented. Torpedoes can destroy starbases and
 inhabited systems, with score penalties; destroying the base while docked undocks
 the ship. Torpedo misfires increase course deviation and may damage the tubes,
@@ -71,7 +71,8 @@ without firing until emergency escape is implemented, including supernovas
 triggered during a chain reaction. A burst stops before an unsupported shot; earlier shots
 remain in effect. Bursts use three torpedoes and an angle from 1 to 15 degrees,
 or fall back to a single shot when fewer than three torpedoes remain.
-Travel above warp 6, crossing
+Warp travel above factor 6 risks engine damage and a shortened trip. Travel above
+warp 9, crossing
 the galactic barrier, and entering supernova quadrants are explicitly rejected
 until their related systems are implemented.
 

@@ -257,7 +257,7 @@ test('crossing a quadrant initializes its sectors and respects the galactic barr
 
 test('navigation rejects unsupported and invalid actions without changing game state', () => {
   const game = openSector()
-  assert.match(command(game, 'warp 7'), /above warp 6/)
+  assert.match(command(game, 'warp 10'), /above warp 9/)
   const before = structuredClone(game)
   assert.match(command(game, 'move 90 1'), /not yet implemented/)
   assert.match(command(game, 'impulse 361 1'), /Course must/)
@@ -266,6 +266,42 @@ test('navigation rejects unsupported and invalid actions without changing game s
   assert.deepEqual(game, before)
   assert.match(command(game, 'warp 5'), /set to 5.0/)
   assert.match(command(game, 'impulse 90 1'), /confirm/)
+})
+
+test('high warp can shorten travel and damage engines until repaired', () => {
+  const game = openSector()
+  assert.match(command(game, 'warp 7'), /set to 7.0/)
+  const start = game.stardate
+  const result = command(game, 'move 90 0.3', values(0.34, 0.5, 0.5))
+  assert.match(result, /Warp engines damaged; travel shortened/)
+  assert.deepEqual(game.sector, [4, 7])
+  assert.ok(Math.abs(game.warpRepairAt! - start - 1.575) < 1e-9)
+  assert.match(command(game, 'damages'), /Warp engines; repair time/)
+  const before = structuredClone(game)
+  assert.match(command(game, 'move 90 0.1'), /engines are damaged/)
+  assert.deepEqual(game, before)
+  assert.match(command(game, 'rest 1.6'), /warp engine repairs complete/)
+  assert.equal(game.warpRepairAt, null)
+  assert.match(command(game, 'move 90 0.1', values(0.35)), /arrived/)
+})
+
+test('warp repairs reschedule at bases and respect mission time defeat', () => {
+  const game = openSector()
+  game.warpRepairAt = game.stardate + 2
+  game.torpedoRepairAt = game.stardate + 1
+  game.sectors[3]![5] = '#'
+  assert.match(command(game, 'dock'), /docked/)
+  assert.equal(game.warpRepairAt, game.stardate + 1)
+  assert.equal(game.torpedoRepairAt, game.stardate + 0.5)
+  assert.match(command(game, 'damages'), /Torpedo tubes[\s\S]*Warp engines/)
+  command(game, 'undock')
+  assert.equal(game.warpRepairAt, game.stardate + 2)
+  assert.equal(game.torpedoRepairAt, game.stardate + 1)
+  game.timeLeft = 1.5
+  const result = command(game, 'rest 2.5 yes')
+  assert.match(result, /torpedo tube repairs complete[\s\S]*ran out of time/)
+  assert.doesNotMatch(result, /warp engine repairs complete/)
+  assert.notEqual(game.warpRepairAt, null)
 })
 
 test('navigation warnings honor the rounded 85 percent threshold', () => {
@@ -590,8 +626,8 @@ test('computer moves validate coordinates and honor navigation warnings and canc
   docked.docked = true
   assert.match(command(docked, 'c move /4,7'), /docked/)
   docked.docked = false
-  docked.warp = 7
-  assert.match(command(docked, 'c move /4,7'), /above factor 6/)
+  docked.warp = 10
+  assert.match(command(docked, 'c move /4,7'), /above factor 9/)
 })
 
 test('computer moves can cross into a target quadrant', () => {

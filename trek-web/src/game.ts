@@ -45,6 +45,7 @@ export interface Game {
   energy: number
   torpedoes: number
   torpedoRepairAt: number | null
+  warpRepairAt: number | null
   shields: number
   shieldsUp: boolean
   cloaked: boolean
@@ -171,7 +172,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     length, skill, galaxy, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0,
     klingonPower,
-    energy: 5000, torpedoes: 10, torpedoRepairAt: null, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
+    energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
     crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
   }
 }
@@ -378,18 +379,26 @@ function callForHelp(game: Game, random: () => number): string {
 
 function setDocked(game: Game, docked: boolean): void {
   if (game.docked === docked) return
-  if (game.torpedoRepairAt !== null) {
-    game.torpedoRepairAt = game.stardate + (game.torpedoRepairAt - game.stardate) * (docked ? 0.5 : 2)
+  for (const device of ['torpedoRepairAt', 'warpRepairAt'] as const) {
+    const date = game[device]
+    if (date !== null) game[device] = game.stardate + (date - game.stardate) * (docked ? 0.5 : 2)
   }
   game.docked = docked
 }
 
 function damageReport(game: Game): string {
-  if (game.torpedoRepairAt === null) return 'Damage control report: All tracked devices functional.'
-  const remaining = Math.max(0, game.torpedoRepairAt - game.stardate)
-  const flight = remaining * (game.docked ? 2 : 1)
-  const docked = remaining * (game.docked ? 1 : 0.5)
-  return `Damage control report: Torpedo tubes; repair time ${flight.toFixed(2)} stardates in flight, ${docked.toFixed(2)} docked.`
+  const devices = [
+    ['Torpedo tubes', game.torpedoRepairAt],
+    ['Warp engines', game.warpRepairAt],
+  ] as const
+  const reports = devices.flatMap(([name, date]) => {
+    if (date === null) return []
+    const remaining = Math.max(0, date - game.stardate)
+    const flight = remaining * (game.docked ? 2 : 1)
+    const docked = remaining * (game.docked ? 1 : 0.5)
+    return [`${name}; repair time ${flight.toFixed(2)} stardates in flight, ${docked.toFixed(2)} docked.`]
+  })
+  return `Damage control report: ${reports.length ? reports.join('\n') : 'All tracked devices functional.'}`
 }
 
 function setShields(game: Game, up: boolean): string {
@@ -565,12 +574,19 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
   return { supported: true, messages }
 }
 
-function advanceTime(game: Game, elapsed: number): { outOfTime: boolean; repaired: boolean } {
+function advanceTime(game: Game, elapsed: number): { outOfTime: boolean; repaired: string[] } {
   const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
-  const repaired = elapsed > 0 && game.torpedoRepairAt !== null &&
-    game.torpedoRepairAt < game.stardate + elapsed &&
-    game.torpedoRepairAt < game.stardate + game.timeLeft
-  if (repaired) game.torpedoRepairAt = null
+  const repaired: { date: number; message: string }[] = []
+  for (const [device, message] of [
+    ['torpedoRepairAt', 'Scotty reports torpedo tube repairs complete.'],
+    ['warpRepairAt', 'Scotty reports warp engine repairs complete.'],
+  ] as const) {
+    const date = game[device]
+    if (elapsed > 0 && date !== null && date < game.stardate + elapsed && date < game.stardate + game.timeLeft) {
+      repaired.push({ date, message })
+      game[device] = null
+    }
+  }
   game.stardate += elapsed
   game.timeLeft -= elapsed
   if (!outOfTime && elapsed > 0) {
@@ -580,13 +596,13 @@ function advanceTime(game: Game, elapsed: number): { outOfTime: boolean; repaire
     game.shields = Math.trunc(game.shields + (1500 - game.shields) * regenerated)
     game.energy = Math.trunc(game.energy + (5000 - game.energy) * regenerated)
   }
-  return { outOfTime, repaired }
+  return { outOfTime, repaired: repaired.sort((a, b) => a.date - b.date).map(item => item.message) }
 }
 
 function finishTimedAction(game: Game, message: string, elapsed: number): string {
   const { outOfTime, repaired } = advanceTime(game, elapsed)
   const messages = [message]
-  if (repaired) messages.push('Scotty reports torpedo tube repairs complete.')
+  messages.push(...repaired)
   if (outOfTime) messages.push(lose(game, 'time'))
   else if (game.energy <= 0) messages.push(lose(game, 'energy'))
   return messages.join('\n')
@@ -857,7 +873,8 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
   if (!Number.isInteger(course) || course < 0 || course > 360 || !Number.isFinite(distance) || distance <= 0 || distance > 15) {
     return 'Course must be an integer from 0 to 360; distance must be greater than 0 and at most 15 quadrants.'
   }
-  if (engine === 'warp' && game.warp > 6) return 'Warp travel above factor 6 is not yet implemented.'
+  if (engine === 'warp' && game.warpRepairAt !== null) return 'Warp engines are damaged.'
+  if (engine === 'warp' && game.warp > 9) return 'Warp travel above factor 9 is not yet implemented.'
   const speed = engine === 'warp' ? game.warp ** 2 / 10 : 0.095
   const estimatedPower = engine === 'warp' ? (distance + 0.05) * game.warp ** 3 : Math.trunc(20 + 100 * distance)
   const energyPercent = Math.floor(100 * estimatedPower / game.energy + 0.5)
@@ -870,6 +887,12 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
     return `Warning: this course would use ${warnings.join(' and ')}. Add yes to confirm or no to cancel.`
   }
 
+  let warpDamage = 0
+  if (engine === 'warp' && game.warp > 6 && randomInt(random, 100) < 20 + 15 * (game.warp - 6)) {
+    const fraction = randomValue(random)
+    distance *= fraction
+    warpDamage = (fraction + 1) * game.warp * (randomValue(random) + 0.25) * 0.2
+  }
   const angle = course * 0.0174532925
   let dx = -Math.cos(angle)
   let dy = Math.sin(angle)
@@ -930,10 +953,14 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
   game.sector = sector
   sortEnemies(game.enemies, sector)
   game.energy = energy
+  if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
   const prefix = stopped ? 'Computer reports navigation error; Enterprise stopped' : 'Enterprise arrived'
   const { outOfTime, repaired } = advanceTime(game, elapsed)
-  const messages = [`${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`]
-  if (repaired) messages.push('Scotty reports torpedo tube repairs complete.')
+  const messages = [
+    ...(warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []),
+    `${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`,
+    ...repaired,
+  ]
   if (outOfTime) messages.push(lose(game, 'time'))
   else if (game.energy <= 0) messages.push(lose(game, 'energy'))
   return messages.join('\n')
@@ -1011,7 +1038,7 @@ export function command(game: Game, input: string, random = Math.random): string
     const factor = Number(args[0])
     if (factor < 1 || factor > 10) return 'Warp factor must be between 1 and 10.'
     game.warp = factor
-    return `Warp factor set to ${factor.toFixed(1)}.${factor > 6 ? ' Travel above warp 6 is not yet implemented.' : ''}`
+    return `Warp factor set to ${factor.toFixed(1)}.${factor > 9 ? ' Travel above warp 9 is not yet implemented.' : ''}`
   }
   if (matches('m', 'move') || matches('i', 'impulse')) {
     if (args.length < 2 || args.length > 3 || args.slice(0, 2).some(arg => arg === '' || !Number.isFinite(Number(arg))) ||
