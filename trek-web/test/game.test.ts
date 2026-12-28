@@ -1080,6 +1080,31 @@ test('novas destroy adjacent bases and inhabited systems with score penalties', 
   assert.match(score, /TOTAL: -1055/)
 })
 
+test('novas can trigger neighboring stars in sector order', () => {
+  const game = openSector()
+  const q = game.galaxy[3]![3]!
+  Object.assign(q, { stars: 2, system: null, holes: 0 })
+  game.sectors[4]![7] = '*'
+  game.sectors[3]![7] = '*'
+  const result = command(game, 't 90', values(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5))
+  assert.match(result, /Star at 4,7 went nova[\s\S]*Star at 3,7 went nova/)
+  assert.equal(q.stars, 0)
+  assert.equal(game.starsDestroyed, 2)
+  assert.equal(game.sectors[3]![7], '.')
+  assert.equal(game.sectors[4]![7], '.')
+})
+
+test('an unsupported supernova in a chain leaves the entire shot unchanged', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[3]![3]!, { stars: 2, system: null })
+  game.sectors[4]![7] = '*'
+  game.sectors[3]![7] = '*'
+  const before = structuredClone(game)
+  const result = command(game, 't 90', values(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0))
+  assert.match(result, /supernova effects are not yet implemented/)
+  assert.deepEqual(game, before)
+})
+
 test('nova destruction of a docked base undocks before hitting the ship', () => {
   const game = openSector()
   game.galaxy[3]![3]!.bases = 1

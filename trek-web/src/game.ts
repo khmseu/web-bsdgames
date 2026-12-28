@@ -423,6 +423,44 @@ function destroySystem(game: Game, x: number, y: number): string {
   return `Inhabited starsystem ${name} at ${x},${y} destroyed.`
 }
 
+function resolveNova(game: Game, x: number, y: number, random: () => number): { supported: boolean; messages: string[] } {
+  if (randomInt(random, 100) < 15) return { supported: true, messages: [`Star at ${x},${y} failed to nova.`] }
+  if (randomInt(random, 100) < 5) return { supported: false, messages: [] }
+  const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
+  const hole = randomInt(random, 4) === 0
+  game.sectors[x]![y] = hole ? ' ' : '.'
+  q.stars--
+  if (hole) q.holes++
+  game.starsDestroyed++
+  const messages = [`Star at ${x},${y} went nova${hole ? ', leaving a black hole' : ''}.`]
+  for (let i = Math.max(0, x - 1); i <= Math.min(9, x + 1); i++) {
+    for (let j = Math.max(0, y - 1); j <= Math.min(9, y + 1); j++) {
+      const cell = game.sectors[i]![j]!
+      if (cell === 'E') {
+        const absorbed = game.shieldsUp ? Math.min(game.shields, 2000) : 0
+        game.shields -= absorbed
+        game.energy -= 2000 - absorbed
+        messages.push(`Enterprise hit by nova: shields absorb ${absorbed}, energy hit ${2000 - absorbed}.`)
+        if (game.energy <= 0) messages.push(lose(game, 'nova'))
+      } else if (cell === 'K') {
+        const index = game.enemies.findIndex(enemy => enemy.x === i && enemy.y === j)
+        if (index < 0) throw new Error('Nova hit a Klingon absent from the enemy list.')
+        messages.push(...destroyKlingon(game, index))
+      } else if (cell === '#') {
+        messages.push(destroyBase(game, i, j))
+      } else if (cell === '@') {
+        messages.push(destroySystem(game, i, j))
+      } else if (cell === '*') {
+        const next = resolveNova(game, i, j, random)
+        if (!next.supported) return next
+        messages.push(...next.messages)
+      }
+      if (game.won || game.lost) return { supported: true, messages }
+    }
+  }
+  return { supported: true, messages }
+}
+
 function advanceTime(game: Game, elapsed: number): { outOfTime: boolean; repaired: boolean } {
   const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
   const repaired = elapsed > 0 && game.torpedoRepairAt !== null &&
@@ -626,19 +664,25 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
       break
     }
   }
-  let nova: 'failed' | 'empty' | 'hole' | null = null
+  let novaRolls: number[] | null = null
   if (hit === '*') {
-    if (randomInt(random, 100) < 15) {
-      nova = 'failed'
-    } else {
-      const supernova = randomInt(random, 100) < 5
-      const adjacent = game.sectors.some((row, i) => row.some((cell, j) =>
-        (i !== hitX || j !== hitY) && Math.abs(i - hitX) <= 1 && Math.abs(j - hitY) <= 1 && cell === '*',
-      ))
-      if (supernova || adjacent) {
-        return { text: `Torpedo collision with ${hit} at ${hitX},${hitY}: nova effects are not yet implemented; no torpedo fired.`, fired: false }
-      }
-      nova = randomInt(random, 4) === 0 ? 'hole' : 'empty'
+    const preview: Game = {
+      ...game,
+      galaxy: game.galaxy.map(row => row.map(q => ({ ...q }))),
+      sectors: game.sectors.map(row => [...row]),
+      enemies: game.enemies.map(enemy => ({ ...enemy })),
+    }
+    if (repairDuration > 0) preview.torpedoRepairAt = preview.stardate + repairDuration
+    if (!preview.docked) preview.torpedoes--
+    novaRolls = []
+    const rolls = novaRolls
+    const outcome = resolveNova(preview, hitX, hitY, () => {
+      const value = randomValue(random)
+      rolls.push(value)
+      return value
+    })
+    if (!outcome.supported) {
+      return { text: `Torpedo collision with ${hit} at ${hitX},${hitY}: supernova effects are not yet implemented; no torpedo fired.`, fired: false }
     }
   }
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
@@ -646,7 +690,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
   if (hit === '@' && (q.system === null || q.stars <= 0)) throw new Error('Torpedo hit an inhabited system absent from the quadrant.')
   const enemyIndex = hit === 'K' ? game.enemies.findIndex(enemy => enemy.x === hitX && enemy.y === hitY) : -1
   if (hit === 'K' && enemyIndex < 0) throw new Error('Torpedo hit a Klingon absent from the enemy list.')
-  if (hit !== null && hit !== 'K' && hit !== ' ' && hit !== '#' && hit !== '@' && !nova) {
+  if (hit !== null && hit !== 'K' && hit !== ' ' && hit !== '#' && hit !== '@' && !novaRolls) {
     throw new Error(`Unexpected torpedo collision with ${hit} at ${hitX},${hitY}.`)
   }
   const damage = enemyIndex >= 0 ? 500 + randomInt(random, 501) : 0
@@ -656,35 +700,11 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
   if (repairDuration > 0) messages.splice(1, 0, 'Torpedo tubes damaged.')
   if (hit === null) {
     messages.push('Torpedo missed.')
-  } else if (nova === 'failed') {
-    messages.push(`Star at ${hitX},${hitY} failed to nova.`)
-  } else if (nova) {
-    game.sectors[hitX]![hitY] = nova === 'hole' ? ' ' : '.'
-    q.stars--
-    if (nova === 'hole') q.holes++
-    game.starsDestroyed++
-    messages.push(`Star at ${hitX},${hitY} went nova${nova === 'hole' ? ', leaving a black hole' : ''}.`)
-    for (let i = Math.max(0, hitX - 1); i <= Math.min(9, hitX + 1); i++) {
-      for (let j = Math.max(0, hitY - 1); j <= Math.min(9, hitY + 1); j++) {
-        const cell = game.sectors[i]![j]!
-        if (cell === 'E') {
-          const absorbed = game.shieldsUp ? Math.min(game.shields, 2000) : 0
-          game.shields -= absorbed
-          game.energy -= 2000 - absorbed
-          messages.push(`Enterprise hit by nova: shields absorb ${absorbed}, energy hit ${2000 - absorbed}.`)
-          if (game.energy <= 0) messages.push(lose(game, 'nova'))
-        } else if (cell === 'K') {
-          const index = game.enemies.findIndex(enemy => enemy.x === i && enemy.y === j)
-          if (index < 0) throw new Error('Nova hit a Klingon absent from the enemy list.')
-          messages.push(...destroyKlingon(game, index))
-        } else if (cell === '#') {
-          messages.push(destroyBase(game, i, j))
-        } else if (cell === '@') {
-          messages.push(destroySystem(game, i, j))
-        }
-        if (game.won || game.lost) return { text: messages.join('\n'), fired: true }
-      }
-    }
+  } else if (novaRolls) {
+    let index = 0
+    const outcome = resolveNova(game, hitX, hitY, () => novaRolls[index++]!)
+    if (!outcome.supported || index !== novaRolls.length) throw new Error('Nova replay did not match its preview.')
+    messages.push(...outcome.messages)
   } else if (hit === ' ') {
     messages.push('Torpedo disappears into a black hole.')
   } else if (hit === '#') {
