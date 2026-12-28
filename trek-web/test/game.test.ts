@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { chartCell, command, condition, longScan, newGame, shortScan, startMission } from '../src/game.ts'
+import { chartCell, command, condition, longScan, newGame, shortScan, startMission, startSeededMission } from '../src/game.ts'
 import type { Game, Length, Sector, Skill } from '../src/game.ts'
 
 function seeded(seed: number) {
@@ -56,6 +56,17 @@ test('opening Klingon attacks are opt-in and follow the initial scan', () => {
   assert.equal(challenged.scan, shortScan(expected))
   assert.match(challenged.openingReport.join('\n'), /Klingon attack/)
   assert.ok(challenged.game.energy < expected.energy || challenged.game.shields < expected.shields)
+})
+
+test('status reports reproducible mission settings, including unknown legacy values', () => {
+  const game = startSeededMission('short', 'novice', 0, true).game
+  const before = structuredClone(game)
+  assert.match(command(game, 'status'), /Mission seed 0\s+Opening attack enabled/)
+  assert.deepEqual(game, before)
+  game.missionSeed = null
+  game.seedOpeningAttack = null
+  assert.match(command(game, 'status'), /Mission seed unknown\s+Opening attack unknown/)
+  assert.doesNotMatch(command(newGame('short', 'novice', seeded(1)), 'status'), /Mission seed/)
 })
 
 test('high generated enemy counts follow the original signed-char fallback', () => {

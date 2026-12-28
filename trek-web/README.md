@@ -10,8 +10,8 @@ feature through `startSeededMission(length, skill, seed, openingAttack)`.
 New seeded saves also retain the original seed and opening-attack choice.
 Version 18 seeded saves continue their random stream but cannot recover the
 original seed; version 19 saves do not retain the opening-attack choice.
-The ship status panel shows these settings, and loading a seeded save restores
-the available settings in the new-mission form.
+The ship status panel and `status` command show these settings, and loading a
+seeded save restores the available settings in the new-mission form.
 The web generator does not reproduce the original C library's random sequence.
 
 ```sh

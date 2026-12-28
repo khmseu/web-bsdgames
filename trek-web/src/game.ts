@@ -366,6 +366,9 @@ export function status(game: Game): string {
       `Delivered captives ${game.captivesDelivered} / ${exchangeCaptivesRequired(game)} required for exchange`,
     ] : []),
     `Length ${game.length}   Skill ${game.skill}`,
+    ...(game.randomState !== null ? [
+      `Mission seed ${game.missionSeed ?? 'unknown'}   Opening attack ${game.seedOpeningAttack === null ? 'unknown' : game.seedOpeningAttack ? 'enabled' : 'disabled'}`,
+    ] : []),
   ].join('\n')
 }
 
