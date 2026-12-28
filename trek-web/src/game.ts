@@ -135,6 +135,10 @@ export function shipLimits(game: Game): { energy: number; shields: number; torpe
 
 const lengths: Record<Length, number> = { short: 1, medium: 2, long: 4 }
 const skills: Skill[] = ['novice', 'fair', 'good', 'expert', 'commodore', 'impossible']
+export function exchangeCaptivesRequired(game: Game): number {
+  return 20 * (skills.indexOf(game.skill) + 1)
+}
+
 const systems = [
   'Talos IV', 'Rigel III', 'Deneb VII', 'Canopus V', 'Icarus I',
   'Prometheus II', 'Omega VII', 'Elysium I', 'Scalos IV', 'Procyon IV',
@@ -543,7 +547,7 @@ function abandon(game: Game, random: () => number): string {
       messages.push(`Crew beams down to ${system}.`)
     }
   }
-  if (game.baseLocations.length === 0 || game.captivesDelivered < 20 * (skills.indexOf(game.skill) + 1)) {
+  if (game.baseLocations.length === 0 || game.captivesDelivered < exchangeCaptivesRequired(game)) {
     messages.push(lose(game, 'captured'))
     return messages.join('\n')
   }
