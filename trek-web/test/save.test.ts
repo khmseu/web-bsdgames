@@ -60,7 +60,27 @@ test('seeded random state is validated and version 17 saves migrate', () => {
   delete saved.game.randomState
   assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
   saved.version = 17
-  assert.deepEqual(parseMission(JSON.stringify(saved)), { ...game, randomState: null })
+  assert.deepEqual(parseMission(JSON.stringify(saved)), { ...game, missionSeed: null, randomState: null })
+})
+
+test('mission seeds survive saves and older seeded saves retain their random stream', () => {
+  const game = startSeededMission('short', 'novice', 4294967295).game
+  assert.equal(parseMission(serializeMission(game)).missionSeed, 4294967295)
+  const saved = JSON.parse(serializeMission(game))
+  for (const value of [-1, 0x100000000, 1.5, '1']) {
+    saved.game.missionSeed = value
+    assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  }
+  saved.game.missionSeed = game.missionSeed
+  saved.game.randomState = null
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  saved.version = 18
+  saved.game.randomState = game.randomState
+  delete saved.game.missionSeed
+  const migrated = parseMission(JSON.stringify(saved))
+  assert.equal(migrated.missionSeed, null)
+  assert.equal(command(migrated, 'torpedo 90'), command(game, 'torpedo 90'))
+  assert.deepEqual(migrated, { ...game, missionSeed: null })
 })
 
 test('mission imports reject impossible Klingon power values', () => {

@@ -90,6 +90,7 @@ export interface Game {
   systemDistressAt: number | null
   snapshotAt: number | null
   snapshotTaken: boolean
+  missionSeed: number | null
   randomState: number | null
   systemDistresses: SystemDistress[]
   pendingSystemLosses: { quadrant: [number, number]; system: string }[]
@@ -303,6 +304,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     systemDistressAt: scheduleBaseAttack(stardate, length, random),
     snapshotAt: scheduleSupernova(stardate, length, random),
     snapshotTaken: false,
+    missionSeed: null,
     randomState: null,
     systemDistresses: [],
     pendingSystemLosses: [],
@@ -334,6 +336,7 @@ export function startSeededMission(length: Length, skill: Skill, seed: number, o
     state = nextRandomState(state)
     return state / 0x100000000
   }, openingAttack)
+  mission.game.missionSeed = seed
   mission.game.randomState = state
   mission.briefing += `\nMission seed: ${seed}.`
   return mission
