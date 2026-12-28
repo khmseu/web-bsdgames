@@ -76,7 +76,8 @@ The distress list reports no active calls; distress events are not implemented.
 Device repair schedules progress on timed actions and take half as long while docked.
 Only torpedo tubes and warp engines can currently be damaged by gameplay.
 Damaged scanners, phasers, impulse engines, shield and cloak controls, computer,
-and subspace radio are unavailable until repaired; other device effects and
+and subspace radio are unavailable until repaired. Damaged life support consumes
+reserves while undocked; repairs or docking replenish them. Other device effects and
 docked radio messages are not implemented. Torpedoes can destroy starbases and
 inhabited systems, with score penalties; destroying the base while docked undocks
 the ship. Torpedo misfires increase course deviation and may damage the tubes,

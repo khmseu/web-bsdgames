@@ -73,6 +73,7 @@ export interface Game {
   torpedoRepairAt: number | null
   warpRepairAt: number | null
   deviceRepairs: Record<Device, number | null>
+  lifeSupportReserves: number
   shields: number
   shieldsUp: boolean
   cloaked: boolean
@@ -83,7 +84,7 @@ export interface Game {
   won: boolean
   selfDestructed: boolean
   promotion: string | null
-  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | 'destruct' | null
+  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | 'destruct' | 'lifeSupport' | null
   warp: number
   showScanStatus: boolean
 }
@@ -202,7 +203,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     length, skill, galaxy, baseLocations, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
     klingonPower,
-    energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), shields: 1500, shieldsUp: true, cloaked: false, docked: false,
+    energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: (6 - skillValue) * 2, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
     crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, selfDestructed: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
   }
 }
@@ -219,6 +220,7 @@ export function status(game: Game): string {
     `Position ${game.quadrant.join(',')}/${game.sector.join(',')}   Warp ${game.warp.toFixed(1)}`,
     `Energy ${game.energy}   Torpedoes ${game.torpedoes}   Shields ${game.deviceRepairs.shields !== null ? 'damaged' : game.shieldsUp ? 'up' : 'down'}, ${Math.floor(game.shields / 15)}%`,
     `Cloaking device ${game.cloaked ? 'up' : 'down'}`,
+    `Life support ${game.deviceRepairs.lifeSupport === null ? 'active' : `damaged, reserves ${game.lifeSupportReserves.toFixed(2)}`}`,
     `Klingons left ${game.klingons}   Time left ${game.timeLeft.toFixed(2)}`,
     `Crew ${game.crew}   Brig space ${game.brigSpace}   Klingon power ${game.klingonPower}`,
     `Length ${game.length}   Skill ${game.skill}`,
@@ -351,6 +353,7 @@ function dock(game: Game): string {
   game.torpedoes = 10
   game.shields = 1500
   game.crew = 387
+  game.lifeSupportReserves = (5 - skills.indexOf(game.skill)) * 2
   game.captivesDelivered += 400 - game.brigSpace
   game.brigSpace = 400
   game.shieldsUp = false
@@ -475,6 +478,7 @@ export function lossDescription(reason: NonNullable<Game['lost']>): string {
   if (reason === 'warp') return 'ship hull imploded at high warp'
   if (reason === 'star') return 'destroyed in a star collision'
   if (reason === 'destruct') return 'self-destruct sequence completed'
+  if (reason === 'lifeSupport') return 'life support reserves exhausted'
   if (reason === 'nova' || reason === 'supernova') return `destroyed by a ${reason}`
   return `ran out of ${reason}`
 }
@@ -663,12 +667,13 @@ function advanceTime(game: Game, elapsed: number, spaceWarp = false): { outOfTim
       repaired.push({ date, message })
       game[device] = null
     }
-    for (const device of Object.keys(deviceNames) as Device[]) {
-      const date = game.deviceRepairs[device]
-      if (elapsed > 0 && date !== null && date < game.stardate + elapsed && date < game.stardate + game.timeLeft) {
-        repaired.push({ date, message: `${deviceNames[device]} repairs complete.` })
-        game.deviceRepairs[device] = null
-      }
+  }
+  for (const device of Object.keys(deviceNames) as Device[]) {
+    const date = game.deviceRepairs[device]
+    if (elapsed > 0 && date !== null && date < game.stardate + elapsed && date < game.stardate + game.timeLeft) {
+      repaired.push({ date, message: `${deviceNames[device]} repairs complete.` })
+      game.deviceRepairs[device] = null
+      if (device === 'lifeSupport') game.lifeSupportReserves = (5 - skills.indexOf(game.skill)) * 2
     }
   }
   game.stardate += elapsed
@@ -679,6 +684,7 @@ function advanceTime(game: Game, elapsed: number, spaceWarp = false): { outOfTim
     const regenerated = 1 - Math.exp(-regenFactor * elapsed)
     game.shields = Math.trunc(game.shields + (1500 - game.shields) * regenerated)
     game.energy = Math.trunc(game.energy + (5000 - game.energy) * regenerated)
+    if (!game.docked && game.deviceRepairs.lifeSupport !== null) game.lifeSupportReserves -= elapsed
   }
   return { outOfTime, repaired: repaired.sort((a, b) => a.date - b.date).map(item => item.message) }
 }
@@ -688,6 +694,7 @@ function finishTimedAction(game: Game, message: string, elapsed: number): string
   const messages = [message]
   messages.push(...repaired)
   if (outOfTime) messages.push(lose(game, 'time'))
+  else if (game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
   else if (game.energy <= 0) messages.push(lose(game, 'energy'))
   return messages.join('\n')
 }
@@ -1138,6 +1145,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   const { outOfTime, repaired } = advanceTime(game, elapsed)
   messages.push(`${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`, ...repaired)
   if (outOfTime) messages.push(lose(game, 'time'))
+  else if (game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
   else if (game.energy <= 0) messages.push(lose(game, 'energy'))
   else if (!emergency && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
     messages.push(emergencyOverride(game, random))

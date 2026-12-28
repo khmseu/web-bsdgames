@@ -256,6 +256,7 @@ function destruct() {
             <div><dt>Energy</dt><dd>{{ game.energy }}</dd></div>
             <div><dt>Shields</dt><dd>{{ game.deviceRepairs.shields !== null ? 'Damaged' : game.shieldsUp ? 'Up' : 'Down' }} / {{ game.shields }}</dd></div>
             <div><dt>Cloak</dt><dd>{{ game.cloaked ? 'Up' : 'Down' }}</dd></div>
+            <div><dt>Life support</dt><dd>{{ game.deviceRepairs.lifeSupport === null ? 'Active' : `Damaged / ${game.lifeSupportReserves.toFixed(2)} stardates` }}</dd></div>
             <div><dt>Torpedoes</dt><dd>{{ game.torpedoes }}</dd></div>
             <div><dt>Torpedo tubes</dt><dd>{{ game.torpedoRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
             <div><dt>Warp engines</dt><dd>{{ game.warpRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>

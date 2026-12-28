@@ -1308,6 +1308,34 @@ test('damaged bridge devices reject their commands until repaired', () => {
   assert.match(command(game, 'cloak up'), /raised/)
 })
 
+test('damaged life support consumes reserves and fails only below zero', () => {
+  const game = openSector()
+  game.lifeSupportReserves = 1
+  game.deviceRepairs.lifeSupport = game.stardate + 3
+  assert.match(command(game, 'rest 1'), /Rested/)
+  assert.equal(game.lifeSupportReserves, 0)
+  assert.match(command(game, 'rest 0.1'), /life support reserves exhausted/)
+  assert.equal(game.lost, 'lifeSupport')
+  assert.match(command(game, 'computer score'), /Penalty for getting killed: -500/)
+})
+
+test('repairing life support or docking replenishes reserves', () => {
+  const repaired = openSector()
+  repaired.lifeSupportReserves = 0.5
+  repaired.deviceRepairs.lifeSupport = repaired.stardate + 0.1
+  assert.match(command(repaired, 'rest 0.2'), /Life support repairs complete/)
+  assert.equal(repaired.lifeSupportReserves, 10)
+  const docked = openSector()
+  addCurrentBase(docked)
+  docked.sectors[4]![6] = '#'
+  docked.lifeSupportReserves = 0.5
+  docked.deviceRepairs.lifeSupport = docked.stardate + 3
+  command(docked, 'dock')
+  assert.equal(docked.lifeSupportReserves, 10)
+  command(docked, 'rest 1')
+  assert.equal(docked.lifeSupportReserves, 10)
+})
+
 test('tube repairs complete during warp travel', () => {
   const game = openSector()
   game.torpedoRepairAt = game.stardate + 0.05
