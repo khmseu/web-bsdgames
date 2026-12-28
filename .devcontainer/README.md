@@ -1,0 +1,14 @@
+# Development container
+
+Open `bsdgames.code-workspace` in VS Code and select **Dev Containers: Reopen in
+Container**. Docker and the VS Code Dev Containers extension are required.
+
+The container uses Debian Bookworm with Node.js 24 and npm. It includes the
+standard compiler and Debian packaging tools, including `debuild`, `dpkg-buildpackage`,
+`debhelper`, `dh_make`, `lintian`, `quilt`, and `equivs`. The `node` user has
+passwordless sudo for installing additional development dependencies.
+
+The Vue - Official and ESLint extensions are installed in the container. Add
+TypeScript, Vue, and other JavaScript tools to each application's own
+`package.json`; they are not installed globally. Port 5173 is forwarded for
+the default Vite development server.
