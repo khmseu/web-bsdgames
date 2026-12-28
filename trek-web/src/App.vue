@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { chartCell, command, condition, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, newGame, shortScan } from './game'
+import { chartCell, command, condition, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, newGame, shipName, shortScan } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
@@ -230,7 +230,7 @@ function destruct() {
     </section>
 
     <template v-if="game">
-      <p v-if="game.won" class="notice" role="status">Mission complete. <template v-if="game.selfDestructed">The Enterprise was destroyed. </template><template v-if="game.promotion">{{ game.promotion }} </template>Start a new mission to play again.</p>
+      <p v-if="game.won" class="notice" role="status">Mission complete. <template v-if="game.selfDestructed">The {{ shipName(game) }} was destroyed. </template><template v-if="game.promotion">{{ game.promotion }} </template>Start a new mission to play again.</p>
       <p v-if="game.lost" class="notice" role="status">Mission failed: {{ lossDescription(game.lost) }}. Start a new mission to play again.</p>
       <div class="dashboard">
         <section class="panel" aria-labelledby="scan-title">
@@ -240,12 +240,12 @@ function destruct() {
           </div>
           <div v-if="game.deviceRepairs.shortScan === null" class="sector-grid" role="grid" aria-label="Sector map">
             <div v-for="(row, x) in game.sectors" :key="x" role="row" class="sector-row">
-              <span v-for="(cell, y) in row" :key="y" role="gridcell" :class="['sector', { ship: cell === 'E', enemy: cell === 'K' }]" :aria-label="`${x},${y}: ${labels[cell]}`" :title="`${x},${y}: ${labels[cell]}`">{{ cell === ' ' ? '○' : cell }}</span>
+              <span v-for="(cell, y) in row" :key="y" role="gridcell" :class="['sector', { ship: cell === 'E', enemy: cell === 'K' }]" :aria-label="`${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`" :title="`${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`">{{ cell === ' ' ? '○' : cell }}</span>
             </div>
           </div>
           <p v-else class="notice">Short-range scanners are damaged. Use a visual scan to inspect adjacent sectors.</p>
           <p v-if="game.deviceRepairs.shortScan === null && localSystem">{{ localSystem }}</p>
-          <p class="legend">E Enterprise &nbsp; K Klingon &nbsp; # Starbase &nbsp; @ System &nbsp; * Star &nbsp; ○ Black hole</p>
+          <p class="legend">E {{ shipName(game) }} &nbsp; K Klingon &nbsp; # Starbase &nbsp; @ System &nbsp; * Star &nbsp; ○ Black hole</p>
           <form class="navigation-form" @submit.prevent="run(`visual ${visualDirection}`)">
             <label>Visual scan direction
               <input v-model.number="visualDirection" type="number" min="0" max="360" step="1" required />
@@ -255,13 +255,13 @@ function destruct() {
           <p class="hint">Visual scans take 0.05 stardates and report three adjacent sectors.</p>
         </section>
         <section class="panel" aria-labelledby="status-title">
-          <p class="eyebrow">USS ENTERPRISE</p><h2 id="status-title">Ship status</h2>
+          <p class="eyebrow">{{ shipName(game) }}</p><h2 id="status-title">Ship status</h2>
           <dl>
             <div><dt>Stardate</dt><dd>{{ game.stardate.toFixed(2) }}</dd></div>
             <div><dt>Position</dt><dd>{{ game.quadrant.join(',') }} / {{ game.sector.join(',') }}</dd></div>
             <div><dt>Energy</dt><dd>{{ game.energy }}</dd></div>
             <div><dt>Shields</dt><dd>{{ game.deviceRepairs.shields !== null ? 'Damaged' : game.shieldsUp ? 'Up' : 'Down' }} / {{ game.shields }}</dd></div>
-            <div><dt>Cloak</dt><dd>{{ game.cloaked ? 'Up' : 'Down' }}</dd></div>
+            <div><dt>Cloak</dt><dd>{{ game.ship === 'fairie' ? 'Unavailable' : game.cloaked ? 'Up' : 'Down' }}</dd></div>
             <div><dt>Life support</dt><dd>{{ game.deviceRepairs.lifeSupport === null ? 'Active' : `Damaged / ${game.lifeSupportReserves.toFixed(2)} stardates` }}</dd></div>
             <div><dt>Torpedoes</dt><dd>{{ game.torpedoes }}</dd></div>
             <div><dt>Torpedo tubes</dt><dd>{{ game.torpedoRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
@@ -285,7 +285,7 @@ function destruct() {
             <button @click="run(`shield ${game.shieldsUp ? 'down' : 'up'}`)">
               {{ game.shieldsUp ? 'Lower shields' : 'Raise shields' }}
             </button>
-            <button @click="run(`cloak ${game.cloaked ? 'down' : 'up'}`)">
+            <button :disabled="game.ship === 'fairie'" @click="run(`cloak ${game.cloaked ? 'down' : 'up'}`)">
               {{ game.cloaked ? 'Lower cloak' : 'Raise cloak' }}
             </button>
             <button @click="run(game.docked ? 'undock' : 'dock')">

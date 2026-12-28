@@ -294,7 +294,7 @@ export function status(game: Game): string {
     `Stardate ${game.stardate.toFixed(2)}   Condition ${condition(game)}`,
     `Position ${game.quadrant.join(',')}/${game.sector.join(',')}   Warp ${game.warp.toFixed(1)}`,
     `Energy ${game.energy}   Torpedoes ${game.torpedoes}   Shields ${game.deviceRepairs.shields !== null ? 'damaged' : game.shieldsUp ? 'up' : 'down'}, ${Math.floor(100 * game.shields / limits.shields)}%`,
-    `Cloaking device ${game.cloaked ? 'up' : 'down'}`,
+    `Cloaking device ${game.ship === 'fairie' ? 'unavailable' : game.cloaked ? 'up' : 'down'}`,
     `Life support ${game.deviceRepairs.lifeSupport === null ? 'active' : `damaged, reserves ${game.lifeSupportReserves.toFixed(2)}`}`,
     `Klingons left ${game.klingons}   Time left ${game.timeLeft.toFixed(2)}`,
     `Crew ${game.crew}   Brig space ${game.brigSpace}   Klingon power ${game.klingonPower}`,
