@@ -1154,6 +1154,32 @@ test('time defeat during rest happens before regeneration', () => {
   assert.equal(game.lost, 'time')
 })
 
+test('cloaked long rests still check time at periodic attack events', () => {
+  const game = combatSector()
+  game.cloaked = true
+  game.cloakReady = true
+  game.timeLeft = 0.6
+  const start = game.stardate
+  const energy = game.energy
+  const power = game.enemies[0]!.power
+  const output = command(game, 'rest 1.5 yes', values())
+  assert.match(output, /ran out of time/)
+  assert.doesNotMatch(output, /Klingon attack/)
+  assert.equal(game.stardate, start + 1)
+  assert.equal(game.energy, energy)
+  assert.equal(game.enemies[0]!.power, power)
+
+  const safe = openSector()
+  safe.cloaked = true
+  safe.cloakReady = true
+  safe.snapshotAt = safe.stardate + 0.75
+  const safeStart = safe.stardate
+  assert.match(command(safe, 'rest 1.1', values(0.5)), /Rested for 1.10/)
+  assert.equal(safe.snapshotTaken, true)
+  assert.ok(Math.abs(safe.stardate - safeStart - 1.1) < 1e-9)
+  assert.equal(safe.energy, Math.trunc(3900 + 1100 * (1 - Math.exp(-0.2 * 1.1))))
+})
+
 test('long rest is interrupted by periodic Klingon attacks and ends with another attack', () => {
   const game = combatSector()
   const start = game.stardate

@@ -1494,7 +1494,7 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
     const untilTractor = game.tractorAt - game.stardate
     if (duration > untilTractor) duration = untilTractor + 0.0001
   }
-  if (game.cloaked || duration <= 0.5) {
+  if (duration <= 0.5) {
     return finishTimedAction(game, elapsed => `Rested for ${elapsed.toFixed(2)} stardates.`, duration, random, stopOnDistress, raiseOnEntry)
   }
   const messages: string[] = []
