@@ -110,6 +110,7 @@ function travel(engine: 'move' | 'impulse') {
             <div><dt>Torpedoes</dt><dd>{{ game.torpedoes }}</dd></div>
             <div><dt>Warp factor</dt><dd>{{ game.warp.toFixed(1) }}</dd></div>
             <div><dt>Klingons left</dt><dd>{{ game.klingons }}</dd></div>
+            <div><dt>Brig space</dt><dd>{{ game.brigSpace }}</dd></div>
             <div><dt>Time left</dt><dd>{{ game.timeLeft.toFixed(2) }}</dd></div>
           </dl>
           <div class="actions">
@@ -187,7 +188,10 @@ function travel(engine: 'move' | 'impulse') {
         <p class="eyebrow">TACTICAL CONTROL</p>
         <h2 id="weapons-title">Weapons</h2>
         <p class="hint">Phasers require shields down. Enemy retaliation is not yet implemented.</p>
-        <div class="actions"><button @click="run('computer trajectory')">Klingon trajectories</button></div>
+        <div class="actions">
+          <button @click="run('computer trajectory')">Klingon trajectories</button>
+          <button @click="run('capture')">Request surrender</button>
+        </div>
         <form class="navigation-form" @submit.prevent="run(`phasers automatic ${phaserUnits}`)">
           <label>Energy units
             <input v-model.number="phaserUnits" type="number" min="1" step="1" required />

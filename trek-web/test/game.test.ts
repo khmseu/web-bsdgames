@@ -345,6 +345,66 @@ function values(...numbers: number[]): () => number {
   }
 }
 
+test('capture requests select a Klingon, use the surrender threshold, and take time on refusal', () => {
+  const game = combatSector()
+  game.galaxy[3]![3]!.klingons = 2
+  game.enemies.push({ x: 4, y: 7, power: 250 })
+  game.sectors[4]![7] = 'K'
+  const start = game.stardate
+  assert.match(command(game, 'ca', values(0.6, 0.08)), /refuses/)
+  assert.equal(game.stardate, start + 0.05)
+  assert.equal(game.timeLeft, 7.95)
+  assert.equal(game.enemies.length, 2)
+  assert.match(command(game, 'capture', values(0.6, 0.07, 0.5)), /Klingon at 4,7 surrenders/)
+  assert.equal(game.sectors[4]![7], '.')
+  assert.equal(game.enemies[0]!.y, 6)
+  assert.equal(game.brigSpace, 300)
+  assert.equal(game.klingonsKilled, 1)
+})
+
+test('captives are limited by brig space and score only when delivered', () => {
+  const game = combatSector()
+  game.brigSpace = 30
+  game.timeLeft = 0.04
+  const output = command(game, 'capture', values(0.16, 0.5))
+  assert.match(output, /30 captives taken/)
+  assert.equal(game.brigSpace, 0)
+  assert.ok(Math.abs(game.timeLeft - 0.03) < 1e-10)
+  assert.equal(game.klingons, 1)
+  assert.doesNotMatch(command(game, 'computer score'), /captured/)
+  game.sectors[3]![5] = '#'
+  assert.match(command(game, 'dock'), /docked/)
+  assert.equal(game.brigSpace, 400)
+  assert.equal(game.captivesDelivered, 400)
+  assert.match(command(game, 'computer score'), /400 Klingons captured: 1200/)
+})
+
+test('surrender handles no targets, time defeat, and final victory', () => {
+  const empty = openSector()
+  const before = structuredClone(empty)
+  assert.match(command(empty, 'ca now'), /Usage/)
+  assert.match(command(empty, 'capture'), /no response/)
+  assert.deepEqual(empty, before)
+
+  const failed = combatSector()
+  failed.timeLeft = 0.04
+  assert.match(command(failed, 'capture', values(0.17)), /refuses[\s\S]*ran out of time/)
+  assert.equal(failed.lost, 'time')
+  assert.equal(failed.brigSpace, 400)
+
+  const final = combatSector()
+  final.klingons = 1
+  final.timeLeft = 0.01
+  const date = final.stardate
+  const result = command(final, 'capture', values(0, 0.25))
+  assert.match(result, /50 captives taken[\s\S]*Mission accomplished/)
+  assert.equal(final.stardate, date)
+  assert.equal(final.brigSpace, 350)
+  assert.equal(final.won, true)
+  assert.equal(final.lost, null)
+  assert.doesNotMatch(result, /Klingons captured:/)
+})
+
 test('automatic phasers preserve damage and update counts and remaining time after a kill', () => {
   const game = combatSector()
   assert.match(command(game, 'p a 300'), /raised shields/)

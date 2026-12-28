@@ -14,10 +14,10 @@ for a production build. Game state currently lives in the browser and resets on 
 Implemented: mission setup, sector display, scans and galaxy chart, computer course
 and Klingon trajectory calculations, status and score reports,
 shield control, starbase docking, initial warp and impulse navigation,
-automatic and manual phasers, single torpedoes, and defeat from time or energy depletion. Use
+automatic and manual phasers, single torpedoes, surrender requests, and defeat from time or energy depletion. Use
 the controls or enter `srscan [yes|no]`, `lrscan`, `status`, `computer chart`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
-`shield up|down`, `dock`, `undock`, `warp factor`, `move course distance [yes|no]`,
+`capture`, `shield up|down`, `dock`, `undock`, `warp factor`, `move course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no]`, or `?`
 in the command field. Commands accept the original
@@ -33,6 +33,8 @@ This is not yet a complete port: enemy attacks, torpedo bursts, events,
 damage and repairs, rank promotions, saving, and other original commands are not implemented.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.
 Scores cover the mechanics implemented so far and are shown on victory or defeat.
+Surrender requests choose a local Klingon at random and take 0.05 stardates unless
+the last Klingon surrenders. Captives score only after delivery to a starbase.
 Commands do not trigger enemy attacks or events, and docking does not yet
 reschedule repairs or deliver radio messages. Torpedo misfires and collisions with
 stars, inhabited systems, or starbases are rejected without firing until their

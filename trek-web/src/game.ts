@@ -1,6 +1,6 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
-// compkl.c, kill.c, torped.c, events.c, checkcond.c, lose.c, and score.c.
+// compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, and score.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -330,6 +330,33 @@ function destroyKlingon(game: Game, index: number): string[] {
   return messages
 }
 
+function advanceTime(game: Game, elapsed: number): boolean {
+  const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
+  game.stardate += elapsed
+  game.timeLeft -= elapsed
+  return outOfTime
+}
+
+function capture(game: Game, random: () => number): string {
+  const count = game.enemies.length
+  if (count === 0) return 'Uhura: Getting no response, sir.'
+  const index = count === 1 ? 0 : randomInt(random, count)
+  const enemy = game.enemies[index]!
+  const chance = Math.trunc(game.klingonPower * game.energy / (enemy.power * count) * 0.0035)
+  const messages: string[] = []
+  if (chance > randomInt(random, 100)) {
+    const captives = Math.min(randomInt(random, 200), game.brigSpace)
+    game.brigSpace -= captives
+    messages.push(`Klingon at ${enemy.x},${enemy.y} surrenders.`, `${captives} captives taken.`)
+    messages.push(...destroyKlingon(game, index))
+    if (game.won) return messages.join('\n')
+  } else {
+    messages.push('Klingon refuses to surrender.')
+  }
+  if (advanceTime(game, 0.05)) messages.push(lose(game, 'time'))
+  return messages.join('\n')
+}
+
 interface PhaserBank {
   units: number
   angle: number
@@ -558,9 +585,7 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
   game.sector = sector
   sortEnemies(game.enemies, sector)
   game.energy = energy
-  game.stardate += elapsed
-  const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
-  game.timeLeft -= elapsed
+  const outOfTime = advanceTime(game, elapsed)
   const prefix = stopped ? 'Computer reports navigation error; Enterprise stopped' : 'Enterprise arrived'
   const message = `${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`
   if (outOfTime) return `${message}\n${lose(game, 'time')}`
@@ -570,11 +595,12 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course|score, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course|score, capture, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
   if (game.lost) return 'Mission failed. Start a new mission to continue.'
+  if (matches('ca', 'capture')) return args.length ? 'Usage: capture' : capture(game, random)
   if (matches('p', 'phasers')) {
     if (args[0] && 'manual'.startsWith(args[0])) return fireManualPhasers(game, args.slice(1), random)
     if (args.length !== 2 || !args[0] || !'automatic'.startsWith(args[0]) || !args[1]) return 'Usage: phasers automatic units | phasers manual units course spread [...]'
