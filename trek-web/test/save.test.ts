@@ -64,7 +64,7 @@ test('active starbase attacks survive save migration and reject malformed entrie
   assert.deepEqual(parseMission(JSON.stringify(saved)), game)
   saved.version = 10
   delete saved.game.pendingBaseLosses
-  assert.deepEqual(parseMission(JSON.stringify(saved)), game)
+  assert.deepEqual(parseMission(JSON.stringify(saved)), { ...game, systemDistressAt: null })
   saved.game.baseAttacks[0].destroyAt = null
   assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
 })
@@ -124,15 +124,15 @@ test('older missions migrate without changing gameplay and damaged devices round
   old.version = 1
   delete old.game.casualties
   delete old.game.selfDestructed
-  assert.deepEqual(parseMission(JSON.stringify(old)), { ...game, supernovaAt: null, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [] })
+  assert.deepEqual(parseMission(JSON.stringify(old)), { ...game, supernovaAt: null, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null })
   const version2 = JSON.parse(serializeMission(game))
   version2.version = 2
   delete version2.game.deviceRepairs
-  assert.deepEqual(parseMission(JSON.stringify(version2)), { ...game, supernovaAt: null, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [] })
+  assert.deepEqual(parseMission(JSON.stringify(version2)), { ...game, supernovaAt: null, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null })
   const version3 = JSON.parse(serializeMission(game))
   version3.version = 3
   delete version3.game.lifeSupportReserves
-  assert.deepEqual(parseMission(JSON.stringify(version3)), { ...game, supernovaAt: null, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [] })
+  assert.deepEqual(parseMission(JSON.stringify(version3)), { ...game, supernovaAt: null, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null })
   const version4 = JSON.parse(serializeMission(game))
   version4.version = 4
   version4.game.lifeSupportReserves = 0.25
@@ -149,19 +149,23 @@ test('older missions migrate without changing gameplay and damaged devices round
   const version7 = JSON.parse(serializeMission(game))
   version7.version = 7
   delete version7.game.tractorAt
-  assert.deepEqual(parseMission(JSON.stringify(version7)), { ...game, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [] })
+  assert.deepEqual(parseMission(JSON.stringify(version7)), { ...game, tractorAt: null, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null })
   const version8 = JSON.parse(serializeMission(game))
   version8.version = 8
   delete version8.game.baseAttackAt
-  assert.deepEqual(parseMission(JSON.stringify(version8)), { ...game, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [] })
+  assert.deepEqual(parseMission(JSON.stringify(version8)), { ...game, baseAttackAt: null, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null })
   const version9 = JSON.parse(serializeMission(game))
   version9.version = 9
   delete version9.game.baseAttacks
-  assert.deepEqual(parseMission(JSON.stringify(version9)), { ...game, baseAttacks: [], pendingBaseLosses: [] })
+  assert.deepEqual(parseMission(JSON.stringify(version9)), { ...game, baseAttacks: [], pendingBaseLosses: [], systemDistressAt: null })
   const version10 = JSON.parse(serializeMission(game))
   version10.version = 10
   delete version10.game.pendingBaseLosses
-  assert.deepEqual(parseMission(JSON.stringify(version10)), { ...game, pendingBaseLosses: [] })
+  assert.deepEqual(parseMission(JSON.stringify(version10)), { ...game, pendingBaseLosses: [], systemDistressAt: null })
+  const version11 = JSON.parse(serializeMission(game))
+  version11.version = 11
+  delete version11.game.systemDistressAt
+  assert.deepEqual(parseMission(JSON.stringify(version11)), { ...game, systemDistressAt: null })
   game.cloaked = true
   game.cloakReady = false
   assert.deepEqual(parseMission(serializeMission(game)), game)

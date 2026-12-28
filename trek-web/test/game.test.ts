@@ -55,18 +55,21 @@ test('high generated enemy counts follow the original signed-char fallback', () 
 
 test('new missions schedule random events with the original exponential delays', () => {
     const next = seeded(7)
+    let first = 0
     let earlier = 0
     let previous = 0
     let last = 0
     const game = newGame('short', 'novice', () => {
+      first = earlier
       earlier = previous
       previous = last
       last = next()
       return last
     })
-    assert.ok(Math.abs(game.supernovaAt! - game.stardate + 4 * Math.log(earlier)) < 1e-9)
-    assert.ok(Math.abs(game.tractorAt! - game.stardate + 200 * Math.log(previous) / game.klingons) < 1e-9)
-    assert.ok(Math.abs(game.baseAttackAt! - game.stardate + 8 * Math.log(last)) < 1e-9)
+    assert.ok(Math.abs(game.supernovaAt! - game.stardate + 4 * Math.log(first)) < 1e-9)
+    assert.ok(Math.abs(game.tractorAt! - game.stardate + 200 * Math.log(earlier) / game.klingons) < 1e-9)
+    assert.ok(Math.abs(game.baseAttackAt! - game.stardate + 8 * Math.log(previous)) < 1e-9)
+    assert.ok(Math.abs(game.systemDistressAt! - game.stardate + 8 * Math.log(last)) < 1e-9)
 })
 
     test('scheduled distant supernovas destroy local contents without captain penalties', () => {
@@ -224,6 +227,7 @@ function openSector(): Game {
   game.supernovaAt = game.stardate + 1000000
   game.tractorAt = game.stardate + 1000000
   game.baseAttackAt = game.stardate + 1000000
+  game.systemDistressAt = game.stardate + 1000000
   game.quadrant = [3, 3]
   game.sector = [4, 5]
   game.sectors = Array.from({ length: 10 }, () => Array<Sector>(10).fill('.'))

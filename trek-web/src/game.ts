@@ -73,6 +73,7 @@ export interface Game {
   supernovaAt: number | null
   tractorAt: number | null
   baseAttackAt: number | null
+  systemDistressAt: number | null
   baseAttacks: BaseAttack[]
   pendingBaseLosses: [number, number][]
   klingons: number
@@ -243,6 +244,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     supernovaAt: scheduleSupernova(stardate, length, random),
     tractorAt: scheduleTractor(stardate, length, klingons, random),
     baseAttackAt: scheduleBaseAttack(stardate, length, random),
+    systemDistressAt: scheduleBaseAttack(stardate, length, random),
     baseAttacks: [],
     pendingBaseLosses: [],
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
