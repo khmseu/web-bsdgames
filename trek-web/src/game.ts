@@ -769,7 +769,7 @@ export function damageReport(game: Game): string {
     const remaining = Math.max(0, date - game.stardate)
     const flight = remaining * (game.docked ? 2 : 1)
     const docked = remaining * (game.docked ? 1 : 0.5)
-    return [`${name}; repair time ${flight.toFixed(2)} stardates in flight, ${docked.toFixed(2)} docked.`]
+    return [`${name}; repair time ${formatStardates(flight)} stardates in flight, ${formatStardates(docked)} docked.`]
   })
   const unavailable = game.ship === 'fairie' ? '\nCloaking device and shuttlecraft are unavailable on this ship.' : ''
   const summary = reports.length ? reports.join('\n') : game.ship === 'fairie' ? 'No tracked devices damaged.' : 'All tracked devices functional.'

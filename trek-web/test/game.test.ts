@@ -292,6 +292,14 @@ test('status distinguishes small remaining time and life support reserves from z
   assert.match(command(game, 'status'), /Time left <0\.01/)
 })
 
+test('damage reports distinguish imminent repairs from repairs due now', () => {
+  const game = openSector()
+  game.deviceRepairs.computer = game.stardate + 0.001
+  assert.match(command(game, 'damages'), /computer; repair time <0\.01 stardates in flight, <0\.01 docked/i)
+  game.deviceRepairs.computer = game.stardate
+  assert.match(command(game, 'damages'), /computer; repair time 0\.00 stardates in flight, 0\.00 docked/i)
+})
+
 test('short rests report nonzero elapsed time', () => {
   const game = openSector()
   assert.match(command(game, 'rest 0.001', values(0.5)), /Rested for <0\.01 stardates/)
