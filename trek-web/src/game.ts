@@ -1,5 +1,6 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
-// warp.c, impulse.c, setwarp.c, dock.c, shield.c, and computer.c.
+// warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
+// compkl.c, and kill.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -16,11 +17,18 @@ export interface Quadrant {
   scanned: number | null
 }
 
+export interface Klingon {
+  x: number
+  y: number
+  power: number
+}
+
 export interface Game {
   length: Length
   skill: Skill
   galaxy: Quadrant[][]
   sectors: Sector[][]
+  enemies: Klingon[]
   quadrant: [number, number]
   sector: [number, number]
   stardate: number
@@ -35,6 +43,7 @@ export interface Game {
   crew: number
   brigSpace: number
   captivesDelivered: number
+  won: boolean
   warp: number
   showScanStatus: boolean
 }
@@ -66,8 +75,14 @@ function scanValue(q: Quadrant): number {
   return q.klingons * 100 + q.bases * 10 + q.stars
 }
 
-function initializeSectors(current: Quadrant, sector: [number, number], random: () => number): Sector[][] {
+function sortEnemies(enemies: Klingon[], sector: [number, number]): void {
+  const distance = (enemy: Klingon) => Math.hypot(sector[0] - enemy.x, sector[1] - enemy.y)
+  enemies.sort((a, b) => distance(a) - distance(b))
+}
+
+function initializeSectors(current: Quadrant, sector: [number, number], klingonPower: number, random: () => number): { sectors: Sector[][]; enemies: Klingon[] } {
   const sectors: Sector[][] = Array.from({ length: 10 }, () => Array<Sector>(10).fill('.'))
+  const enemies: Klingon[] = []
   sectors[sector[0]]![sector[1]] = 'E'
   function place(symbol: Sector, count: number) {
     for (let i = 0; i < count; i++) {
@@ -78,6 +93,7 @@ function initializeSectors(current: Quadrant, sector: [number, number], random: 
         y = randomInt(random, 10)
       }
       sectors[x]![y] = symbol
+      if (symbol === 'K') enemies.push({ x, y, power: klingonPower })
     }
   }
   place('K', current.klingons)
@@ -85,7 +101,8 @@ function initializeSectors(current: Quadrant, sector: [number, number], random: 
   place('@', current.system ? 1 : 0)
   place(' ', current.holes)
   place('*', current.stars - (current.system ? 1 : 0))
-  return sectors
+  sortEnemies(enemies, sector)
+  return { sectors, enemies }
 }
 
 export function newGame(length: Length, skill: Skill, random = Math.random): Game {
@@ -136,14 +153,15 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     remaining -= group
   }
   const current = galaxy[quadrant[0]]![quadrant[1]]!
-  const sectors = initializeSectors(current, sector, random)
+  const klingonPower = 100 + 150 * skillValue + (skillValue >= 6 ? 150 : 0)
+  const { sectors, enemies } = initializeSectors(current, sector, klingonPower, random)
   current.scanned = scanValue(current)
   return {
-    length, skill, galaxy, sectors, quadrant, sector, stardate,
+    length, skill, galaxy, sectors, enemies, quadrant, sector, stardate,
     timeLeft: 6 * lengthValue + 2, klingons,
-    klingonPower: 100 + 150 * skillValue + (skillValue >= 6 ? 150 : 0),
+    klingonPower,
     energy: 5000, torpedoes: 10, shields: 1500, shieldsUp: true, docked: false,
-    crew: 387, brigSpace: 400, captivesDelivered: 0, warp: 5, showScanStatus: true,
+    crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, warp: 5, showScanStatus: true,
   }
 }
 
@@ -239,6 +257,78 @@ function setShields(game: Game, up: boolean): string {
   return `Shields ${up ? 'raised' : 'lowered'}.`
 }
 
+function firePhasers(game: Game, units: number, random: () => number): string {
+  if (game.docked) return 'Phasers cannot fire through starbase shields.'
+  if (game.shieldsUp) return 'Phasers cannot fire through raised shields.'
+  if (game.enemies.length === 0) return 'There are no Klingons in this quadrant.'
+  if (!Number.isSafeInteger(units) || units <= 0) return 'Phaser units must be a positive integer.'
+  if (units > game.energy) return 'Available energy exceeded.'
+  if (units === game.energy) return 'Mission-ending energy depletion is not yet implemented; phasers not fired.'
+
+  const distance = (enemy: Klingon) => Math.hypot(game.sector[0] - enemy.x, game.sector[1] - enemy.y)
+  sortEnemies(game.enemies, game.sector)
+  const count = Math.min(game.enemies.length, 6)
+  const total = count * (count + 1) / 2
+  const banks: number[] = []
+  const required: number[] = []
+  let extra = units
+  for (let i = 0; i < count; i++) {
+    const enemy = game.enemies[i]!
+    const factor = 3 * 3 * 10.596 / (distance(enemy) ** 2 + 150) * 0.3
+    const needed = Math.floor(enemy.power / factor + 0.5)
+    required.push(needed)
+    let allocated = Math.trunc((count - i) / total * extra)
+    extra -= allocated
+    if (allocated > needed) {
+      extra += allocated - needed
+      allocated = needed
+    }
+    banks.push(allocated)
+  }
+  for (let i = 0; i < count && extra > 0; i++) {
+    const additional = Math.min(required[i]! - banks[i]!, extra)
+    banks[i]! += additional
+    extra -= additional
+  }
+  game.energy -= units
+  const messages = [`Phasers fired: ${units} units.`]
+  for (let i = 0; i < banks.length; i++) {
+    let remaining = banks[i]!
+    if (remaining <= 0) continue
+    messages.push(`Phaser bank ${i} fires:`)
+    for (let j = 0; j < game.enemies.length && remaining > 0;) {
+      const enemy = game.enemies[j]!
+      const hit = Math.floor(
+        Math.cos(0.3) * (3 + randomValue(random)) * 3 * 10.596 /
+        (distance(enemy) ** 2 + 150) * remaining + 0.5,
+      )
+      enemy.power -= hit
+      remaining -= hit
+      messages.push(`${hit} unit hit on Klingon at ${enemy.x},${enemy.y}.`)
+      if (enemy.power <= 0) {
+        game.sectors[enemy.x]![enemy.y] = '.'
+        game.enemies.splice(j, 1)
+        const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
+        q.klingons--
+        if (q.scanned !== null && q.scanned < 1000) q.scanned -= 100
+        game.klingons--
+        messages.push(`Klingon at ${enemy.x},${enemy.y} destroyed.`)
+        if (game.klingons === 0) {
+          game.won = true
+          messages.push('Mission accomplished: all Klingons destroyed. Scoring is not yet implemented.')
+          return messages.join('\n')
+        }
+        game.timeLeft *= (game.klingons + 1) / game.klingons
+      } else {
+        j++
+      }
+    }
+    extra += remaining
+  }
+  if (extra > 0) messages.push(`${extra} units expended on empty space.`)
+  return messages.join('\n')
+}
+
 function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, random: () => number): string {
   if (game.docked) return 'Enterprise is docked. Undock before moving.'
   if (!Number.isInteger(course) || course < 0 || course > 360 || !Number.isFinite(distance) || distance <= 0 || distance > 15) {
@@ -305,14 +395,16 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
   if (crossed) {
     const destination = game.galaxy[quadrant[0]]![quadrant[1]]!
     if (destination.stars < 0) return 'Entering a supernova quadrant is not yet implemented.'
-    const sectors = initializeSectors(destination, sector, random)
+    const { sectors, enemies } = initializeSectors(destination, sector, game.klingonPower, random)
     game.quadrant = quadrant
     game.sectors = sectors
+    game.enemies = enemies
   } else {
     game.sectors[startX]![startY] = '.'
     game.sectors[sector[0]]![sector[1]] = 'E'
   }
   game.sector = sector
+  sortEnemies(game.enemies, sector)
   game.energy = energy
   game.stardate += elapsed
   game.timeLeft -= elapsed
@@ -322,8 +414,13 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart, shield up|down, dock, undock, warp factor, move course distance, impulse course distance. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart, shield up|down, dock, undock, warp factor, move course distance, impulse course distance, phasers automatic units. See the notice for limitations.'
+  if (game.won) return 'Mission complete. Start a new mission to continue.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
+  if (matches('p', 'phasers')) {
+    if (args.length !== 2 || !args[0] || !'automatic'.startsWith(args[0]) || !args[1]) return 'Usage: phasers automatic units (manual mode not yet implemented)'
+    return firePhasers(game, Number(args[1]), random)
+  }
   if (matches('do', 'dock')) return args.length ? 'Usage: dock' : dock(game)
   if (matches('u', 'undock')) {
     if (args.length) return 'Usage: undock'

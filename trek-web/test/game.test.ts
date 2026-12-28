@@ -29,6 +29,8 @@ test('mission setup respects original galaxy and ship constraints at every diffi
       assert.ok(current.bases === 1)
       assert.equal(cells.filter(c => c === 'E').length, 1)
       assert.equal(cells.filter(c => c === 'K').length, current.klingons)
+      assert.equal(game.enemies.length, current.klingons)
+      assert.ok(game.enemies.every(enemy => cells[enemy.x * 10 + enemy.y] === 'K' && enemy.power === game.klingonPower))
       assert.equal(cells.filter(c => c === '#').length, current.bases)
       assert.equal(cells.filter(c => c === '*' || c === '@').length, current.stars)
       assert.equal(cells.filter(c => c === ' ').length, current.holes)
@@ -72,7 +74,7 @@ test('commands accept original abbreviations and reject unsupported or malformed
   assert.match(command(game, 's ye'), /Stardate/)
   assert.match(command(game, 'srscan yes'), /Stardate/)
   assert.match(command(game, 'srscan maybe'), /Usage/)
-  assert.match(command(game, 'phasers'), /not implemented/)
+  assert.match(command(game, 'phasers'), /Usage/)
   assert.match(command(game, '?'), /Implemented commands/)
   assert.match(command(game, ''), /Enter a command/)
 })
@@ -82,6 +84,7 @@ function openSector(): Game {
   game.quadrant = [3, 3]
   game.sector = [4, 5]
   game.sectors = Array.from({ length: 10 }, () => Array<Sector>(10).fill('.'))
+  game.enemies = []
   game.sectors[4]![5] = 'E'
   return game
 }
@@ -213,6 +216,93 @@ test('galaxy chart reveals only previously scanned data and known bases', () => 
   longScan(game)
   assert.notEqual(chartCell(game, 2, 2), '...')
   assert.equal(chartCell(game, 7, 7), '...')
+})
+
+function combatSector(): Game {
+  const game = openSector()
+  game.galaxy[3]![3]!.klingons = 1
+  game.galaxy[3]![3]!.scanned = 101
+  game.sectors[4]![6] = 'K'
+  game.enemies = [{ x: 4, y: 6, power: 250 }]
+  game.klingons = 2
+  return game
+}
+
+test('automatic phasers preserve damage and update counts and remaining time after a kill', () => {
+  const game = combatSector()
+  assert.match(command(game, 'p a 300'), /raised shields/)
+  assert.equal(game.energy, 5000)
+  command(game, 'sh down')
+  assert.match(command(game, 'p a 300', () => 0.5), /211 unit hit/)
+  assert.equal(game.energy, 4700)
+  assert.equal(game.enemies[0]!.power, 39)
+  assert.equal(game.klingons, 2)
+  assert.match(command(game, 'phasers automatic 100', () => 0.5), /destroyed/)
+  assert.equal(game.energy, 4600)
+  assert.equal(game.sectors[4]![6], '.')
+  assert.equal(game.enemies.length, 0)
+  assert.equal(game.galaxy[3]![3]!.klingons, 0)
+  assert.equal(game.galaxy[3]![3]!.scanned, 1)
+  assert.equal(game.klingons, 1)
+  assert.equal(game.timeLeft, 16)
+  assert.equal(game.won, false)
+})
+
+test('automatic banks can destroy multiple Klingons and the last kill ends the mission', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  game.galaxy[3]![3]!.klingons = 2
+  game.galaxy[3]![3]!.scanned = 201
+  game.enemies[0]!.power = 60
+  game.enemies.push({ x: 4, y: 7, power: 60 })
+  game.sectors[4]![7] = 'K'
+  const output = command(game, 'phasers automatic 1000', () => 0.5)
+  assert.match(output, /Mission accomplished/)
+  assert.equal(game.won, true)
+  assert.equal(game.klingons, 0)
+  assert.equal(game.enemies.length, 0)
+  assert.equal(game.galaxy[3]![3]!.scanned, 1)
+  assert.equal(game.timeLeft, 16)
+  const before = structuredClone(game)
+  assert.match(command(game, 'move 90 1'), /Mission complete/)
+  assert.deepEqual(game, before)
+})
+
+test('phasers reject invalid or unsafe actions without changing game state', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  const before = structuredClone(game)
+  assert.match(command(game, 'p manual 10'), /manual mode not yet implemented/)
+  assert.match(command(game, 'p a 0'), /positive integer/)
+  assert.match(command(game, 'p a 1.5'), /positive integer/)
+  assert.match(command(game, 'p a 5001'), /energy exceeded/)
+  assert.match(command(game, 'p a 5000'), /not yet implemented/)
+  assert.deepEqual(game, before)
+  game.docked = true
+  assert.match(command(game, 'p a 1'), /starbase shields/)
+  game.docked = false
+  game.enemies = []
+  assert.match(command(game, 'p a 1'), /no Klingons/)
+})
+
+test('enemy power is reinitialized when a quadrant is re-entered', () => {
+  const game = combatSector()
+  game.enemies[0]!.power = 39
+  game.sectors[4]![6] = '.'
+  game.sectors[4]![5] = '.'
+  game.sector = [4, 8]
+  game.sectors[4]![8] = 'E'
+  game.enemies[0]!.x = 8
+  game.enemies[0]!.y = 8
+  game.sectors[8]![8] = 'K'
+  Object.assign(game.galaxy[3]![4]!, { klingons: 0, stars: 1, bases: 0, system: null, holes: 0 })
+  Object.assign(game.galaxy[3]![3]!, { klingons: 1, stars: 1, bases: 0, system: null, holes: 0 })
+  assert.match(command(game, 'move 90 0.3', seeded(11)), /arrived/)
+  assert.equal(game.enemies.length, 0)
+  assert.match(command(game, 'move 270 0.3', seeded(12)), /arrived/)
+  assert.deepEqual(game.quadrant, [3, 3])
+  assert.equal(game.enemies.length, 1)
+  assert.equal(game.enemies[0]!.power, game.klingonPower)
 })
 
 test('invalid mission settings and random values are rejected', () => {

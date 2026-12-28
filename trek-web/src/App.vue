@@ -10,6 +10,7 @@ const input = ref('')
 const course = ref(90)
 const distance = ref(0.1)
 const warpFactor = ref(5)
+const phaserUnits = ref(250)
 const log = ref<string[]>([])
 const logElement = ref<HTMLElement | null>(null)
 const labels: Record<Sector, string> = {
@@ -45,8 +46,8 @@ function run(value: string) {
     </header>
 
     <p class="notice">
-      Early implementation: navigation and docking are available with limitations.
-      Combat, enemy attacks, events, and victory or defeat are not yet implemented.
+      Early implementation: automatic phasers are available, but enemy attacks,
+      events, manual phasers, scoring, and defeat are not yet implemented.
     </p>
 
     <section class="setup panel" aria-labelledby="setup-title">
@@ -67,6 +68,7 @@ function run(value: string) {
     </section>
 
     <template v-if="game">
+      <p v-if="game.won" class="notice" role="status">Mission complete. Start a new mission to play again.</p>
       <div class="dashboard">
         <section class="panel" aria-labelledby="scan-title">
           <div class="section-heading">
@@ -143,6 +145,18 @@ function run(value: string) {
           </label>
           <button type="submit">Warp travel</button>
           <button type="button" @click="run(`impulse ${course} ${distance}`)">Impulse</button>
+        </form>
+      </section>
+
+      <section class="panel weapons" aria-labelledby="weapons-title">
+        <p class="eyebrow">TACTICAL CONTROL</p>
+        <h2 id="weapons-title">Automatic phasers</h2>
+        <p class="hint">Lower shields before firing. Enemy retaliation is not yet implemented.</p>
+        <form class="navigation-form" @submit.prevent="run(`phasers automatic ${phaserUnits}`)">
+          <label>Energy units
+            <input v-model.number="phaserUnits" type="number" min="1" step="1" required />
+          </label>
+          <button type="submit">Fire phasers</button>
         </form>
       </section>
 
