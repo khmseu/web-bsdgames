@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { chartCell, command, condition, longScan, newGame, shortScan, startMission, startSeededMission } from '../src/game.ts'
+import { chartCell, chartCellDescription, command, condition, longScan, newGame, shortScan, startMission, startSeededMission } from '../src/game.ts'
 import type { Game, Length, Sector, Skill } from '../src/game.ts'
 
 function seeded(seed: number) {
@@ -2027,6 +2027,11 @@ test('galaxy chart reveals only previously scanned data and known bases', () => 
   assert.equal(chartCell(game, 0, 2), '207')
   assert.equal(chartCell(game, 0, 3), '...')
   assert.equal(chartCell(game, 3, 3), '$$$')
+  assert.equal(chartCellDescription(game, 0, 0), 'Known starbase; other details unknown')
+  assert.equal(chartCellDescription(game, 0, 1), 'Supernova')
+  assert.equal(chartCellDescription(game, 0, 2), 'Last scan: 2 Klingons, 0 starbases, 7 stars')
+  assert.equal(chartCellDescription(game, 0, 3), 'Unknown')
+  assert.equal(chartCellDescription(game, 3, 3), 'Current quadrant')
   assert.match(command(game, 'c ch'), /Computer record of galaxy/)
   assert.match(command(game, 'computer trajectory'), /No Klingons/)
   longScan(game)

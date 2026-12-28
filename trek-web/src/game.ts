@@ -427,6 +427,16 @@ export function chartCell(game: Game, x: number, y: number): string {
   return String(scanned).padStart(3)
 }
 
+export function chartCellDescription(game: Game, x: number, y: number): string {
+  const cell = chartCell(game, x, y)
+  if (cell === '$$$') return 'Current quadrant'
+  if (cell === '...') return 'Unknown'
+  if (cell === '///') return 'Supernova'
+  if (cell === '.1.') return 'Known starbase; other details unknown'
+  const value = Number(cell)
+  return `Last scan: ${Math.floor(value / 100)} Klingons, ${Math.floor(value / 10) % 10} starbases, ${value % 10} stars`
+}
+
 export function chart(game: Game): string {
   const header = `  ${Array.from({ length: 8 }, (_, i) => `-${i}-`).join(' ')}`
   const rows = game.galaxy.map((row, x) =>

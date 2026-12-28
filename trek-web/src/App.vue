@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { chartCell, command, condition, damageReport, exchangeCaptivesRequired, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipName, startMission, startSeededMission } from './game'
+import { chartCell, chartCellDescription, command, condition, damageReport, exchangeCaptivesRequired, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipName, startMission, startSeededMission } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { deleteSavedMission, hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
@@ -489,7 +489,7 @@ function destruct() {
           <div v-for="(_, x) in game.galaxy" :key="x" role="row" class="sector-row">
             <span role="rowheader" class="chart-heading">{{ x }}</span>
             <span v-for="(_, y) in game.galaxy[x]" :key="y" role="cell" class="chart-cell"
-              :aria-label="`Quadrant ${x},${y}: ${chartCell(game, x, y)}`">{{ chartCell(game, x, y) }}</span>
+              :aria-label="`Quadrant ${x},${y}: ${chartCellDescription(game, x, y)}`">{{ chartCell(game, x, y) }}</span>
           </div>
         </div>
         <p v-else class="notice">Computer is damaged; the galaxy chart is unavailable.</p>
