@@ -281,7 +281,7 @@ test('phasers reject invalid or unsafe actions without changing game state', () 
   const game = combatSector()
   game.shieldsUp = false
   const before = structuredClone(game)
-  assert.match(command(game, 'p manual 10'), /manual mode not yet implemented/)
+  assert.match(command(game, 'p manual 10'), /Usage/)
   assert.match(command(game, 'p a 0'), /positive integer/)
   assert.match(command(game, 'p a 1.5'), /positive integer/)
   assert.match(command(game, 'p a 5001'), /energy exceeded/)
@@ -292,6 +292,50 @@ test('phasers reject invalid or unsafe actions without changing game state', () 
   game.docked = false
   game.enemies = []
   assert.match(command(game, 'p a 1'), /no Klingons/)
+})
+
+test('manual phaser banks aim independently and share kill accounting', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  game.klingons = 3
+  game.galaxy[3]![3]!.klingons = 2
+  game.galaxy[3]![3]!.scanned = 201
+  game.enemies.push({ x: 6, y: 5, power: 900 })
+  game.sectors[6]![5] = 'K'
+  const output = command(game, 'p m 300 90 1 100 180 1', values(0.5, 0.5, 0.5))
+  assert.match(output, /282 unit hit on Klingon at 4,6/)
+  assert.match(output, /Klingon at 4,6 destroyed/)
+  assert.match(output, /Phaser bank 1 fires/)
+  assert.match(output, /92 unit hit on Klingon at 6,5/)
+  assert.equal(game.enemies.length, 1)
+  assert.equal(game.enemies[0]!.power, 808)
+  assert.equal(game.energy, 4600)
+  assert.equal(game.klingons, 2)
+  assert.equal(game.galaxy[3]![3]!.scanned, 101)
+})
+
+test('manual phasers allow empty space and reject invalid banks without firing', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  const before = structuredClone(game)
+  for (const input of [
+    'p m', 'p m 10 90', 'p m 0 90 0', 'p m 1.5 90 0',
+    'p m 10 361 0', 'p m 10 90 -0.1', 'p m 10 90 1.1',
+    'p m 3000 90 0 2001 90 0', 'p m 5000 90 0',
+    `p m ${Array(7).fill('1 90 0').join(' ')}`,
+  ]) {
+    command(game, input)
+    assert.deepEqual(game, before, input)
+  }
+  game.shieldsUp = true
+  assert.match(command(game, 'p m 10 90 0'), /raised shields/)
+  game.shieldsUp = false
+  game.docked = true
+  assert.match(command(game, 'p m 10 90 0'), /starbase shields/)
+  game.docked = false
+  game.enemies = []
+  assert.match(command(game, 'p m 10 90 0'), /10 units expended on empty space/)
+  assert.equal(game.energy, 4990)
 })
 
 test('enemy power is reinitialized when a quadrant is re-entered', () => {

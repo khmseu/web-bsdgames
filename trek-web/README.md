@@ -13,14 +13,17 @@ for a production build. Game state currently lives in the browser and resets on 
 
 Implemented: mission setup, sector display, scans and galaxy chart, status reports,
 shield control, starbase docking, initial warp and impulse navigation,
-automatic phasers, and single torpedoes. Use
+automatic and manual phasers, and single torpedoes. Use
 the controls or enter `srscan [yes|no]`, `lrscan`, `status`, `computer chart`,
 `shield up|down`, `dock`, `undock`, `warp factor`, `move course distance`,
-`impulse course distance`, `phasers automatic units`, `torpedo course [no]`, or `?`
+`impulse course distance`, `phasers automatic units`,
+`phasers manual units course spread [units course spread ...]`, `torpedo course [no]`, or `?`
 in the command field. Commands accept the original
 abbreviations. Courses are degrees (0 north, 90 east); distances are in quadrants.
+Manual phasers accept one to six banks, each with a positive integer energy
+allocation, integer course, and spread from 0 to 1.
 
-This is not yet a complete port: enemy attacks, manual phasers, torpedo bursts, events,
+This is not yet a complete port: enemy attacks, torpedo bursts, events,
 damage and repairs, scoring, saving, and other original commands are not implemented.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.
 Destroying all Klingons ends the mission, but no score is calculated yet.

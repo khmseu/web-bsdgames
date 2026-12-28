@@ -11,6 +11,7 @@ const course = ref(90)
 const distance = ref(0.1)
 const warpFactor = ref(5)
 const phaserUnits = ref(250)
+const manualBanks = ref([{ units: 250, course: 90, spread: 0 }])
 const torpedoCourse = ref(90)
 const log = ref<string[]>([])
 const logElement = ref<HTMLElement | null>(null)
@@ -47,7 +48,7 @@ function run(value: string) {
     </header>
 
     <p class="notice">
-      Early implementation: automatic phasers and single torpedoes are available
+      Early implementation: phasers and single torpedoes are available
       with limitations; enemy attacks, events, scoring, and defeat are not yet implemented.
     </p>
 
@@ -158,6 +159,25 @@ function run(value: string) {
             <input v-model.number="phaserUnits" type="number" min="1" step="1" required />
           </label>
           <button type="submit">Fire phasers</button>
+        </form>
+        <form class="manual-phasers" @submit.prevent="run(`phasers manual ${manualBanks.map(bank => `${bank.units} ${bank.course} ${bank.spread}`).join(' ')}`)">
+          <p class="hint">Manual phasers: up to six banks; spread ranges from 0 to 1.</p>
+          <div v-for="(bank, index) in manualBanks" :key="index" class="navigation-form manual-bank">
+            <label>Bank {{ index }} units
+              <input v-model.number="bank.units" type="number" min="1" step="1" required />
+            </label>
+            <label>Course
+              <input v-model.number="bank.course" type="number" min="0" max="360" step="1" required />
+            </label>
+            <label>Spread
+              <input v-model.number="bank.spread" type="number" min="0" max="1" step="any" required />
+            </label>
+            <button v-if="manualBanks.length > 1" type="button" @click="manualBanks.splice(index, 1)">Remove bank {{ index }}</button>
+          </div>
+          <div class="actions">
+            <button v-if="manualBanks.length < 6" type="button" @click="manualBanks.push({ units: 250, course: 90, spread: 0 })">Add bank</button>
+            <button type="submit">Fire manual phasers</button>
+          </div>
         </form>
         <p class="hint torpedo-hint">Single torpedoes only. Misfires and some collisions are not yet implemented.</p>
         <form class="navigation-form" @submit.prevent="run(`torpedo ${torpedoCourse} no`)">

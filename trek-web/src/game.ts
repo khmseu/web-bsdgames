@@ -275,51 +275,66 @@ function destroyKlingon(game: Game, index: number): string[] {
   return messages
 }
 
-function firePhasers(game: Game, units: number, random: () => number): string {
+interface PhaserBank {
+  units: number
+  angle: number
+  spread: number
+}
+
+function firePhasers(game: Game, mode: 'automatic' | 'manual', units: number, banks: PhaserBank[], random: () => number): string {
   if (game.docked) return 'Phasers cannot fire through starbase shields.'
   if (game.shieldsUp) return 'Phasers cannot fire through raised shields.'
-  if (game.enemies.length === 0) return 'There are no Klingons in this quadrant.'
+  if (mode === 'automatic' && game.enemies.length === 0) return 'There are no Klingons in this quadrant.'
   if (!Number.isSafeInteger(units) || units <= 0) return 'Phaser units must be a positive integer.'
   if (units > game.energy) return 'Available energy exceeded.'
   if (units === game.energy) return 'Mission-ending energy depletion is not yet implemented; phasers not fired.'
 
   const distance = (enemy: Klingon) => Math.hypot(game.sector[0] - enemy.x, game.sector[1] - enemy.y)
   sortEnemies(game.enemies, game.sector)
-  const count = Math.min(game.enemies.length, 6)
-  const total = count * (count + 1) / 2
-  const banks: number[] = []
-  const required: number[] = []
-  let extra = units
-  for (let i = 0; i < count; i++) {
-    const enemy = game.enemies[i]!
-    const factor = 3 * 3 * 10.596 / (distance(enemy) ** 2 + 150) * 0.3
-    const needed = Math.floor(enemy.power / factor + 0.5)
-    required.push(needed)
-    let allocated = Math.trunc((count - i) / total * extra)
-    extra -= allocated
-    if (allocated > needed) {
-      extra += allocated - needed
-      allocated = needed
+  let extra = 0
+  if (mode === 'automatic') {
+    const count = Math.min(game.enemies.length, 6)
+    const total = count * (count + 1) / 2
+    const required: number[] = []
+    extra = units
+    for (let i = 0; i < count; i++) {
+      const enemy = game.enemies[i]!
+      const factor = 3 * 3 * 10.596 / (distance(enemy) ** 2 + 150) * 0.3
+      const needed = Math.floor(enemy.power / factor + 0.5)
+      required.push(needed)
+      let allocated = Math.trunc((count - i) / total * extra)
+      extra -= allocated
+      if (allocated > needed) {
+        extra += allocated - needed
+        allocated = needed
+      }
+      banks.push({ units: allocated, angle: 0, spread: 0 })
     }
-    banks.push(allocated)
-  }
-  for (let i = 0; i < count && extra > 0; i++) {
-    const additional = Math.min(required[i]! - banks[i]!, extra)
-    banks[i]! += additional
-    extra -= additional
+    for (let i = 0; i < count && extra > 0; i++) {
+      const bank = banks[i]!
+      const additional = Math.min(required[i]! - bank.units, extra)
+      bank.units += additional
+      extra -= additional
+    }
   }
   game.energy -= units
   const messages = [`Phasers fired: ${units} units.`]
   for (let i = 0; i < banks.length; i++) {
-    let remaining = banks[i]!
+    const bank = banks[i]!
+    let remaining = bank.units
     if (remaining <= 0) continue
     messages.push(`Phaser bank ${i} fires:`)
     for (let j = 0; j < game.enemies.length && remaining > 0;) {
       const enemy = game.enemies[j]!
-      const hit = Math.floor(
-        Math.cos(0.3) * (3 + randomValue(random)) * 3 * 10.596 /
-        (distance(enemy) ** 2 + 150) * remaining + 0.5,
-      )
+      const factor = (3 + randomValue(random)) * (3 + bank.spread) * 10.596 /
+        (distance(enemy) ** 2 + 150) * remaining
+      const angle = Math.atan2(enemy.y - game.sector[1], game.sector[0] - enemy.x) - bank.angle
+      const angleFactor = Math.cos(angle * bank.spread + 0.3)
+      if (angleFactor < 0) {
+        j++
+        continue
+      }
+      const hit = Math.floor(angleFactor * factor + 0.5)
       enemy.power -= hit
       remaining -= hit
       messages.push(`${hit} unit hit on Klingon at ${enemy.x},${enemy.y}.`)
@@ -334,6 +349,23 @@ function firePhasers(game: Game, units: number, random: () => number): string {
   }
   if (extra > 0) messages.push(`${extra} units expended on empty space.`)
   return messages.join('\n')
+}
+
+function fireManualPhasers(game: Game, args: string[], random: () => number): string {
+  if (args.length === 0 || args.length % 3 !== 0 || args.length > 18) {
+    return 'Usage: phasers manual units course spread [units course spread ...] (up to 6 banks)'
+  }
+  const banks: PhaserBank[] = []
+  for (let i = 0; i < args.length; i += 3) {
+    const units = Number(args[i])
+    const course = Number(args[i + 1])
+    const spread = Number(args[i + 2])
+    if (!Number.isSafeInteger(units) || units <= 0) return 'Phaser bank units must be a positive integer.'
+    if (!Number.isInteger(course) || course < 0 || course > 360) return 'Phaser course must be an integer from 0 to 360.'
+    if (!Number.isFinite(spread) || spread < 0 || spread > 1) return 'Phaser spread must be between 0 and 1.'
+    banks.push({ units, angle: course * 0.0174532925, spread })
+  }
+  return firePhasers(game, 'manual', banks.reduce((total, bank) => total + bank.units, 0), banks, random)
 }
 
 function fireTorpedo(game: Game, course: number, random: () => number): string {
@@ -478,12 +510,13 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart, shield up|down, dock, undock, warp factor, move course distance, impulse course distance, phasers automatic units, torpedo course [no]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart, shield up|down, dock, undock, warp factor, move course distance, impulse course distance, phasers automatic units, phasers manual units course spread [...], torpedo course [no]. See the notice for limitations.'
   if (game.won) return 'Mission complete. Start a new mission to continue.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('p', 'phasers')) {
-    if (args.length !== 2 || !args[0] || !'automatic'.startsWith(args[0]) || !args[1]) return 'Usage: phasers automatic units (manual mode not yet implemented)'
-    return firePhasers(game, Number(args[1]), random)
+    if (args[0] && 'manual'.startsWith(args[0])) return fireManualPhasers(game, args.slice(1), random)
+    if (args.length !== 2 || !args[0] || !'automatic'.startsWith(args[0]) || !args[1]) return 'Usage: phasers automatic units | phasers manual units course spread [...]'
+    return firePhasers(game, 'automatic', Number(args[1]), [], random)
   }
   if (matches('t', 'torpedo')) {
     if (args.length < 1 || args.length > 2 || !args[0]) return 'Usage: torpedo course [no] (burst mode not yet implemented)'
