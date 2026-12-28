@@ -483,7 +483,7 @@ function destruct() {
         <p class="hint">Scans show Klingons, bases, and stars. ... unknown; .1. known base; $$$ current quadrant.</p>
         <div v-if="game.deviceRepairs.computer === null || game.docked" class="chart-grid" role="table" aria-label="Galaxy chart">
           <div role="row" class="sector-row">
-            <span class="chart-heading" aria-hidden="true"></span>
+            <span role="columnheader" class="chart-heading" aria-label="Quadrant row"></span>
             <span v-for="(_, y) in game.galaxy" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
           </div>
           <div v-for="(_, x) in game.galaxy" :key="x" role="row" class="sector-row">
