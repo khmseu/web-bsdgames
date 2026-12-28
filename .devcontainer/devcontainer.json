@@ -4,6 +4,9 @@
     "dockerfile": "Dockerfile"
   },
   "mounts": [
+    "source=${localEnv:HOME}/.config/gh/config.yml,target=/home/node/.config/gh/config.yml,type=bind,readonly",
+    "source=${localEnv:HOME}/.config/gh/hosts.yml,target=/home/node/.config/gh/hosts.yml,type=bind,readonly",
+    "source=${localEnv:HOME}/.config/git/ignore,target=/home/node/.config/git/ignore,type=bind,readonly",
     "source=${localEnv:HOME}/.gitconfig,target=/home/node/.gitconfig,type=bind,readonly",
     "source=${localEnv:HOME}/.ssh/id_rsa,target=/home/node/.ssh/id_rsa,type=bind,readonly",
     "source=${localEnv:HOME}/.ssh/id_rsa.pub,target=/home/node/.ssh/id_rsa.pub,type=bind,readonly"
@@ -17,5 +20,7 @@
       ]
     }
   },
-  "forwardPorts": [5173]
+  "forwardPorts": [
+    5173
+  ]
 }
