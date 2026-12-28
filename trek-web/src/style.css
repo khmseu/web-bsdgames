@@ -46,6 +46,8 @@ dt { color: #a7b5ca; } dd { margin: 0; font-variant-numeric: tabular-nums; }
 .chart-cell { background: #0b1525; color: #bed4e8; text-align: center; padding: .5rem .1rem; font: .85rem ui-monospace, monospace; }
 .navigation { margin-top: 1rem; }
 .navigation .hint { margin: 0; font-size: .85rem; }
+.risk-confirm { display: flex; align-items: center; margin-top: .75rem; }
+.risk-confirm input { flex: none; }
 .navigation-form { flex-wrap: wrap; align-items: end; }
 .navigation-form input { width: 9rem; }
 .weapons { margin-top: 1rem; }

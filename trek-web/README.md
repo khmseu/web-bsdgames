@@ -17,13 +17,17 @@ shield control, starbase docking, initial warp and impulse navigation,
 automatic and manual phasers, and single torpedoes. Use
 the controls or enter `srscan [yes|no]`, `lrscan`, `status`, `computer chart`,
 `computer trajectory`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
-`shield up|down`, `dock`, `undock`, `warp factor`, `move course distance`,
-`impulse course distance`, `phasers automatic units`,
+`shield up|down`, `dock`, `undock`, `warp factor`, `move course distance [yes|no]`,
+`impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no]`, or `?`
 in the command field. Commands accept the original
 abbreviations. Courses are degrees (0 north, 90 east); distances are in quadrants.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
+Navigation warns when estimated energy or time use reaches 85% of what remains.
+Use `yes` (or the navigation checkbox) to confirm both warnings, or `no` to cancel.
+The checkbox resets after each travel attempt.
+Courses that would deplete energy or time are still rejected without moving.
 
 This is not yet a complete port: enemy attacks, torpedo bursts, events,
 damage and repairs, scoring, saving, and other original commands are not implemented.
@@ -33,7 +37,7 @@ Commands do not trigger enemy attacks or events, and docking does not yet
 reschedule repairs or deliver radio messages. Torpedo misfires and collisions with
 stars, inhabited systems, or starbases are rejected without firing until their
 effects are implemented. Travel above warp 6, crossing
-the galactic barrier, entering supernova quadrants, warning confirmations, and
+the galactic barrier, entering supernova quadrants, and
 mission-ending resource depletion are explicitly rejected until their related
 systems are implemented.
 

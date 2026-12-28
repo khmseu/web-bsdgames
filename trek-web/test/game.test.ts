@@ -145,7 +145,52 @@ test('navigation rejects unsupported and invalid actions without changing game s
   assert.match(command(game, 'warp 11'), /between 1 and 10/)
   assert.deepEqual(game, before)
   assert.match(command(game, 'warp 5'), /set to 5.0/)
-  assert.match(command(game, 'impulse 90 1'), /confirmation/)
+  assert.match(command(game, 'impulse 90 1'), /confirm/)
+})
+
+test('navigation warnings honor the rounded 85 percent threshold', () => {
+  const safe = openSector()
+  safe.timeLeft = 0.08 / 0.844
+  assert.match(command(safe, 'move 90 0.2'), /arrived/)
+
+  const warning = openSector()
+  warning.timeLeft = 0.08 / 0.846
+  const before = structuredClone(warning)
+  assert.match(command(warning, 'move 90 0.2'), /85% of remaining time/)
+  assert.deepEqual(warning, before)
+  assert.match(command(warning, 'move 90 0.2 no'), /cancelled/)
+  assert.deepEqual(warning, before)
+  assert.match(command(warning, 'move 90 0.2 yes'), /arrived/)
+  assert.ok(warning.timeLeft > 0)
+})
+
+test('a single confirmation covers both impulse warnings but cannot allow depletion', () => {
+  const game = openSector()
+  game.energy = 35
+  game.timeLeft = 1.24
+  const before = structuredClone(game)
+  assert.match(command(game, 'i 90 0.1'), /86% of remaining energy and 85% of remaining time/)
+  assert.match(command(game, 'i 90 0.1 maybe'), /Usage/)
+  assert.deepEqual(game, before)
+  assert.match(command(game, 'i 90 0.1 y'), /arrived/)
+  assert.equal(game.energy, 5)
+  assert.ok(game.timeLeft > 0)
+
+  const fatal = openSector()
+  fatal.energy = 30
+  const fatalBefore = structuredClone(fatal)
+  assert.match(command(fatal, 'i 90 0.1 yes'), /depletion.*cancelled/)
+  assert.deepEqual(fatal, fatalBefore)
+
+  const outOfTime = openSector()
+  outOfTime.timeLeft = 1
+  const timeBefore = structuredClone(outOfTime)
+  assert.match(command(outOfTime, 'i 90 0.1 yes'), /depletion.*cancelled/)
+  assert.deepEqual(outOfTime, timeBefore)
+
+  outOfTime.sectors[4]![6] = '*'
+  assert.match(command(outOfTime, 'i 90 0.1 yes'), /navigation error/)
+  assert.equal(outOfTime.timeLeft, 1)
 })
 
 test('docking requires an adjacent base, restores supplies, and prevents travel', () => {

@@ -10,6 +10,7 @@ const input = ref('')
 const course = ref(90)
 const distance = ref(0.1)
 const warpFactor = ref(5)
+const confirmRisk = ref(false)
 const targetQuadrantX = ref(0)
 const targetQuadrantY = ref(0)
 const targetSectorX = ref(0)
@@ -30,6 +31,7 @@ watch(log, () => {
 function start() {
   game.value = newGame(length.value, skill.value)
   warpFactor.value = game.value.warp
+  confirmRisk.value = false
   targetQuadrantX.value = game.value.quadrant[0]
   targetQuadrantY.value = game.value.quadrant[1]
   targetSectorX.value = game.value.sector[0]
@@ -41,6 +43,11 @@ function run(value: string) {
   if (!game.value) return
   log.value.push(`> ${value}`, command(game.value, value))
   input.value = ''
+}
+
+function travel(engine: 'move' | 'impulse') {
+  run(`${engine} ${course.value} ${distance.value}${confirmRisk.value ? ' yes' : ''}`)
+  confirmRisk.value = false
 }
 </script>
 
@@ -140,13 +147,14 @@ function run(value: string) {
         <p class="eyebrow">HELM CONTROL</p>
         <h2 id="navigation-title">Navigation</h2>
         <p class="hint">Course: 0° north, 90° east. Distance is in quadrants.</p>
+        <label class="risk-confirm"><input v-model="confirmRisk" type="checkbox" /> Confirm energy and time warnings</label>
         <form class="navigation-form" @submit.prevent="run(`warp ${warpFactor}`)">
           <label>Warp factor
             <input v-model.number="warpFactor" type="number" min="1" max="10" step="0.1" required />
           </label>
           <button type="submit">Set warp</button>
         </form>
-        <form class="navigation-form" @submit.prevent="run(`move ${course} ${distance}`)">
+        <form class="navigation-form" @submit.prevent="travel('move')">
           <label>Course
             <input v-model.number="course" type="number" min="0" max="360" step="1" required />
           </label>
@@ -154,7 +162,7 @@ function run(value: string) {
             <input v-model.number="distance" type="number" min="0.01" max="15" step="any" required />
           </label>
           <button type="submit">Warp travel</button>
-          <button type="button" @click="run(`impulse ${course} ${distance}`)">Impulse</button>
+          <button type="button" @click="travel('impulse')">Impulse</button>
         </form>
         <form class="navigation-form" @submit.prevent="run(`computer course ${targetQuadrantX},${targetQuadrantY}/${targetSectorX},${targetSectorY}`)">
           <label>Target quadrant X

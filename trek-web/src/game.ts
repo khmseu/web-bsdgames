@@ -453,7 +453,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): string {
   return messages.join('\n')
 }
 
-function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, random: () => number): string {
+function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number): string {
   if (game.docked) return 'Enterprise is docked. Undock before moving.'
   if (!Number.isInteger(course) || course < 0 || course > 360 || !Number.isFinite(distance) || distance <= 0 || distance > 15) {
     return 'Course must be an integer from 0 to 360; distance must be greater than 0 and at most 15 quadrants.'
@@ -461,9 +461,14 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
   if (engine === 'warp' && game.warp > 6) return 'Warp travel above factor 6 is not yet implemented.'
   const speed = engine === 'warp' ? game.warp ** 2 / 10 : 0.095
   const estimatedPower = engine === 'warp' ? (distance + 0.05) * game.warp ** 3 : Math.trunc(20 + 100 * distance)
-  if (Math.floor(100 * estimatedPower / game.energy + 0.5) >= 85 ||
-      Math.floor(100 * distance / speed / game.timeLeft + 0.5) >= 85) {
-    return 'This course requires an energy or time warning confirmation, which is not yet implemented.'
+  const energyPercent = Math.floor(100 * estimatedPower / game.energy + 0.5)
+  const timePercent = Math.floor(100 * distance / speed / game.timeLeft + 0.5)
+  if (!confirmed && (energyPercent >= 85 || timePercent >= 85)) {
+    const warnings = [
+      ...(energyPercent >= 85 ? [`${energyPercent}% of remaining energy`] : []),
+      ...(timePercent >= 85 ? [`${timePercent}% of remaining time`] : []),
+    ]
+    return `Warning: this course would use ${warnings.join(' and ')}. Add yes to confirm or no to cancel.`
   }
 
   const angle = course * 0.0174532925
@@ -538,7 +543,7 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course, shield up|down, dock, undock, warp factor, move course distance, impulse course distance, phasers automatic units, phasers manual units course spread [...], torpedo course [no]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no]. See the notice for limitations.'
   if (game.won) return 'Mission complete. Start a new mission to continue.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('p', 'phasers')) {
@@ -576,8 +581,12 @@ export function command(game: Game, input: string, random = Math.random): string
     return `Warp factor set to ${factor.toFixed(1)}.${factor > 6 ? ' Travel above warp 6 is not yet implemented.' : ''}`
   }
   if (matches('m', 'move') || matches('i', 'impulse')) {
-    if (args.length !== 2 || args.some(arg => arg === '' || !Number.isFinite(Number(arg)))) return `Usage: ${word} course distance`
-    return navigate(game, word.startsWith('m') ? 'warp' : 'impulse', Number(args[0]), Number(args[1]), random)
+    if (args.length < 2 || args.length > 3 || args.slice(0, 2).some(arg => arg === '' || !Number.isFinite(Number(arg))) ||
+        (args[2] !== undefined && !['y', 'yes', 'n', 'no'].includes(args[2]))) {
+      return `Usage: ${word} course distance [yes|no]`
+    }
+    if (args[2] === 'n' || args[2] === 'no') return 'Course cancelled.'
+    return navigate(game, word.startsWith('m') ? 'warp' : 'impulse', Number(args[0]), Number(args[1]), args[2] === 'y' || args[2] === 'yes', random)
   }
   if (matches('st', 'status')) return args.length ? 'Usage: status' : status(game)
   if (matches('s', 'srscan')) {
