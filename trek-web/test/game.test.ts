@@ -864,6 +864,21 @@ test('shield and cloak transitions expose the ship to retaliation', () => {
   assert.ok(game.energy < 4944)
 })
 
+test('raising shields at low energy allows retaliation before the energy check', () => {
+  const attacked = combatSector()
+  attacked.shieldsUp = false
+  attacked.energy = 30
+  const result = command(attacked, 'shield up', values(0.99, 0.5, 0, 0.5, 0))
+  assert.match(result, /Shields raised[\s\S]*Klingon attack[\s\S]*destroyed by Klingon attack/)
+  assert.equal(attacked.lost, 'attack')
+
+  const alone = openSector()
+  alone.energy = 30
+  alone.shieldsUp = false
+  assert.match(command(alone, 'shield up'), /ran out of energy/)
+  assert.equal(alone.lost, 'energy')
+})
+
 test('timed actions regenerate energy and shields at the difficulty-dependent rate', () => {
   const game = openSector()
   game.energy = 1000

@@ -713,7 +713,9 @@ function setShields(game: Game, up: boolean, random: () => number): string {
   if (up) game.energy -= 40
   game.shieldsUp = up
   const message = `Shields ${up ? 'raised' : 'lowered'}.`
-  return game.energy <= 0 ? `${message}\n${lose(game, 'energy')}` : [message, ...klingonAttack(game, random, true)].join('\n')
+  const messages = [message, ...klingonAttack(game, random, true)]
+  if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
+  return messages.join('\n')
 }
 
 function setCloak(game: Game, up: boolean, random: () => number): string {
