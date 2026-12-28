@@ -154,6 +154,22 @@ test('new missions schedule random events with the original exponential delays',
       assert.equal(escape.galaxy[3]![3]!.stars, -1)
     })
 
+test('entry-shield requests apply to emergency escape after a timed action', () => {
+  const game = openSector()
+  game.shieldsUp = false
+  Object.assign(game.galaxy[3]![3]!, { stars: 1, system: null, klingons: 0, bases: 0, holes: 0 })
+  Object.assign(game.galaxy[3]![4]!, { stars: 0, system: null, klingons: 1, bases: 0, holes: 0 })
+  game.klingons = 1
+  game.sectors[4]![8] = '*'
+  game.supernovaAt = game.stardate + 0.01
+  const initial = [0.4, 0.4, 0, 0.5, 0.5, 0.25, 0.99, 0, 0, 0.99, 0.5, 0, 0.5, 0, 0.99]
+  const fallback = seeded(91)
+  const output = command(game, 'visual 0 raise', () => initial.shift() ?? fallback())
+  assert.match(output, /emergency override[\s\S]*Condition RED[\s\S]*Shields raised on quadrant entry[\s\S]*Klingon attack/)
+  assert.equal(game.shieldsUp, true)
+  assert.deepEqual(game.quadrant, [3, 4])
+})
+
     test('scheduled supernovas at the exact action boundary wait until time advances again', () => {
       const game = openSector()
       Object.assign(game.galaxy[2]![2]!, { stars: 1, system: null, klingons: 0, bases: 0, holes: 0 })

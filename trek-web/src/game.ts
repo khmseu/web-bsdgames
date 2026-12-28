@@ -1301,7 +1301,7 @@ function finishTimedAction(game: Game, message: string | ((elapsed: number) => s
     messages.push(...klingonAttack(game, random, shieldsChanging, undefined, transported))
     if (!game.lost && game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
     else if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
-    else if (!game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random))
+    else if (!game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random, raiseOnEntry))
   }
   return messages.join('\n')
 }
@@ -1502,7 +1502,7 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
     if (!game.lost && game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
     else if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
     else if (!game.lost && game.crew <= 0) messages.push(lose(game, 'crew'))
-    else if (!game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random))
+    else if (!game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random, raiseOnEntry))
   }
   return messages.join('\n')
 }
@@ -1991,12 +1991,12 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     if (!game.lost && game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
     else if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
     else if (!game.lost && game.crew <= 0) messages.push(lose(game, 'crew'))
-    else if (!game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random))
+    else if (!game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random, raiseOnEntry))
   }
   return messages.join('\n')
 }
 
-function emergencyOverride(game: Game, random: () => number): string {
+function emergencyOverride(game: Game, random: () => number, raiseOnEntry = false): string {
   const messages = ['Red alert: emergency override attempts to escape the supernova quadrant.']
   game.warp = 6 + 2 * randomValue(random)
   const distance = Math.min(1.4142, 0.75 * game.energy / (game.warp ** 3 * (game.shieldsUp ? 2 : 1)))
@@ -2004,7 +2004,7 @@ function emergencyOverride(game: Game, random: () => number): string {
   if (game.warpRepairAt !== null) {
     messages.push('Warp engines are damaged.')
   } else if (distance > 0) {
-    messages.push(navigateResolved(game, 'warp', course, distance, true, random, false, true))
+    messages.push(navigateResolved(game, 'warp', course, distance, true, random, false, true, raiseOnEntry))
   }
   if (!game.won && !game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
     messages.push(lose(game, 'supernova'))

@@ -54,6 +54,7 @@ shield protection, and warp travel is charged with shields up.
 If a required device is damaged, the action reports why shields could not rise.
 The same choice applies if a tractor beam interrupts travel; append `raise` to
 rest, visual scan, or capture commands to make this choice if they are interrupted.
+The choice also applies to an emergency escape triggered by the action.
 If the beam interrupts a space warp, shields raised there also affect the
 subsequent warp energy charge.
 The rest controls offer a matching checkbox, which clears after each attempt.
