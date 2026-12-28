@@ -124,6 +124,8 @@ captives per skill level; otherwise the captain is captured and the mission ends
 An exchange supplies the Fairie Queene at a randomly selected starbase, with
 3,000 energy, 1,250 shields and six torpedoes. It has no cloak or shuttlecraft,
 cannot be abandoned, and disqualifies promotion. Its sector marker remains `E`.
+The damage report identifies its unavailable equipment even when nothing is
+damaged.
 Receiving the replacement ship also incurs the original 200-point score penalty.
 The button asks for confirmation; entering `abandon` executes it immediately.
 Ship status shows shuttle and transporter condition and the exchange threshold.

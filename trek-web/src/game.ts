@@ -747,7 +747,9 @@ export function damageReport(game: Game): string {
     const docked = remaining * (game.docked ? 1 : 0.5)
     return [`${name}; repair time ${flight.toFixed(2)} stardates in flight, ${docked.toFixed(2)} docked.`]
   })
-  return `Damage control report: ${reports.length ? reports.join('\n') : 'All tracked devices functional.'}`
+  const unavailable = game.ship === 'fairie' ? '\nCloaking device and shuttlecraft are unavailable on this ship.' : ''
+  const summary = reports.length ? reports.join('\n') : game.ship === 'fairie' ? 'No tracked devices damaged.' : 'All tracked devices functional.'
+  return `Damage control report: ${summary}${unavailable}`
 }
 
 function setShields(game: Game, up: boolean, random: () => number): string {

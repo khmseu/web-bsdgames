@@ -361,6 +361,9 @@ test('the replacement ship uses its own supply and regeneration limits', () => {
   assert.equal(game.torpedoes, 6)
   assert.match(command(game, 'status'), /100%/)
   assert.match(command(game, 'status'), /Cloaking device unavailable/)
+  assert.match(command(game, 'damages'), /No tracked devices damaged\.[\s\S]*Cloaking device and shuttlecraft are unavailable/)
+  game.deviceRepairs.computer = game.stardate + 1
+  assert.match(command(game, 'damages'), /Computer; repair time[\s\S]*Cloaking device and shuttlecraft are unavailable/)
   assert.match(command(game, 'undock'), /Fairie Queene undocked/)
 })
 
