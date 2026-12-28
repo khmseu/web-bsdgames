@@ -924,8 +924,8 @@ function advanceTimeSegment(game: Game, elapsed: number): { outOfTime: boolean; 
   return { outOfTime, repaired: repaired.sort((a, b) => a.date - b.date).map(item => item.message) }
 }
 
-function advanceTime(game: Game, elapsed: number, random: () => number, spaceWarp = false, deferResources = false): { outOfTime: boolean; repaired: string[]; elapsed: number; transported: boolean } {
-  if (elapsed <= 0) return { ...advanceTimeSegment(game, elapsed), elapsed, transported: false }
+function advanceTime(game: Game, elapsed: number, random: () => number, spaceWarp = false, deferResources = false, stopOnDistress = false): { outOfTime: boolean; repaired: string[]; elapsed: number; transported: boolean; interrupted: boolean } {
+  if (elapsed <= 0) return { ...advanceTimeSegment(game, elapsed), elapsed, transported: false, interrupted: false }
   game.cloakReady = true
   const target = game.stardate + elapsed
   let remaining = elapsed
@@ -949,7 +949,7 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
     messages.push(...segment.repaired)
     if (next === supernova) {
       messages.push(...randomSupernova(game, random))
-      if (game.won || game.lost) return { outOfTime: false, repaired: messages, elapsed: elapsed - remaining, transported: false }
+      if (game.won || game.lost) return { outOfTime: false, repaired: messages, elapsed: elapsed - remaining, transported: false, interrupted: false }
       game.supernovaAt = game.galaxy.some(row => row.some(q => q.stars > 0))
         ? scheduleSupernova(game.stardate, game.length, random) : null
     } else if (next === tractor) {
@@ -959,11 +959,18 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
       if (report.length > 0) {
         const actual = elapsed - remaining
         if (!spaceWarp && !deferResources) applyTimeResources(game, actual)
-        return { outOfTime: false, repaired: messages, elapsed: actual, transported: true }
+        return { outOfTime: false, repaired: messages, elapsed: actual, transported: true, interrupted: false }
       }
     } else if (next === baseAttack) {
-      if (game.baseLocations.length) messages.push(...startBaseAttack(game, random))
-      else game.baseAttackAt = null
+      if (game.baseLocations.length) {
+        const reports = startBaseAttack(game, random)
+        messages.push(...reports)
+        if (stopOnDistress && reports.length) {
+          const actual = elapsed - remaining
+          if (!spaceWarp && !deferResources) applyTimeResources(game, actual)
+          return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true }
+        }
+      } else game.baseAttackAt = null
     } else if (destruction) {
       messages.push(...finishBaseAttack(game, destruction))
     }
@@ -971,11 +978,11 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
   const result = advanceTimeSegment(game, remaining)
   messages.push(...result.repaired)
   if (!result.outOfTime && !spaceWarp && !deferResources) applyTimeResources(game, elapsed)
-  return { outOfTime: result.outOfTime, repaired: messages, elapsed, transported: false }
+  return { outOfTime: result.outOfTime, repaired: messages, elapsed, transported: false, interrupted: false }
 }
 
-function finishTimedAction(game: Game, message: string | ((elapsed: number) => string), elapsed: number, random: () => number): string {
-  const { outOfTime, repaired, elapsed: actual, transported } = advanceTime(game, elapsed, random)
+function finishTimedAction(game: Game, message: string | ((elapsed: number) => string), elapsed: number, random: () => number, stopOnDistress = false): string {
+  const { outOfTime, repaired, elapsed: actual, transported } = advanceTime(game, elapsed, random, false, false, stopOnDistress)
   const messages = [typeof message === 'string' ? message : message(actual)]
   messages.push(...repaired)
   if (game.won || game.lost) return messages.join('\n')
@@ -1136,19 +1143,20 @@ function klingonAttack(game: Game, random: () => number, shieldsChanging = false
   return messages
 }
 
-function rest(game: Game, duration: number, confirmed: boolean, random: () => number): string {
+function rest(game: Game, duration: number, confirmed: boolean, random: () => number, stopOnDistress = false): string {
   if (!Number.isFinite(duration) || duration <= 0) return 'Rest duration must be a positive number.'
   const percent = Math.floor(100 * duration / game.timeLeft + 0.5)
   if (!Number.isFinite(percent) || !Number.isFinite(game.stardate + duration)) return 'Rest duration is too large.'
   if (!confirmed && percent >= 70) return `Warning: resting would take ${percent}% of remaining time. Add yes to confirm or no to cancel.`
   if (game.enemies.length === 0 || game.cloaked || duration <= 0.5) {
-    return finishTimedAction(game, elapsed => `Rested for ${elapsed.toFixed(2)} stardates.`, duration, random)
+    return finishTimedAction(game, elapsed => `Rested for ${elapsed.toFixed(2)} stardates.`, duration, random, stopOnDistress)
   }
   const messages: string[] = []
   let elapsed = 0
   let transported = false
+  let interrupted = false
   while (duration - elapsed > 0.5) {
-    const outcome = advanceTime(game, 0.5, random, false, true)
+    const outcome = advanceTime(game, 0.5, random, false, true, stopOnDistress)
     elapsed += outcome.elapsed
     messages.push(...outcome.repaired)
     if (game.won || game.lost) return messages.join('\n')
@@ -1156,11 +1164,17 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
       messages.push(lose(game, 'time'))
       return messages.join('\n')
     }
-    if (outcome.transported) { transported = true; break }
+    if (outcome.transported || outcome.interrupted) {
+      transported = outcome.transported
+      interrupted = outcome.interrupted
+      break
+    }
     messages.push(...klingonAttack(game, random, false, undefined, false, true))
     if (game.lost) return messages.join('\n')
   }
-  const outcome = transported ? { repaired: [], outOfTime: false, elapsed: 0 } : advanceTime(game, duration - elapsed, random, false, true)
+  const outcome = transported || interrupted
+    ? { repaired: [], outOfTime: false, elapsed: 0, interrupted: false }
+    : advanceTime(game, duration - elapsed, random, false, true, stopOnDistress)
   elapsed += outcome.elapsed
   messages.push(...outcome.repaired)
   if (game.won || game.lost) return messages.join('\n')
@@ -1682,7 +1696,7 @@ export function command(game: Game, input: string, random = Math.random): string
     return messages.join('\n')
   }
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture, help, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no], warp factor, move|ram|impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture, help, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no] [stop], warp factor, move|ram|impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && game.deviceRepairs.computer !== null) return 'Computer is damaged.'
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
@@ -1725,12 +1739,14 @@ export function command(game: Game, input: string, random = Math.random): string
     return cloak ? setCloak(game, args[0].startsWith('u'), random) : setShields(game, args[0].startsWith('u'), random)
   }
   if (matches('r', 'rest')) {
-    if (args.length < 1 || args.length > 2 || !args[0] || (args[1] !== undefined && !['y', 'yes', 'n', 'no'].includes(args[1]))) {
-      return 'Usage: rest duration [yes|no]'
+    const stopOnDistress = args.at(-1) === 'stop'
+    const options = stopOnDistress ? args.slice(0, -1) : args
+    if (options.length < 1 || options.length > 2 || !options[0] || (options[1] !== undefined && !['y', 'yes', 'n', 'no'].includes(options[1]))) {
+      return 'Usage: rest duration [yes|no] [stop]'
     }
-    if (!Number.isFinite(Number(args[0])) || Number(args[0]) <= 0) return 'Rest duration must be a positive number.'
-    if (args[1] === 'n' || args[1] === 'no') return 'Rest cancelled.'
-    return rest(game, Number(args[0]), args[1] === 'y' || args[1] === 'yes', random)
+    if (!Number.isFinite(Number(options[0])) || Number(options[0]) <= 0) return 'Rest duration must be a positive number.'
+    if (options[1] === 'n' || options[1] === 'no') return 'Rest cancelled.'
+    return rest(game, Number(options[0]), options[1] === 'y' || options[1] === 'yes', random, stopOnDistress)
   }
   if (matches('c', 'computer')) {
     if (args.length === 1 && args[0] && args[0].length >= 2 && 'chart'.startsWith(args[0])) return chart(game)

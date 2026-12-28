@@ -18,6 +18,7 @@ const warpFactor = ref(5)
 const confirmRisk = ref(false)
 const restDuration = ref(0.5)
 const confirmRest = ref(false)
+const stopOnDistress = ref(false)
 const targetQuadrantX = ref(0)
 const targetQuadrantY = ref(0)
 const targetSectorX = ref(0)
@@ -42,6 +43,7 @@ function resetControls(mission: Game) {
   warpFactor.value = mission.warp
   confirmRisk.value = false
   confirmRest.value = false
+  stopOnDistress.value = false
   targetQuadrantX.value = mission.quadrant[0]
   targetQuadrantY.value = mission.quadrant[1]
   targetSectorX.value = mission.sector[0]
@@ -175,7 +177,7 @@ function computerTravel() {
 }
 
 function rest() {
-  run(`rest ${restDuration.value}${confirmRest.value ? ' yes' : ''}`)
+  run(`rest ${restDuration.value}${confirmRest.value ? ' yes' : ''}${stopOnDistress.value ? ' stop' : ''}`)
   confirmRest.value = false
 }
 
@@ -291,9 +293,10 @@ function destruct() {
               <input v-model.number="restDuration" type="number" min="0" step="any" required />
             </label>
             <label class="risk-confirm"><input v-model="confirmRest" type="checkbox" /> Confirm time warning</label>
+            <label class="risk-confirm"><input v-model="stopOnDistress" type="checkbox" /> Stop for new distress calls</label>
             <button type="submit">Rest</button>
           </form>
-          <p class="hint">Cloaking consumes energy over time and currently provides no protection because enemy attacks are not implemented. Energy and shields regenerate at lower skill levels.</p>
+          <p class="hint">Cloaking consumes energy over time and protects against attacks after time has passed. Energy and shields regenerate at lower skill levels.</p>
         </section>
       </div>
 

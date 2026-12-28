@@ -24,7 +24,7 @@ the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `computer move qx,qy/sx,sy [yes|no]` (or `computer move /sx,sy [yes|no]`),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`, `computer distresslist`,
-`capture`, `help`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no]`, `warp factor`, `move|ram course distance [yes|no]`,
+`capture`, `help`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no] [stop]`, `warp factor`, `move|ram course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
 in the command field. Commands accept the original
@@ -86,7 +86,8 @@ travel may be shortened before a scheduled encounter.
 Klingons can attack and destroy starbases sharing their quadrant; the radio
 reports attacks when operational, and the computer distress list shows known
 attacks. Hidden attack and remote base-loss reports are delivered when the radio
-is repaired or the ship docks. Rest is not interrupted to confirm a distress response.
+is repaired or the ship docks. Add `stop` to a rest command or select the
+corresponding checkbox to stop when a new starbase distress call arrives.
 Device repair schedules progress on timed actions and take half as long while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and
 torpedo misfires can damage warp engines and torpedo tubes respectively.

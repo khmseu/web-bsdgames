@@ -261,6 +261,33 @@ test('starbase attacks retry when no base shares a quadrant with Klingons', () =
   assert.ok(Math.abs(game.baseAttackAt! - (start + 2.01)) < 1e-9)
 })
 
+test('rest can stop for a new distress call without interrupting for hidden attacks', () => {
+  for (const hidden of [false, true]) {
+    const game = openSector()
+    Object.assign(game.galaxy[2]![2]!, { stars: 1, system: null, klingons: 1, bases: 1, holes: 0 })
+    game.baseLocations = [[2, 2]]
+    game.baseAttackAt = game.stardate + 0.25
+    if (hidden) game.deviceRepairs.radio = game.stardate + 5
+    const start = game.stardate
+    const output = command(game, 'rest 1 stop', values(0.5, 0.5))
+    assert.match(output, hidden ? /Rested for 1.00/ : /Rested for 0.25[\s\S]*reports a Klingon attack/)
+    assert.ok(Math.abs(game.stardate - start - (hidden ? 1 : 0.25)) < 1e-9)
+  }
+})
+
+test('distress interrupts long rest before its first periodic attack', () => {
+  const game = combatSector()
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: null, klingons: 1, bases: 1, holes: 0 })
+  game.baseLocations = [[2, 2]]
+  game.baseAttackAt = game.stardate + 0.25
+  const start = game.stardate
+  const rolls = [0.5, 0.5, 0.99, 0, 0.5, 0, 0.99]
+  const fallback = seeded(91)
+  const output = command(game, 'rest 1 stop', () => rolls.shift() ?? fallback())
+  assert.match(output, /Rested for 0.25[\s\S]*reports a Klingon attack[\s\S]*Klingon attack/)
+  assert.ok(Math.abs(game.stardate - start - 0.25) < 1e-9)
+})
+
 test('repairing the radio delivers hidden starbase distress reports once', () => {
   const game = openSector()
   game.deviceRepairs.radio = game.stardate + 0.02
