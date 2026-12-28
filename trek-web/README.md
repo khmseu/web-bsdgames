@@ -23,6 +23,8 @@ Raised shields are rejected if their controls are damaged.
 Starting a new mission also asks for confirmation before discarding the current one.
 Select "Allow an opening Klingon attack" for the original opening retaliation
 when the starting quadrant contains Klingons; it is off by default.
+The opening briefing lists the Klingon count and starting power and the known
+starbase locations before the first scan.
 
 Implemented: mission setup, sector display, short-range, long-range and visual scans, galaxy chart, computer course
 and Klingon trajectory calculations, travel-cost and phaser-effectiveness estimates, status and score reports,

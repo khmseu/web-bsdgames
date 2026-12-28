@@ -86,7 +86,7 @@ function start() {
   const mission = startMission(length.value, skill.value, Math.random, openingAttack.value)
   game.value = mission.game
   resetControls(game.value)
-  log.value = [`Mission initialized. ${game.value.klingons} Klingons remain.`, mission.scan, ...mission.openingReport]
+  log.value = [mission.briefing, mission.scan, ...mission.openingReport]
   storageNotice.value = ''
 }
 

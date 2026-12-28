@@ -309,11 +309,16 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   }
 }
 
-export function startMission(length: Length, skill: Skill, random = Math.random, openingAttack = false): { game: Game; scan: string; openingReport: string[] } {
+export function startMission(length: Length, skill: Skill, random = Math.random, openingAttack = false): { game: Game; briefing: string; scan: string; openingReport: string[] } {
   const game = newGame(length, skill, random)
+  const briefing = [
+    `Mission initialized. ${game.klingons} Klingons remain.`,
+    `Starbases: ${game.baseLocations.map(location => location.join(',')).join('; ')}.`,
+    `Initial Klingon power: ${game.klingonPower} units.`,
+  ].join('\n')
   const scan = shortScan(game)
   const openingReport = openingAttack ? klingonAttack(game, random, false, undefined, true) : []
-  return { game, scan, openingReport }
+  return { game, briefing, scan, openingReport }
 }
 
 export function condition(game: Game): 'GREEN' | 'YELLOW' | 'RED' | 'DOCKED' {
