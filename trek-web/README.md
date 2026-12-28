@@ -24,7 +24,7 @@ shield and cloak control, starbase docking and rescue calls, resting and resourc
 automatic and manual phasers, single torpedoes and bursts, torpedo tube damage and repairs, surrender requests, and defeat from time or energy depletion. Use
 the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`, `damages`, `computer chart`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
-`computer move qx,qy/sx,sy [yes|no]` (or `computer move /sx,sy [yes|no]`),
+`computer move qx,qy/sx,sy [yes|no] [raise]` (or `computer move /sx,sy [yes|no] [raise]`),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`, `computer distresslist`,
 `capture`, `help`, `abandon`, `terminate yes|no`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no] [stop]`, `warp factor`, `move|ram course distance [yes|no] [raise]`,
 `impulse course distance [yes|no] [raise]`, `phasers automatic units`,
@@ -47,7 +47,7 @@ implemented phaser damage calculation. Warp-cost estimates include the original
 Navigation warns when estimated energy or time use reaches 85% of what remains.
 Use `yes` (or the navigation checkbox) to confirm both warnings, or `no` to cancel.
 The checkbox resets after each travel attempt.
-For manual navigation, append `raise` to request shields on entry into a
+For navigation, append `raise` to request shields on entry into a
 Klingon-occupied quadrant. This requires working computer, short-range scanners,
 and shield control. Raising costs 40 energy; the arrival attack gets partial
 shield protection, and warp travel is charged with shields up.

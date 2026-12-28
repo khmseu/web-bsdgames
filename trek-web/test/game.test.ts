@@ -1106,6 +1106,20 @@ test('entry shields respect device damage and cancelled courses', () => {
   assert.deepEqual(cancelled, before)
 })
 
+test('computer-directed travel supports the entry-shield choice', () => {
+  const game = openSector()
+  game.shieldsUp = false
+  game.sectors[4]![5] = '.'
+  game.sector = [4, 8]
+  game.sectors[4]![8] = 'E'
+  Object.assign(game.galaxy[3]![4]!, { klingons: 1, stars: 0, holes: 0, bases: 0, system: null })
+  const before = structuredClone(game)
+  assert.match(command(game, 'computer move 3,4/4,1 no raise'), /cancelled/)
+  assert.deepEqual(game, before)
+  assert.match(command(game, 'computer move 3,4/4,1 raise', seeded(44)), /Computer course[\s\S]*Shields raised on quadrant entry/)
+  assert.equal(game.shieldsUp, true)
+})
+
 test('the galactic barrier warps the ship and defers repairs during the jump', () => {
   const game = openSector()
   game.quadrant = [3, 7]

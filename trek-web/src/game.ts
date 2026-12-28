@@ -423,7 +423,7 @@ function trajectory(game: Game): string {
 function computerTarget(game: Game, input: string, mode: 'course' | 'move'): { quadrant: [number, number]; sector: [number, number] } | string {
   const current = /^\/\s*(\d+)(?:\s*,\s*|\s+)(\d+)$/.exec(input)
   const full = /^(\d+)(?:\s*,\s*|\s+)(\d+)(?:\s*\/\s*|\s+)(\d+)(?:\s*,\s*|\s+)(\d+)$/.exec(input)
-  if (!current && !full) return `Usage: computer ${mode} qx,qy/sx,sy | /sx,sy${mode === 'move' ? ' [yes|no]' : ''}`
+  if (!current && !full) return `Usage: computer ${mode} qx,qy/sx,sy | /sx,sy${mode === 'move' ? ' [yes|no] [raise]' : ''}`
   const quadrant: [number, number] = current ? game.quadrant : [Number(full![1]), Number(full![2])]
   const sector: [number, number] = current ? [Number(current[1]), Number(current[2])] : [Number(full![3]), Number(full![4])]
   if (quadrant.some(value => value >= 8) || sector.some(value => value >= 10)) {
@@ -1991,14 +1991,16 @@ function emergencyOverride(game: Game, random: () => number): string {
 }
 
 function computerMove(game: Game, args: string[], random: () => number): string {
-  const confirmation = args.at(-1)
+  const raiseOnEntry = args.at(-1) === 'raise'
+  const options = raiseOnEntry ? args.slice(0, -1) : args
+  const confirmation = options.at(-1)
   const hasConfirmation = confirmation !== undefined && ['y', 'yes', 'n', 'no'].includes(confirmation)
-  const target = computerTarget(game, (hasConfirmation ? args.slice(0, -1) : args).join(' '), 'move')
+  const target = computerTarget(game, (hasConfirmation ? options.slice(0, -1) : options).join(' '), 'move')
   if (typeof target === 'string') return target
   if (confirmation === 'n' || confirmation === 'no') return 'Course cancelled.'
   const { course, distance } = calculateCourse(game, target.quadrant, target.sector)
   if (distance === 0) return `${shipName(game)} is already at the target sector.`
-  return `Computer course ${course}  dist ${distance.toFixed(3)}.\n${navigate(game, 'warp', course, distance, confirmation === 'y' || confirmation === 'yes', random)}`
+  return `Computer course ${course}  dist ${distance.toFixed(3)}.\n${navigate(game, 'warp', course, distance, confirmation === 'y' || confirmation === 'yes', random, false, raiseOnEntry)}`
 }
 
 function clearLocalDistress(game: Game): string[] {
@@ -2125,7 +2127,7 @@ function executeCommand(game: Game, input: string, random: () => number): string
         .map(call => `Starsystem ${call.system} in quadrant ${call.quadrant.join(',')} is distressed.`))
       return reports.length ? reports.join('\n') : 'No known distress calls are active.'
     }
-    return 'Usage: computer chart | trajectory | score | course qx,qy/sx,sy | course /sx,sy | move qx,qy/sx,sy [yes|no] | move /sx,sy [yes|no] | pheff range | warpcost distance [warp-factor] | impcost distance | distresslist'
+    return 'Usage: computer chart | trajectory | score | course qx,qy/sx,sy | course /sx,sy | move qx,qy/sx,sy [yes|no] [raise] | move /sx,sy [yes|no] [raise] | pheff range | warpcost distance [warp-factor] | impcost distance | distresslist'
   }
   if (matches('w', 'warp')) {
     if (args.length !== 1 || !args[0] || !Number.isFinite(Number(args[0]))) return 'Usage: warp factor (1 to 10)'
