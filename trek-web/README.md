@@ -102,7 +102,8 @@ undocking, and rest can trigger Klingon attacks. Klingons can move before and
 after attacking, including escaping to adjacent quadrants. During a long rest,
 attacks occur every half stardate and at the end. Enemies can also fire as the
 ship leaves a quadrant, including enemies that arrive while the ship is resting.
-Retaliation for raising shields occurs before the low-energy defeat check.
+Retaliation for raising shields or firing phasers occurs before the low-energy
+defeat check, unless a final phaser hit wins the mission.
 Most other random events are not implemented.
 Supernovas also occur at randomly scheduled stardates during timed actions.
 They can destroy starbases and Klingons without affecting the captain's score;

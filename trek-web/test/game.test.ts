@@ -1974,6 +1974,15 @@ test('phaser energy depletion loses unless the final shot wins first', () => {
   assert.equal(empty.lost, 'energy')
 })
 
+test('surviving Klingons retaliate before phaser energy depletion is checked', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  game.energy = 10
+  const output = command(game, 'phasers automatic 10', seeded(41))
+  assert.match(output, /Phasers fired[\s\S]*Klingon attack[\s\S]*destroyed by Klingon attack/)
+  assert.equal(game.lost, 'attack')
+})
+
 test('time defeat reports a score without the killed penalty', () => {
   const game = openSector()
   game.klingons = 2
