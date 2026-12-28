@@ -630,7 +630,8 @@ function destruct() {
         </form>
         <form class="manual-phasers" @submit.prevent="run(`phasers manual ${manualBanks.map(bank => `${bank.units} ${bank.course} ${bank.spread}`).join(' ')}`)">
           <p class="hint">Manual phasers: up to six banks; spread ranges from 0 to 1.</p>
-          <div v-for="(bank, index) in manualBanks" :key="index" class="navigation-form manual-bank">
+          <fieldset v-for="(bank, index) in manualBanks" :key="index" class="navigation-form manual-bank">
+            <legend class="visually-hidden">Phaser bank {{ index }}</legend>
             <label>Bank {{ index }} units
               <input v-model.number="bank.units" type="number" min="1" step="1" required />
             </label>
@@ -641,7 +642,7 @@ function destruct() {
               <input v-model.number="bank.spread" type="number" min="0" max="1" step="any" required />
             </label>
             <button v-if="manualBanks.length > 1" type="button" @click="manualBanks.splice(index, 1)">Remove bank {{ index }}</button>
-          </div>
+          </fieldset>
           <div class="actions">
             <button v-if="manualBanks.length < 6" type="button" @click="manualBanks.push({ units: 250, course: 90, spread: 0 })">Add bank</button>
             <button type="submit">Fire manual phasers</button>
