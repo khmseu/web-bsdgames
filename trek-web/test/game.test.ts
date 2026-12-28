@@ -618,12 +618,45 @@ test('torpedoes reject unimplemented effects without changing game state', () =>
   assert.match(command(game, 't 90 no', values(0.5, 0.5)), /collision.*not yet implemented/)
   assert.deepEqual(game, beforeCollision)
   const before = structuredClone(game)
-  assert.match(command(game, 't 90 no', values(0.99, 0.99)), /misfire.*not yet implemented/)
+  assert.match(command(game, 't 90 no', values(0.99, 0.99, 0.5)), /misfire.*not yet implemented/)
   assert.match(command(game, 't 90 yes'), /Usage/)
   assert.match(command(game, 't 361 no'), /course.*integer/)
   assert.deepEqual(game, before)
   game.torpedoes = 0
   assert.match(command(game, 't 90 no'), /expended/)
+})
+
+test('non-damaging torpedo misfires amplify positive and negative course deviations', () => {
+  for (const [randoms, targetX] of [
+    [[0.99, 0.99, 0, 0.5], 6],
+    [[0.025, 0.025, 0, 0.5], 2],
+  ] as const) {
+    const game = openSector()
+    game.shieldsUp = false
+    game.sectors[targetX]![7] = ' '
+    const output = command(game, 't 90', values(...randoms))
+    assert.match(output, /Photon tubes misfire[\s\S]*black hole/)
+    assert.equal(game.torpedoes, 9)
+  }
+})
+
+test('a non-damaging burst misfire does not prevent subsequent shots', () => {
+  const game = openSector()
+  game.shieldsUp = false
+  const output = command(game, 't 90 5', values(0.99, 0.99, 0, 0.5, 0.5, 0.5, 0.5, 0.5))
+  assert.match(output, /Torpedo 1:[\s\S]*misfire[\s\S]*Torpedo 2:[\s\S]*Torpedo 3:/)
+  assert.equal(game.torpedoes, 7)
+})
+
+test('shield and docked effects apply after non-damaging misfire deviation', () => {
+  for (const docked of [false, true]) {
+    const game = openSector()
+    game.docked = docked
+    game.shieldsUp = !docked
+    game.sectors[6]![5] = ' '
+    assert.match(command(game, 't 90', values(0.99, 0.99, 0, 0.5)), /misfire[\s\S]*black hole/)
+    assert.equal(game.torpedoes, docked ? 10 : 9)
+  }
 })
 
 test('torpedoes destroy inhabited systems and record the score penalty', () => {
@@ -707,11 +740,11 @@ test('burst courses fan out around the requested bearing', () => {
 test('torpedo bursts retain earlier shots when an unsupported shot stops the burst', () => {
   const first = openSector()
   const before = structuredClone(first)
-  assert.match(command(first, 't 90 5', values(0.99, 0.99)), /Burst stopped; no shots fired/)
+  assert.match(command(first, 't 90 5', values(0.99, 0.99, 0.5)), /Burst stopped; no shots fired/)
   assert.deepEqual(first, before)
 
   const misfire = openSector()
-  const result = command(misfire, 't 90 5', values(0.5, 0.5, 0.99, 0.99))
+  const result = command(misfire, 't 90 5', values(0.5, 0.5, 0.99, 0.99, 0.5))
   assert.match(result, /Torpedo 1:[\s\S]*missed[\s\S]*Torpedo 2:[\s\S]*misfire[\s\S]*Burst stopped/)
   assert.equal(misfire.torpedoes, 9)
 

@@ -456,7 +456,11 @@ function fireManualPhasers(game: Game, args: string[], random: () => number): st
 
 function fireTorpedo(game: Game, course: number, random: () => number): { text: string; fired: boolean } {
   let deviation = Math.trunc((randomValue(random) + randomValue(random) - 1) * 20)
-  if (Math.abs(deviation) > 12) return { text: 'Torpedo misfire effects are not yet implemented; no torpedo fired.', fired: false }
+  const misfire = Math.abs(deviation) > 12
+  if (misfire) {
+    if (randomInt(random, 2)) return { text: 'Torpedo misfire with tube damage is not yet implemented; no torpedo fired.', fired: false }
+    deviation = Math.trunc(deviation * (1 + 2 * randomValue(random)))
+  }
   if (game.shieldsUp || game.docked) {
     deviation = Math.trunc(deviation * (game.docked ? 2 : 1 + game.shields / 1500))
   }
@@ -498,7 +502,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
   }
   const damage = enemyIndex >= 0 ? 500 + randomInt(random, 501) : 0
   if (!game.docked) game.torpedoes--
-  const messages = [`Torpedo track: ${track.join(' -> ')}`]
+  const messages = [...(misfire ? ['Photon tubes misfire.'] : []), `Torpedo track: ${track.join(' -> ')}`]
   if (hit === null) {
     messages.push('Torpedo missed.')
   } else if (hit === ' ') {
