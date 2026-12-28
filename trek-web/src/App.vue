@@ -298,6 +298,12 @@ function travel(engine: 'move' | 'impulse' | 'ram') {
   raiseOnEntry.value = false
 }
 
+function submitTravel(event: SubmitEvent) {
+  const action = event.submitter?.getAttribute('value') ?? 'move'
+  if (action !== 'move' && action !== 'impulse' && action !== 'ram') throw new Error('Unknown travel action.')
+  travel(action)
+}
+
 function abandonShip() {
   if (!window.confirm('Abandoning ship may cost the crew and end the mission. Proceed?')) return
   run('abandon')
@@ -547,16 +553,16 @@ function destruct() {
           </label>
           <button type="submit">Set warp</button>
         </form>
-        <form class="navigation-form" @submit.prevent="travel('move')">
+        <form class="navigation-form" @submit.prevent="submitTravel">
           <label>Course
             <input v-model.number="course" type="number" min="0" max="360" step="1" required />
           </label>
           <label>Distance
             <input v-model.number="distance" type="number" min="0" max="15" step="any" required />
           </label>
-          <button type="submit">Warp travel</button>
-          <button type="button" @click="travel('impulse')">Impulse</button>
-          <button type="button" @click="travel('ram')">Ram</button>
+          <button type="submit" value="move">Warp travel</button>
+          <button type="submit" value="impulse">Impulse</button>
+          <button type="submit" value="ram">Ram</button>
           <button type="button" @click="run(`computer warpcost ${distance}`)">Estimate warp cost</button>
           <button type="button" @click="run(`computer impcost ${distance}`)">Estimate impulse cost</button>
         </form>
