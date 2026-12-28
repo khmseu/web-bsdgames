@@ -150,7 +150,7 @@ export function exchangeCaptivesRequired(game: Game): number {
   return 20 * (skills.indexOf(game.skill) + 1)
 }
 
-export const systemNames = [
+const systemNames = [
   'Talos IV', 'Rigel III', 'Deneb VII', 'Canopus V', 'Icarus I',
   'Prometheus II', 'Omega VII', 'Elysium I', 'Scalos IV', 'Procyon IV',
   'Arachnid I', 'Argo VIII', 'Triad III', 'Echo IV', 'Nimrod III',
@@ -158,6 +158,10 @@ export const systemNames = [
   'Gamma Tranguli VI', 'Pyris III', 'Triachus', 'Marcus XII', 'Kaland',
   'Ardana', 'Stratos', 'Eden', 'Arrikis', 'Epsilon Eridani IV', 'Exo III',
 ]
+
+export function isSystemName(name: string): boolean {
+  return systemNames.includes(name)
+}
 
 function randomValue(random: () => number): number {
   const value = random()

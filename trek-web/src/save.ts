@@ -1,4 +1,4 @@
-import { deviceNames, exchangeCaptivesRequired, initialKlingonPower, newDeviceRepairs, shipLimits, systemNames } from './game.ts'
+import { deviceNames, exchangeCaptivesRequired, initialKlingonPower, isSystemName, newDeviceRepairs, shipLimits } from './game.ts'
 import type { Game } from './game'
 
 const key = 'trek-web:mission'
@@ -43,7 +43,7 @@ function isGame(value: unknown): value is Game {
   if (!Array.isArray(value.baseLocations) || !value.baseLocations.every(location => position(location, 7))) return false
   if (!Array.isArray(value.pendingBaseLosses) || !value.pendingBaseLosses.every(location => position(location, 7))) return false
   if (!Array.isArray(value.pendingSystemLosses) || !value.pendingSystemLosses.every(loss =>
-    object(loss) && position(loss.quadrant, 7) && typeof loss.system === 'string',
+    object(loss) && position(loss.quadrant, 7) && typeof loss.system === 'string' && isSystemName(loss.system),
   )) return false
   if (!Array.isArray(value.baseAttacks) || !value.baseAttacks.every(attack =>
     object(attack) && position(attack.quadrant, 7) && finite(attack.destroyAt) && typeof attack.reported === 'boolean',
@@ -84,7 +84,7 @@ function consistent(game: Game): boolean {
   const limits = shipLimits(game)
   const cells = game.sectors.flat()
   const systems = game.galaxy.flat().flatMap(q => q.system === null ? [] : [q.system])
-  if (new Set(systems).size !== systems.length || systems.some(system => !systemNames.includes(system))) return false
+  if (new Set(systems).size !== systems.length || systems.some(system => !isSystemName(system))) return false
   if (game.missionSeed !== null && game.randomState === null) return false
   if (game.seedOpeningAttack !== null && game.missionSeed === null) return false
   if (game.klingonPower !== initialKlingonPower(game.skill) ||

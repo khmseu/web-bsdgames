@@ -355,6 +355,9 @@ test('queued system-loss notices round-trip and migrate older saves', () => {
   const target = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y }))).find(({ q }) => q.system === null)!
   game.pendingSystemLosses.push({ quadrant: [target.x, target.y], system: 'Talos IV' })
   assert.deepEqual(parseMission(serializeMission(game)), game)
+  const invalid = JSON.parse(serializeMission(game))
+  invalid.game.pendingSystemLosses[0].system = 'Unknown system'
+  assert.throws(() => parseMission(JSON.stringify(invalid)), SaveError)
   const old = JSON.parse(serializeMission(game))
   old.version = 13
   delete old.game.pendingSystemLosses
