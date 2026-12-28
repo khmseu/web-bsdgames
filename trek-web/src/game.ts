@@ -497,6 +497,11 @@ function formatEstimateInput(value: number): string {
   return Number(formatted) === value ? formatted : String(value)
 }
 
+function formatEstimateTime(time: number): string {
+  const formatted = time.toFixed(2)
+  return time > 0 && Number(formatted) === 0 ? '<0.01' : formatted
+}
+
 function computerEstimate(game: Game, mode: 'pheff' | 'warpcost' | 'impcost', args: string[]): string {
   const usage = mode === 'warpcost' ? 'computer warpcost distance [warp-factor]' : `computer ${mode} ${mode === 'pheff' ? 'range' : 'distance'}`
   if (args.length < 1 || args.length > (mode === 'warpcost' ? 2 : 1)) return `Usage: ${usage}`
@@ -510,7 +515,7 @@ function computerEstimate(game: Game, mode: 'pheff' | 'warpcost' | 'impcost', ar
     const cost = Math.trunc(20 + 100 * distance)
     const time = distance / 0.095
     if (!Number.isSafeInteger(cost) || !Number.isFinite(time)) return 'Distance is too large to estimate.'
-    return `Impulse distance ${formatEstimateInput(distance)} costs ${time.toFixed(2)} stardates and ${cost} energy units.`
+    return `Impulse distance ${formatEstimateInput(distance)} costs ${formatEstimateTime(time)} stardates and ${cost} energy units.`
   }
   const requestedWarp = args[1] === undefined ? game.warp : Number(args[1])
   if (!Number.isFinite(requestedWarp)) return 'Warp factor must be a number.'
@@ -518,7 +523,7 @@ function computerEstimate(game: Game, mode: 'pheff' | 'warpcost' | 'impcost', ar
   const cost = Math.trunc((distance + 0.05) * warp ** 3)
   const time = 10 * distance / (warp ** 2)
   if (!Number.isSafeInteger(cost) || !Number.isSafeInteger(cost * 2) || !Number.isFinite(time)) return 'Distance or warp factor is too large or small to estimate.'
-  return `Warp ${formatEstimateInput(warp)} distance ${formatEstimateInput(distance)} costs ${time.toFixed(2)} stardates and ${cost} energy units (${cost * 2} with shields up).`
+  return `Warp ${formatEstimateInput(warp)} distance ${formatEstimateInput(distance)} costs ${formatEstimateTime(time)} stardates and ${cost} energy units (${cost * 2} with shields up).`
 }
 
 function dock(game: Game): string {

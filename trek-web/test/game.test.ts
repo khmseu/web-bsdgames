@@ -276,6 +276,13 @@ test('travel estimates retain precise distance and warp inputs', () => {
   assert.match(command(game, 'computer impcost 0.001'), /Impulse distance 0\.001 costs/)
 })
 
+test('travel estimates distinguish short nonzero time from zero', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  assert.match(command(game, 'computer warpcost 0.001 5'), /costs <0\.01 stardates/)
+  assert.match(command(game, 'computer impcost 0.0001'), /costs <0\.01 stardates/)
+  assert.match(command(game, 'computer impcost 0'), /costs 0\.00 stardates/)
+})
+
 test('computer distress list reports known attacks but not hidden ones', () => {
   const game = newGame('short', 'novice', seeded(7))
   game.baseAttacks = [
