@@ -1598,9 +1598,10 @@ function capture(game: Game, random: () => number, raiseOnEntry = false): string
   const chance = Math.trunc(game.klingonPower * game.energy / (enemy.power * count) * 0.0035)
   const messages: string[] = []
   if (chance > randomInt(random, 100)) {
-    const captives = Math.min(randomInt(random, 200), game.brigSpace)
+    const available = randomInt(random, 200)
+    const captives = Math.min(available, game.brigSpace)
     game.brigSpace -= captives
-    messages.push(`Klingon at ${enemy.x},${enemy.y} surrenders.`, `${captives} captives taken.`)
+    messages.push(`Klingon at ${enemy.x},${enemy.y} surrenders.`, `${available} enemy crew available; ${captives} captives taken.`)
     messages.push(...destroyKlingon(game, index))
     if (game.won) return messages.join('\n')
   } else {

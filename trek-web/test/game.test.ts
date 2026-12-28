@@ -2159,7 +2159,7 @@ test('captives are limited by brig space and score only when delivered', () => {
   game.brigSpace = 30
   game.timeLeft = 0.04
   const output = command(game, 'capture', values(0.16, 0.5))
-  assert.match(output, /30 captives taken/)
+  assert.match(output, /100 enemy crew available; 30 captives taken/)
   assert.equal(game.brigSpace, 0)
   assert.ok(Math.abs(game.timeLeft - 0.03) < 1e-10)
   assert.equal(game.klingons, 1)
@@ -2189,7 +2189,7 @@ test('surrender handles no targets, time defeat, and final victory', () => {
   final.timeLeft = 0.01
   const date = final.stardate
   const result = command(final, 'capture', values(0, 0.25))
-  assert.match(result, /50 captives taken[\s\S]*Mission accomplished/)
+  assert.match(result, /50 enemy crew available; 50 captives taken[\s\S]*Mission accomplished/)
   assert.equal(final.stardate, date)
   assert.equal(final.brigSpace, 350)
   assert.equal(final.won, true)
