@@ -1568,7 +1568,8 @@ function firePhasers(game: Game, mode: 'automatic' | 'manual', units: number, ba
       const hit = Math.floor(angleFactor * factor + 0.5)
       enemy.power -= hit
       remaining -= hit
-      messages.push(`${hit} unit hit on Klingon at ${enemy.x},${enemy.y}.`)
+      const location = game.deviceRepairs.shortScan === null ? ` at ${enemy.x},${enemy.y}` : ''
+      messages.push(`${hit} unit hit on Klingon${location}.`)
       if (enemy.power <= 0) {
         messages.push(...destroyKlingon(game, j))
         if (game.won) return messages.join('\n')

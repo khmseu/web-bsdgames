@@ -1873,6 +1873,16 @@ test('a damaged computer prevents automatic targeting but permits manual fire', 
   assert.match(command(game, 'phasers manual 100 90 0', values(0.5, 0.99, 0, 0.5, 0, 0.99)), /Phasers fired/)
 })
 
+test('phaser hit reports omit coordinates while short-range scanners are damaged', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  game.enemies[0]!.power = 100
+  game.deviceRepairs.shortScan = game.stardate + 1
+  const result = command(game, 'phasers manual 10 90 0', seeded(7))
+  assert.match(result, /unit hit on Klingon\./)
+  assert.doesNotMatch(result, /unit hit on Klingon at/)
+})
+
 test('phaser energy depletion loses unless the final shot wins first', () => {
   const game = combatSector()
   game.shieldsUp = false

@@ -38,6 +38,7 @@ Courses are degrees (0 north, 90 east); distances are in quadrants.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
 Automatic phaser targeting requires a working computer; manual fire remains available.
+Phaser hit reports omit target coordinates when short-range scanners are damaged.
 The original computer's phaser-effectiveness estimate is separate from the
 implemented phaser damage calculation. Warp-cost estimates include the original
 0.05-quadrant safety allowance and use the current warp factor if omitted or nonpositive.
