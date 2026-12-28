@@ -56,7 +56,8 @@ The same choice applies if a tractor beam interrupts travel; append `raise` to
 rest, visual scan, or capture commands to make this choice if they are interrupted.
 The choice also applies to an emergency escape triggered by the action.
 Append `raise` to a torpedo command to request shields during emergency escape
-from a supernova caused by that shot.
+from a supernova caused by that shot. The weapons panel offers the same
+one-shot choice for single torpedoes and bursts.
 If the beam interrupts a space warp, shields raised there also affect the
 subsequent warp energy charge.
 The rest controls offer a matching checkbox, which clears after each attempt.

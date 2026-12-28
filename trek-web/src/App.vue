@@ -48,6 +48,7 @@ const phaserRange = ref(0.5)
 const manualBanks = ref([{ units: 250, course: 90, spread: 0 }])
 const torpedoCourse = ref(90)
 const torpedoSpread = ref(5)
+const raiseOnTorpedo = ref(false)
 const log = ref<string[]>([])
 const storageNotice = ref('')
 const logElement = ref<HTMLElement | null>(null)
@@ -68,6 +69,7 @@ function resetControls(mission: Game) {
   raiseOnRest.value = false
   raiseOnVisual.value = false
   raiseOnCapture.value = false
+  raiseOnTorpedo.value = false
   targetQuadrantX.value = mission.quadrant[0]
   targetQuadrantY.value = mission.quadrant[1]
   targetSectorX.value = mission.sector[0]
@@ -225,6 +227,11 @@ function visual() {
 function capture() {
   run(`capture${raiseOnCapture.value ? ' raise' : ''}`)
   raiseOnCapture.value = false
+}
+
+function torpedo(burst: boolean) {
+  run(`torpedo ${torpedoCourse.value} ${burst ? torpedoSpread.value : 'no'}${raiseOnTorpedo.value ? ' raise' : ''}`)
+  raiseOnTorpedo.value = false
 }
 
 function destruct() {
@@ -502,13 +509,14 @@ function destruct() {
           </div>
         </form>
         <p class="hint torpedo-hint">Misfires can damage torpedo tubes. A supernova stops the burst before emergency escape.</p>
-        <form class="navigation-form" @submit.prevent="run(`torpedo ${torpedoCourse} no`)">
+        <label class="risk-confirm"><input v-model="raiseOnTorpedo" type="checkbox" /> Raise shields during a torpedo-triggered emergency escape</label>
+        <form class="navigation-form" @submit.prevent="torpedo(false)">
           <label>Torpedo course
             <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required />
           </label>
           <button type="submit">Fire torpedo</button>
         </form>
-        <form class="navigation-form" @submit.prevent="run(`torpedo ${torpedoCourse} ${torpedoSpread}`)">
+        <form class="navigation-form" @submit.prevent="torpedo(true)">
           <label>Burst course
             <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required />
           </label>
