@@ -542,6 +542,18 @@ test('invalid commands do not change outstanding local distress calls', () => {
   assert.deepEqual(game, before)
 })
 
+test('defense changes and weapons fire clear resolved local distress', () => {
+  for (const action of ['shield down', 'cloak up', 'torpedo 90', 'phasers manual 10 90 0']) {
+    const game = openSector()
+    Object.assign(game.galaxy[3]![3]!, { system: 'Rigel III', klingons: 0 })
+    game.systemDistresses.push({ quadrant: [3, 3], system: 'Rigel III', nextAt: game.stardate + 1, occupied: false, reported: true })
+    if (action.startsWith('phasers')) game.shieldsUp = false
+    const output = command(game, action, values(0.5, 0.5))
+    assert.match(output, /Rigel III in quadrant 3,3 nullified/, action)
+    assert.equal(game.systemDistresses.length, 0, action)
+  }
+})
+
 test('docking clears newly reported local distress when no Klingons remain', () => {
   const game = openSector()
   Object.assign(game.galaxy[3]![3]!, { stars: 1, system: 'Rigel III', klingons: 0, bases: 1, holes: 0 })

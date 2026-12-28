@@ -173,7 +173,8 @@ Short-range scans identify a distressed local system even when its radio call
 was not received. Clearing a quadrant of Klingons nullifies known local
 starbase and inhabited-system distress calls after the action, including when
 the last Klingon escapes during a departure attack or docking reveals an old
-call after the attackers have left.
+call after the attackers have left. Changing defenses or firing weapons also
+clears an already-resolved known local call.
 Device repair schedules progress on timed actions and take half as long while docked.
 The damage-control panel shows repair estimates both in flight and while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and

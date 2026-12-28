@@ -2087,6 +2087,7 @@ export function command(game: Game, input: string, random = Math.random): string
   const klingons = game.galaxy[x]![y]!.klingons
   const stardate = game.stardate
   const docked = game.docked
+  const { energy, torpedoes, shieldsUp, cloaked } = game
   const words = input.trim().toLowerCase().split(/\s+/)
   const computerRequest = !input.includes(';') && !!words[0] && 'computer'.startsWith(words[0])
   const usingStarbaseComputer = computerRequest && game.docked && game.deviceRepairs.computer !== null &&
@@ -2096,7 +2097,8 @@ export function command(game: Game, input: string, random = Math.random): string
   if (game.won || game.lost || game.terminated) return output
   if (game.quadrant[0] === x && game.quadrant[1] === y &&
       game.sector[0] === sx && game.sector[1] === sy &&
-      game.galaxy[x]![y]!.klingons === klingons && game.stardate === stardate && game.docked === docked) return output
+      game.galaxy[x]![y]!.klingons === klingons && game.stardate === stardate && game.docked === docked &&
+      game.energy === energy && game.torpedoes === torpedoes && game.shieldsUp === shieldsUp && game.cloaked === cloaked) return output
   return [output, ...clearLocalDistress(game)].join('\n')
 }
 
