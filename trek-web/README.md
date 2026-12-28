@@ -65,7 +65,7 @@ not a save file, and loading a mission starts a new transcript.
 Clear command log removes the displayed transcript after confirmation without
 changing the mission or command history.
 The log follows new output unless you scroll up; use Jump to latest to resume
-following it.
+following it. The log can also be focused and scrolled with the keyboard.
 Multiple computer requests can be separated by semicolons, for example
 `computer score; chart`; processing stops if the mission ends.
 Courses are degrees (0 north, 90 east); distances are in quadrants.

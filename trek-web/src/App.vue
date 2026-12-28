@@ -627,7 +627,7 @@ function destruct() {
 
       <section class="panel console" aria-labelledby="console-title">
         <div class="section-heading"><div><p class="eyebrow">BRIDGE COMMUNICATIONS</p><h2 id="console-title">Command log</h2></div><span class="hint">Enter ? for commands; use up/down arrows for history</span></div>
-        <div ref="logElement" class="log" role="log" aria-live="polite" @scroll="updateLogFollow"><pre v-for="(entry, index) in log" :key="index">{{ entry }}</pre></div>
+        <div ref="logElement" class="log" role="log" aria-label="Command log" aria-live="polite" tabindex="0" @scroll="updateLogFollow"><pre v-for="(entry, index) in log" :key="index">{{ entry }}</pre></div>
         <div class="actions">
           <button v-if="!followLog" type="button" @click="showLatestLog">Jump to latest</button>
           <button type="button" @click="exportLog">Export command log</button>

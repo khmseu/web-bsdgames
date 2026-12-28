@@ -26,7 +26,7 @@ select, input, button { font: inherit; border-radius: .35rem; padding: .65rem .8
 select, input { color: #e6eefb; background: #0a1424; border: 1px solid #476078; }
 button { cursor: pointer; color: #071323; background: #8cc4fa; border: 1px solid transparent; font-weight: 700; }
 button:hover { background: #b2d9ff; }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #f5cd7c; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible, .log:focus-visible { outline: 3px solid #f5cd7c; outline-offset: 2px; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 button:disabled:hover { background: #8cc4fa; }
 .mission-controls { border: 0; margin: 0; padding: 0; min-width: 0; }
