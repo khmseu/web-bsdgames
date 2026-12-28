@@ -278,7 +278,8 @@ function browseHistory(direction: -1 | 1) {
 }
 
 function handleCommandKey(event: KeyboardEvent) {
-  if (event.isComposing || event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+  if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
   event.preventDefault()
   browseHistory(event.key === 'ArrowUp' ? -1 : 1)
 }
