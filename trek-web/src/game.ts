@@ -202,7 +202,7 @@ export function status(game: Game): string {
 
 export function shortScan(game: Game): string {
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
-  q.scanned = scanValue(q)
+  q.scanned = q.stars < 0 ? 1000 : scanValue(q)
   return [
     'Short range sensor scan',
     '  0 1 2 3 4 5 6 7 8 9',

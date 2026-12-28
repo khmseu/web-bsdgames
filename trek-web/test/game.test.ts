@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { chartCell, command, condition, longScan, newGame } from '../src/game.ts'
+import { chartCell, command, condition, longScan, newGame, shortScan } from '../src/game.ts'
 import type { Game, Length, Sector, Skill } from '../src/game.ts'
 
 function seeded(seed: number) {
@@ -1469,6 +1469,8 @@ test('a distant supernova can win by destroying the last Klingons', () => {
   assert.deepEqual(q, { klingons: 0, stars: -1, bases: 0, system: null, holes: 0, scanned: 1000 })
   assert.equal(game.enemies.length, 0)
   assert.equal(game.sectors.flat().filter(cell => cell !== '.').join(''), 'E')
+  shortScan(game)
+  assert.equal(q.scanned, 1000)
 })
 
 test('nova destruction of a docked base undocks before hitting the ship', () => {
