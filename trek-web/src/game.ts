@@ -1948,13 +1948,13 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   messages.push(`${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`, ...repaired)
   if (game.won || game.lost) return messages.join('\n')
   if (outOfTime) messages.push(lose(game, 'time'))
-  else if (game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
-  else if (game.energy <= 0) messages.push(lose(game, 'energy'))
-  else if (game.crew <= 0) messages.push(lose(game, 'crew'))
-  else if (game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
-    messages.push(emergencyOverride(game, random))
+  else {
+    messages.push(...klingonAttack(game, random, false, undefined, crossed || transported, false, crossed || transported ? undefined : [startX, startY]))
+    if (!game.lost && game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
+    else if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
+    else if (!game.lost && game.crew <= 0) messages.push(lose(game, 'crew'))
+    else if (!game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random))
   }
-  else messages.push(...klingonAttack(game, random, false, undefined, crossed || transported, false, crossed || transported ? undefined : [startX, startY]))
   return messages.join('\n')
 }
 

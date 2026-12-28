@@ -2086,6 +2086,15 @@ test('travel triggers attacks in the arrival quadrant', () => {
   assert.equal(game.enemies[0]!.power, 200)
 })
 
+test('travel retaliation precedes the life-support defeat check', () => {
+  const game = combatSector()
+  game.lifeSupportReserves = 0.01
+  game.deviceRepairs.lifeSupport = game.stardate + 1
+  const result = command(game, 'move 270 0.1', values(0.99, 0, 0.5, 0, 0.99))
+  assert.match(result, /arrived[\s\S]*Klingon attack[\s\S]*life support reserves exhausted/)
+  assert.equal(game.lost, 'lifeSupport')
+})
+
 test('Klingon maneuvering accounts for the ship movement before the attack', () => {
   const game = combatSector()
   game.sectors[4]![6] = '.'

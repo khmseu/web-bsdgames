@@ -104,7 +104,7 @@ attacks occur every half stardate and at the end. Enemies can also fire as the
 ship leaves a quadrant, including enemies that arrive while the ship is resting.
 Retaliation for raising shields or firing phasers occurs before the low-energy
 defeat check, unless a final phaser hit wins the mission.
-After visual scans, surrender requests, and rests, time depletion takes
+After visual scans, surrender requests, rests, and travel, time depletion takes
 priority; surviving enemies retaliate before exhausted life support or energy
 ends the mission.
 Most other random events are not implemented.
