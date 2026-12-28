@@ -166,6 +166,8 @@ const systemNames = [
   'Ardana', 'Stratos', 'Eden', 'Arrikis', 'Epsilon Eridani IV', 'Exo III',
 ]
 
+export const systemCount = systemNames.length
+
 export function isSystemName(name: string): boolean {
   return systemNames.includes(name)
 }

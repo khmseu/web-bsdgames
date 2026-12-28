@@ -47,6 +47,17 @@ test('mission saves reject unknown or duplicated inhabited systems', () => {
   assert.deepEqual(parseMission(JSON.stringify(saved)), game)
 })
 
+test('mission saves reject more destroyed systems than the galaxy could have lost', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const saved = JSON.parse(serializeMission(game))
+  saved.game.systemsDestroyed = 1
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  const remote = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y })))
+    .find(({ q, x, y }) => q.system !== null && (x !== game.quadrant[0] || y !== game.quadrant[1]))!
+  saved.game.galaxy[remote.x][remote.y].system = null
+  assert.equal(parseMission(JSON.stringify(saved)).systemsDestroyed, 1)
+})
+
 test('mission saves reject promotion text inconsistent with the skill level', () => {
   const game = newGame('short', 'novice', seeded(7))
   for (const row of game.galaxy) for (const q of row) q.klingons = 0
