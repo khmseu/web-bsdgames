@@ -52,7 +52,7 @@ export interface Game {
   brigSpace: number
   captivesDelivered: number
   won: boolean
-  lost: 'energy' | 'time' | null
+  lost: 'energy' | 'time' | 'nova' | null
   warp: number
   showScanStatus: boolean
 }
@@ -355,9 +355,9 @@ function setCloak(game: Game, up: boolean): string {
   return `Cloaking device ${up ? 'raised' : 'lowered'}.`
 }
 
-function lose(game: Game, reason: 'energy' | 'time'): string {
+function lose(game: Game, reason: 'energy' | 'time' | 'nova'): string {
   game.lost = reason
-  return `Mission failed: ran out of ${reason}.\n${score(game)}`
+  return `Mission failed: ${reason === 'nova' ? 'destroyed by a nova' : `ran out of ${reason}`}.\n${score(game)}`
 }
 
 function score(game: Game): string {
@@ -372,7 +372,7 @@ function score(game: Game): string {
   add(`Kill rate ${rate.toFixed(2)} Klingons/stardate`, Math.trunc(400 * rate))
   add(`Penalty for ${game.klingons} Klingons remaining`, Math.trunc(-400 * (game.klingons / (game.klingonsKilled + 1))))
   if (game.won) add(`Bonus for winning a ${game.skill} game`, 100 * (skills.indexOf(game.skill) + 1))
-  if (game.lost === 'energy') add('Penalty for getting killed', -500)
+  if (game.lost !== null && game.lost !== 'time') add('Penalty for getting killed', -500)
   add(`${game.basesDestroyed} starbases destroyed`, -100 * game.basesDestroyed)
   add(`${game.starsDestroyed} stars destroyed`, -5 * game.starsDestroyed)
   add(`${game.systemsDestroyed} inhabited starsystems destroyed`, -150 * game.systemsDestroyed)
@@ -610,7 +610,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
     } else {
       const supernova = randomInt(random, 100) < 5
       const adjacent = game.sectors.some((row, i) => row.some((cell, j) =>
-        (i !== hitX || j !== hitY) && Math.abs(i - hitX) <= 1 && Math.abs(j - hitY) <= 1 && cell !== '.' && cell !== ' ',
+        (i !== hitX || j !== hitY) && Math.abs(i - hitX) <= 1 && Math.abs(j - hitY) <= 1 && cell !== '.' && cell !== ' ' && cell !== 'E',
       ))
       if (supernova || adjacent) {
         return { text: `Torpedo collision with ${hit} at ${hitX},${hitY}: nova effects are not yet implemented; no torpedo fired.`, fired: false }
@@ -641,6 +641,13 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
     if (nova === 'hole') q.holes++
     game.starsDestroyed++
     messages.push(`Star at ${hitX},${hitY} went nova${nova === 'hole' ? ', leaving a black hole' : ''}.`)
+    if (Math.abs(game.sector[0] - hitX) <= 1 && Math.abs(game.sector[1] - hitY) <= 1) {
+      const absorbed = game.shieldsUp ? Math.min(game.shields, 2000) : 0
+      game.shields -= absorbed
+      game.energy -= 2000 - absorbed
+      messages.push(`Enterprise hit by nova: shields absorb ${absorbed}, energy hit ${2000 - absorbed}.`)
+      if (game.energy <= 0) messages.push(lose(game, 'nova'))
+    }
   } else if (hit === ' ') {
     messages.push('Torpedo disappears into a black hole.')
   } else if (hit === '#') {
@@ -685,7 +692,7 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
       messages.push(i === 0 ? 'Burst stopped; no shots fired.' : 'Burst stopped; earlier shots remain in effect.')
       break
     }
-    if (game.won) break
+    if (game.won || game.lost) break
     if (game.torpedoRepairAt !== null) {
       messages.push('Burst stopped: torpedo tubes damaged.')
       break

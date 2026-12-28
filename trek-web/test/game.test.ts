@@ -994,6 +994,30 @@ test('isolated stars can go nova, sometimes leaving a black hole', () => {
   }
 })
 
+test('adjacent nova hits the Enterprise and shields absorb damage first', () => {
+  for (const shieldsUp of [true, false]) {
+    const game = openSector()
+    game.shieldsUp = shieldsUp
+    game.sectors[4]![6] = '*'
+    assert.match(command(game, 't 90', values(0.5, 0.5, 0.5, 0.5, 0.5)), /Enterprise hit by nova/)
+    assert.equal(game.energy, shieldsUp ? 4500 : 3000)
+    assert.equal(game.shields, shieldsUp ? 0 : 1500)
+    assert.equal(game.lost, null)
+  }
+})
+
+test('a lethal nova ends a torpedo burst and applies the killed penalty', () => {
+  const game = openSector()
+  game.energy = 500
+  game.sectors[4]![6] = '*'
+  const output = command(game, 't 90 5', values(0.5, 0.5, 0.5, 0.5, 0.5))
+  assert.match(output, /Mission failed: destroyed by a nova/)
+  assert.match(output, /Penalty for getting killed: -500/)
+  assert.doesNotMatch(output, /Torpedo 2:/)
+  assert.equal(game.torpedoes, 9)
+  assert.equal(game.lost, 'nova')
+})
+
 test('a non-damaging burst misfire does not prevent subsequent shots', () => {
   const game = openSector()
   game.shieldsUp = false
