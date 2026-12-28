@@ -7,6 +7,8 @@ Optionally enter a whole-number mission seed from 0 to 4294967295. Identical
 seeds, settings, and commands produce identical outcomes; the random state is
 preserved in browser saves and exported files. The engine exposes the same
 feature through `startSeededMission(length, skill, seed, openingAttack)`.
+Generate seed fills in a random seed for the next mission without changing the
+current mission.
 New seeded saves also retain the original seed and opening-attack choice.
 Version 18 seeded saves continue their random stream but cannot recover the
 original seed; version 19 saves do not retain the opening-attack choice.

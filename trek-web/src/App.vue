@@ -96,6 +96,11 @@ function start() {
   installMission(mission)
 }
 
+function generateSeed() {
+  missionSeed.value = String(Math.floor(Math.random() * 0x100000000))
+  setupNotice.value = ''
+}
+
 function installMission(mission: ReturnType<typeof startMission>) {
   game.value = mission.game
   resetControls(game.value)
@@ -301,6 +306,7 @@ function destruct() {
       <label>Mission seed (optional)
         <input v-model="missionSeed" type="text" inputmode="numeric" maxlength="10" aria-describedby="seed-hint" />
       </label>
+      <button type="button" @click="generateSeed">Generate seed</button>
       <label class="risk-confirm"><input v-model="openingAttack" type="checkbox" /> Allow an opening Klingon attack</label>
       <button @click="start">{{ game ? 'New mission' : 'Start mission' }}</button>
       <button v-if="game && game.missionSeed !== null && game.seedOpeningAttack !== null" @click="replayMission">Replay this mission</button>
