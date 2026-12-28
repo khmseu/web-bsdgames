@@ -253,9 +253,41 @@ test('inhabited systems issue distress and become occupied if Klingons remain', 
   const game = openSector()
   Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1, bases: 0, holes: 0 })
   game.systemDistressAt = game.stardate + 0.01
-  const output = command(game, 'rest 0.1', values(0.5, 0.25, 0.25, Math.exp(-0.02 / 4)))
+  const output = command(game, 'rest 0.1', values(0.5, 0.25, 0.25, Math.exp(-0.02 / 4), 0.5))
   assert.match(output, /Talos IV in quadrant 2,2 is under Klingon attack[\s\S]*lost contact with starsystem Talos IV/)
-  assert.deepEqual(game.systemDistresses, [{ quadrant: [2, 2], system: 'Talos IV', nextAt: null, occupied: true, reported: true }])
+  assert.equal(game.systemDistresses[0]!.occupied, true)
+  assert.ok(Math.abs(game.systemDistresses[0]!.nextAt! - game.stardate - 0.93) < 1e-9)
+})
+
+test('occupied systems spawn Klingons and reduce remaining federation time', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1, bases: 0, holes: 0 })
+  game.klingons = 2
+  game.systemDistresses.push({ quadrant: [2, 2], system: 'Talos IV', nextAt: game.stardate + 0.02, occupied: true, reported: true })
+  command(game, 'rest 0.1', values(0.5))
+  assert.equal(game.galaxy[2]![2]!.klingons, 2)
+  assert.equal(game.klingons, 3)
+  assert.ok(Math.abs(game.timeLeft - ((8 - 0.02) * 2 / 3 - 0.08)) < 1e-9)
+  assert.ok(game.systemDistresses[0]!.nextAt! > game.stardate)
+})
+
+test('occupied systems do not spawn when the global Klingon limit is reached', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1 })
+  game.klingons = 127
+  game.systemDistresses.push({ quadrant: [2, 2], system: 'Talos IV', nextAt: game.stardate + 0.02, occupied: true, reported: true })
+  command(game, 'rest 0.1', values(0.5))
+  assert.equal(game.klingons, 127)
+  assert.equal(game.galaxy[2]![2]!.klingons, 1)
+})
+
+test('older occupied-system states schedule their first reinforcement on time advancement', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1 })
+  const start = game.stardate
+  game.systemDistresses.push({ quadrant: [2, 2], system: 'Talos IV', nextAt: null, occupied: true, reported: true })
+  command(game, 'rest 0.1', values(0.5))
+  assert.equal(game.systemDistresses[0]!.nextAt, start + 1)
 })
 
 test('distress resolves without occupation if the Klingons leave in time', () => {
@@ -342,7 +374,7 @@ test('repairing the radio reveals hidden system distress and can interrupt rest'
   const game = openSector()
   Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1 })
   game.deviceRepairs.radio = game.stardate + 0.25
-  game.systemDistresses.push({ quadrant: [2, 2], system: 'Talos IV', nextAt: null, occupied: true, reported: false })
+  game.systemDistresses.push({ quadrant: [2, 2], system: 'Talos IV', nextAt: game.stardate + 5, occupied: true, reported: false })
   const start = game.stardate
   assert.match(command(game, 'rest 1 stop', values()), /Rested for 0.25[\s\S]*radio repairs complete[\s\S]*Talos IV in quadrant 2,2 is distressed/i)
   assert.ok(Math.abs(game.stardate - start - 0.25) < 1e-9)

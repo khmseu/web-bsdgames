@@ -828,16 +828,53 @@ function issueSystemDistress(game: Game, random: () => number): string[] {
   return []
 }
 
-function occupySystem(game: Game, call: SystemDistress): string[] {
+function advanceSystemDistress(game: Game, call: SystemDistress, random: () => number): string[] {
   const [x, y] = call.quadrant
-  if (game.galaxy[x]![y]!.klingons <= 0) {
+  const q = game.galaxy[x]![y]!
+  if (q.klingons <= 0) {
     cancelSystemDistress(game, x, y)
     return []
   }
-  call.occupied = true
-  call.nextAt = null
-  call.reported = game.deviceRepairs.radio === null
-  return call.reported ? [`Starfleet has lost contact with starsystem ${call.system} in quadrant ${x},${y}.`] : []
+  if (!call.occupied) {
+    call.occupied = true
+    call.nextAt = game.stardate + Math.max(2 * randomValue(random), Math.abs(game.stardate) * Number.EPSILON)
+    call.reported = game.deviceRepairs.radio === null
+    return call.reported ? [`Starfleet has lost contact with starsystem ${call.system} in quadrant ${x},${y}.`] : []
+  }
+  const sample = Math.max(randomValue(random), Number.MIN_VALUE)
+  const delay = -2 * (6 * lengths[game.length] + 2) * Math.log(sample)
+  call.nextAt = game.stardate + Math.max(delay, Math.abs(game.stardate) * Number.EPSILON)
+  if (game.klingons >= 127) return []
+  const available = (qx: number, qy: number): boolean => {
+    const target = game.galaxy[qx]![qy]!
+    return target.stars >= 0 && target.klingons < 9 &&
+      target.stars + target.holes + target.bases + target.klingons + 1 < 100
+  }
+  let destination: [number, number] | null = available(x, y) ? [x, y] : null
+  if (!destination) {
+    for (let i = Math.max(0, x - 1); i <= Math.min(7, x + 1) && !destination; i++) {
+      for (let j = Math.max(0, y - 1); j <= Math.min(7, y + 1); j++) {
+        if (available(i, j)) { destination = [i, j]; break }
+      }
+    }
+  }
+  if (!destination) return []
+  const target = game.galaxy[destination[0]]![destination[1]]!
+  target.klingons++
+  game.timeLeft *= game.klingons / (game.klingons + 1)
+  game.klingons++
+  if (destination[0] === game.quadrant[0] && destination[1] === game.quadrant[1]) {
+    let sx: number
+    let sy: number
+    do {
+      sx = randomInt(random, 10)
+      sy = randomInt(random, 10)
+    } while (game.sectors[sx]![sy] !== '.')
+    game.sectors[sx]![sy] = 'K'
+    game.enemies.push({ x: sx, y: sy, power: game.klingonPower })
+    sortEnemies(game.enemies, game.sector)
+  }
+  return []
 }
 
 function randomSupernova(game: Game, random: () => number): string[] {
@@ -1007,6 +1044,11 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
   if (game.tractorAt === null) game.tractorAt = scheduleTractor(game.stardate, game.length, game.klingons, random)
   if (game.baseAttackAt === null && game.baseLocations.length > 0) game.baseAttackAt = scheduleBaseAttack(game.stardate, game.length, random)
   if (game.systemDistressAt === null) game.systemDistressAt = scheduleBaseAttack(game.stardate, game.length, random)
+  for (const call of game.systemDistresses) {
+    if (call.occupied && call.nextAt === null) {
+      call.nextAt = game.stardate + Math.max(2 * randomValue(random), Math.abs(game.stardate) * Number.EPSILON)
+    }
+  }
   while (true) {
     const supernova = game.supernovaAt ?? Infinity
     const tractor = game.tractorAt
@@ -1065,9 +1107,9 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
       return { outOfTime: false, repaired: messages, elapsed: actual, transported: false, interrupted: true }
     } else if (destruction) {
       if (next === destruction.destroyAt) messages.push(...finishBaseAttack(game, destruction))
-      else if (occupation) messages.push(...occupySystem(game, occupation))
+      else if (occupation) messages.push(...advanceSystemDistress(game, occupation, random))
     } else if (occupation) {
-      messages.push(...occupySystem(game, occupation))
+      messages.push(...advanceSystemDistress(game, occupation, random))
     }
   }
   const result = advanceTimeSegment(game, remaining)
