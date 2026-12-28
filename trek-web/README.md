@@ -7,8 +7,9 @@ Optionally enter a whole-number mission seed from 0 to 4294967295. Identical
 seeds, settings, and commands produce identical outcomes; the random state is
 preserved in browser saves and exported files. The engine exposes the same
 feature through `startSeededMission(length, skill, seed, openingAttack)`.
-New seeded saves also retain the original seed. Version 18 seeded saves continue
-their random stream, but cannot recover the original seed.
+New seeded saves also retain the original seed and opening-attack choice.
+Version 18 seeded saves continue their random stream but cannot recover the
+original seed; version 19 saves do not retain the opening-attack choice.
 The web generator does not reproduce the original C library's random sequence.
 
 ```sh
