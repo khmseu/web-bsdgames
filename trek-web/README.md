@@ -28,7 +28,7 @@ the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction [raise]`, `
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`, `computer distresslist`,
 `capture [raise]`, `help`, `abandon`, `terminate yes|no`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no] [stop] [raise]`, `warp factor`, `move|ram course distance [yes|no] [raise]`,
 `impulse course distance [yes|no] [raise]`, `phasers automatic units`,
-`phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
+`phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle] [raise]`, or `?`
 in the command field. Commands accept the original
 abbreviations. Use the up and down arrow keys in the command field to recall
 commands from the current mission; navigating back down restores an unfinished
@@ -55,6 +55,8 @@ If a required device is damaged, the action reports why shields could not rise.
 The same choice applies if a tractor beam interrupts travel; append `raise` to
 rest, visual scan, or capture commands to make this choice if they are interrupted.
 The choice also applies to an emergency escape triggered by the action.
+Append `raise` to a torpedo command to request shields during emergency escape
+from a supernova caused by that shot.
 If the beam interrupts a space warp, shields raised there also affect the
 subsequent warp energy charge.
 The rest controls offer a matching checkbox, which clears after each attempt.

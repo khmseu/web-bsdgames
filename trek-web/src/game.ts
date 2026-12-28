@@ -1742,7 +1742,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
   return { text: messages.join('\n'), fired: true }
 }
 
-function fireTorpedoes(game: Game, course: number, spread: number | null, random: () => number): string {
+function fireTorpedoes(game: Game, course: number, spread: number | null, random: () => number, raiseOnEntry = false): string {
   if (game.cloaked) return 'Federation regulations do not permit attack while cloaked.'
   if (game.torpedoRepairAt !== null && !game.docked) return 'Torpedo tubes are damaged.'
   if (!Number.isInteger(course) || course < 0 || course > 360) return 'Torpedo course must be an integer from 0 to 360.'
@@ -1754,7 +1754,7 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
   function finish(messages: string[], fired: boolean): string {
     if (usingStarbase) messages.unshift('Using starbase torpedo tubes.')
     if (!game.won && !game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
-      messages.push(emergencyOverride(game, random))
+      messages.push(emergencyOverride(game, random, raiseOnEntry))
     } else if (fired && !game.won && !game.lost) {
       messages.push(...klingonAttack(game, random))
     }
@@ -2078,7 +2078,7 @@ function executeCommand(game: Game, input: string, random: () => number): string
     return messages.join('\n')
   }
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction [raise], status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture [raise], help, abandon, terminate yes|no, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no] [stop] [raise], warp factor, move|ram|impulse course distance [yes|no] [raise], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction [raise], status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture [raise], help, abandon, terminate yes|no, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no] [stop] [raise], warp factor, move|ram|impulse course distance [yes|no] [raise], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle] [raise]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && game.deviceRepairs.computer !== null && !game.docked) return 'Computer is damaged.'
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
@@ -2108,15 +2108,18 @@ function executeCommand(game: Game, input: string, random: () => number): string
     return firePhasers(game, 'automatic', Number(args[1]), [], random)
   }
   if (matches('t', 'torpedo')) {
-    if (args.length < 1 || args.length > 3 || !args[0]) return 'Usage: torpedo course [no | [yes] burst-angle]'
-    const mode = args[1]
+    const raiseOnEntry = args.at(-1) === 'raise'
+    const options = raiseOnEntry ? args.slice(0, -1) : args
+    const usage = 'Usage: torpedo course [no | [yes] burst-angle] [raise]'
+    if (options.length < 1 || options.length > 3 || !options[0]) return usage
+    const mode = options[1]
     if (!mode || mode === 'n' || mode === 'no') {
-      if (args.length > 2) return 'Usage: torpedo course [no | [yes] burst-angle]'
-      return fireTorpedoes(game, Number(args[0]), null, random)
+      if (options.length > 2) return usage
+      return fireTorpedoes(game, Number(options[0]), null, random, raiseOnEntry)
     }
-    const spread = mode === 'y' || mode === 'yes' ? args[2] : mode
-    if (!spread || (mode !== 'y' && mode !== 'yes' && args.length > 2)) return 'Usage: torpedo course [no | [yes] burst-angle]'
-    return fireTorpedoes(game, Number(args[0]), Number(spread), random)
+    const spread = mode === 'y' || mode === 'yes' ? options[2] : mode
+    if (!spread || (mode !== 'y' && mode !== 'yes' && options.length > 2)) return usage
+    return fireTorpedoes(game, Number(options[0]), Number(spread), random, raiseOnEntry)
   }
   if (matches('do', 'dock')) return args.length ? 'Usage: dock' : dock(game)
   if (matches('da', 'damages')) return args.length ? 'Usage: damages' : damageReport(game)

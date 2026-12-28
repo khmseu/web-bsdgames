@@ -2725,6 +2725,25 @@ test('a supernova in a nova chain triggers emergency escape', () => {
   assert.equal(game.torpedoes, 9)
 })
 
+test('torpedo emergency escape honors an optional entry-shield request', () => {
+  for (const option of ['', ' raise']) {
+    const game = openSector()
+    game.shieldsUp = false
+    Object.assign(game.galaxy[3]![3]!, { stars: 2, system: null, klingons: 0, bases: 0, holes: 0 })
+    Object.assign(game.galaxy[3]![4]!, { stars: 0, system: null, klingons: 1, bases: 0, holes: 0 })
+    game.klingons = 1
+    game.sectors[4]![7] = '*'
+    game.sectors[3]![7] = '*'
+    const initial = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0, 0.5, 0.25, 0.99]
+    const fallback = seeded(91)
+    const result = command(game, `t 90${option}`, () => initial.shift() ?? fallback())
+    assert.match(result, /Supernova[\s\S]*emergency override[\s\S]*Condition RED/)
+    assert.equal(game.shieldsUp, !!option)
+    if (option) assert.match(result, /Shields raised on quadrant entry/)
+    else assert.doesNotMatch(result, /Shields raised on quadrant entry/)
+  }
+})
+
 test('an adjacent supernova immediately destroys the ship before clearing the quadrant', () => {
   const game = openSector()
   game.sectors[4]![6] = '*'
