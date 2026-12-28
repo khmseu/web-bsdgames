@@ -161,6 +161,7 @@ function restore(mission: Game, source: 'saved' | 'imported'): void {
   skill.value = mission.skill
   missionSeed.value = mission.missionSeed === null ? '' : String(mission.missionSeed)
   seedNotice.value = ''
+  setupNotice.value = ''
   openingAttack.value = mission.seedOpeningAttack ?? false
   resetControls(mission)
   followLog.value = true
