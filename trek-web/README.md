@@ -106,7 +106,8 @@ Retaliation for raising shields or firing phasers occurs before the low-energy
 defeat check, unless a final phaser hit wins the mission.
 After visual scans, surrender requests, rests, and travel, time depletion takes
 priority; surviving enemies retaliate before exhausted life support or energy
-ends the mission.
+ends the mission. Exhausted life support takes priority over crew casualties
+when both are detected after the attack.
 Most other random events are not implemented.
 Supernovas also occur at randomly scheduled stardates during timed actions.
 They can destroy starbases and Klingons without affecting the captain's score;

@@ -1433,7 +1433,7 @@ function klingonAttack(game: Game, random: () => number, shieldsChanging = false
     }
   }
   messages.push(...moveKlingons(game, random, 'after', mode, ship, distances))
-  if (game.crew <= 0) messages.push(lose(game, 'crew'))
+  if (game.crew <= 0 && game.lifeSupportReserves >= 0 && game.energy > 0) messages.push(lose(game, 'crew'))
   return messages
 }
 

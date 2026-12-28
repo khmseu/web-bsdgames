@@ -781,6 +781,19 @@ test('timed actions resolve retaliation before checking exhausted life support',
   assert.equal(game.lost, 'lifeSupport')
 })
 
+test('exhausted life support takes priority over attack casualties after a timed action', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  game.crew = 1
+  game.enemies[0]!.power = 5000
+  game.lifeSupportReserves = 0.01
+  game.deviceRepairs.lifeSupport = game.stardate + 1
+  const output = command(game, 'visual 0', values(0.99, 0, 0.5, 0, 0, 0, 0.99, 0.99))
+  assert.match(output, /casualties[\s\S]*life support reserves exhausted/)
+  assert.equal(game.crew, 0)
+  assert.equal(game.lost, 'lifeSupport')
+})
+
 test('long rest ends with retaliation before checking exhausted life support', () => {
   const game = combatSector()
   game.lifeSupportReserves = 0.01
