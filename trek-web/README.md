@@ -28,7 +28,10 @@ the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
 in the command field. Commands accept the original
-abbreviations. Courses are degrees (0 north, 90 east); distances are in quadrants.
+abbreviations. Use the up and down arrow keys in the command field to recall
+commands from the current mission; navigating back down restores an unfinished
+draft. History is cleared when starting or loading a mission.
+Courses are degrees (0 north, 90 east); distances are in quadrants.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
 The original computer's phaser-effectiveness estimate is separate from the

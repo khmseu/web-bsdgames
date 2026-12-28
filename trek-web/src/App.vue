@@ -8,6 +8,9 @@ const length = ref<Length>('short')
 const skill = ref<Skill>('novice')
 const game = ref<Game | null>(null)
 const input = ref('')
+const commandHistory = ref<string[]>([])
+const historyIndex = ref<number | null>(null)
+const historyDraft = ref('')
 const course = ref(90)
 const visualDirection = ref(0)
 const distance = ref(0.1)
@@ -43,6 +46,10 @@ function resetControls(mission: Game) {
   targetQuadrantY.value = mission.quadrant[1]
   targetSectorX.value = mission.sector[0]
   targetSectorY.value = mission.sector[1]
+  input.value = ''
+  commandHistory.value = []
+  historyIndex.value = null
+  historyDraft.value = ''
 }
 
 function start() {
@@ -125,6 +132,33 @@ function run(value: string) {
   if (!game.value) return
   log.value.push(`> ${value}`, command(game.value, value))
   input.value = ''
+  historyIndex.value = null
+  historyDraft.value = ''
+}
+
+function submitCommand() {
+  const value = input.value.trim()
+  if (!value) return
+  commandHistory.value.push(value)
+  run(value)
+}
+
+function browseHistory(direction: -1 | 1) {
+  if (!commandHistory.value.length) return
+  if (historyIndex.value === null) {
+    if (direction === 1) return
+    historyDraft.value = input.value
+    historyIndex.value = commandHistory.value.length - 1
+  } else {
+    historyIndex.value += direction
+    if (historyIndex.value >= commandHistory.value.length) {
+      historyIndex.value = null
+      input.value = historyDraft.value
+      return
+    }
+    historyIndex.value = Math.max(0, historyIndex.value)
+  }
+  input.value = commandHistory.value[historyIndex.value]!
 }
 
 function travel(engine: 'move' | 'impulse' | 'ram') {
@@ -374,11 +408,11 @@ function destruct() {
       </section>
 
       <section class="panel console" aria-labelledby="console-title">
-        <div class="section-heading"><div><p class="eyebrow">BRIDGE COMMUNICATIONS</p><h2 id="console-title">Command log</h2></div><span class="hint">Enter ? for commands</span></div>
+        <div class="section-heading"><div><p class="eyebrow">BRIDGE COMMUNICATIONS</p><h2 id="console-title">Command log</h2></div><span class="hint">Enter ? for commands; use up/down arrows for history</span></div>
         <div ref="logElement" class="log" role="log" aria-live="polite"><pre v-for="(entry, index) in log" :key="index">{{ entry }}</pre></div>
-        <form @submit.prevent="run(input)">
+        <form @submit.prevent="submitCommand">
           <label for="command" class="visually-hidden">Trek command</label>
-          <input id="command" v-model="input" autocomplete="off" placeholder="Enter a Trek command" />
+          <input id="command" v-model="input" autocomplete="off" placeholder="Enter a Trek command" @keydown.up.prevent="browseHistory(-1)" @keydown.down.prevent="browseHistory(1)" />
           <button type="submit">Send</button>
         </form>
       </section>
