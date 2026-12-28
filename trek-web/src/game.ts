@@ -199,9 +199,15 @@ function initializeSectors(current: Quadrant, sector: [number, number], klingonP
     for (let i = 0; i < count; i++) {
       let x = randomInt(random, 10)
       let y = randomInt(random, 10)
-      while (sectors[x]![y] !== '.') {
+      let attempts = 0
+      while (sectors[x]![y] !== '.' && attempts++ < 100) {
         x = randomInt(random, 10)
         y = randomInt(random, 10)
+      }
+      if (sectors[x]![y] !== '.') {
+        x = sectors.findIndex(row => row.includes('.'))
+        if (x < 0) throw new Error('Quadrant has no free sectors.')
+        y = sectors[x]!.indexOf('.')
       }
       sectors[x]![y] = symbol
       if (symbol === 'K') enemies.push({ x, y, power: klingonPower })
@@ -560,7 +566,7 @@ function abandon(game: Game, random: () => number): string {
   if (quadrant.bases !== 1) throw new Error('Starbase list does not match the galaxy.')
   let initialized: ReturnType<typeof initializeSectors>
   let landing: [number, number][]
-  do {
+  for (let attempt = 0; ; attempt++) {
     initialized = initializeSectors(quadrant, game.sector, game.klingonPower, random)
     initialized.sectors[game.sector[0]]![game.sector[1]] = '.'
     const baseX = initialized.sectors.findIndex(row => row.includes('#'))
@@ -571,7 +577,26 @@ function abandon(game: Game, random: () => number): string {
         if (initialized.sectors[x]![y] === '.') landing.push([x, y])
       }
     }
-  } while (landing.length === 0)
+    if (landing.length > 0) break
+    if (attempt === 15) {
+      const freeX = initialized.sectors.findIndex(row => row.includes('.'))
+      if (freeX < 0) throw new Error('Quadrant has no free sectors for the replacement ship.')
+      const freeY = initialized.sectors[freeX]!.indexOf('.')
+      const x = baseX === 0 ? 1 : baseX - 1
+      const y = baseY
+      const occupant = initialized.sectors[x]![y]!
+      initialized.sectors[freeX]![freeY] = occupant
+      initialized.sectors[x]![y] = '.'
+      if (occupant === 'K') {
+        const enemy = initialized.enemies.find(item => item.x === x && item.y === y)
+        if (!enemy) throw new Error('Klingon is absent from the enemy list.')
+        enemy.x = freeX
+        enemy.y = freeY
+      }
+      landing.push([x, y])
+      break
+    }
+  }
   game.ship = 'fairie'
   game.quadrant = [...destination]
   game.sector = landing[randomInt(random, landing.length)]!
