@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { chartCell, chartCellDescription, command, condition, damageReport, exchangeCaptivesRequired, formatStardates, formatWarpFactor, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipName, startMission, startSeededMission } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { deleteSavedMission, hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
@@ -50,6 +50,7 @@ const targetSectorY = ref(0)
 const phaserUnits = ref(250)
 const phaserRange = ref(0.5)
 const manualBanks = ref([{ units: 250, course: 90, spread: 0 }])
+const manualPhaserForm = ref<HTMLFormElement | null>(null)
 const torpedoCourse = ref(90)
 const torpedoSpread = ref(5)
 const raiseOnTorpedo = ref(false)
@@ -360,6 +361,18 @@ function torpedo(burst: boolean) {
   raiseOnTorpedo.value = false
 }
 
+async function addManualBank() {
+  manualBanks.value.push({ units: 250, course: 90, spread: 0 })
+  await nextTick()
+  manualPhaserForm.value?.querySelectorAll('fieldset')[manualBanks.value.length - 1]?.querySelector('input')?.focus()
+}
+
+async function removeManualBank(index: number) {
+  manualBanks.value.splice(index, 1)
+  await nextTick()
+  manualPhaserForm.value?.querySelectorAll('fieldset')[Math.min(index, manualBanks.value.length - 1)]?.querySelector('input')?.focus()
+}
+
 function destruct() {
   if (window.confirm('Start the self-destruct sequence? This ends the mission.')) run('destruct yes')
 }
@@ -628,7 +641,7 @@ function destruct() {
           </label>
           <button type="submit" :disabled="game.deviceRepairs.computer !== null">Fire phasers</button>
         </form>
-        <form class="manual-phasers" @submit.prevent="run(`phasers manual ${manualBanks.map(bank => `${bank.units} ${bank.course} ${bank.spread}`).join(' ')}`)">
+        <form ref="manualPhaserForm" class="manual-phasers" @submit.prevent="run(`phasers manual ${manualBanks.map(bank => `${bank.units} ${bank.course} ${bank.spread}`).join(' ')}`)">
           <p class="hint">Manual phasers: up to six banks; spread ranges from 0 to 1.</p>
           <fieldset v-for="(bank, index) in manualBanks" :key="index" class="navigation-form manual-bank">
             <legend class="visually-hidden">Phaser bank {{ index }}</legend>
@@ -641,10 +654,10 @@ function destruct() {
             <label>Spread
               <input v-model.number="bank.spread" type="number" min="0" max="1" step="any" required :aria-label="`Bank ${index} spread`" />
             </label>
-            <button v-if="manualBanks.length > 1" type="button" @click="manualBanks.splice(index, 1)">Remove bank {{ index }}</button>
+            <button v-if="manualBanks.length > 1" type="button" @click="removeManualBank(index)">Remove bank {{ index }}</button>
           </fieldset>
           <div class="actions">
-            <button v-if="manualBanks.length < 6" type="button" @click="manualBanks.push({ units: 250, course: 90, spread: 0 })">Add bank</button>
+            <button v-if="manualBanks.length < 6" type="button" @click="addManualBank">Add bank</button>
             <button type="submit">Fire manual phasers</button>
           </div>
         </form>
