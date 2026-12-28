@@ -364,6 +364,72 @@ test('docking requires an adjacent base, restores supplies, and prevents travel'
   assert.match(command(game, 'undock'), /not docked/)
 })
 
+test('help rematerializes and docks at a local starbase with a score penalty', () => {
+  const game = openSector()
+  for (const q of game.galaxy.flat()) q.bases = 0
+  game.galaxy[3]![3]!.bases = 1
+  game.sectors[4]![7] = '#'
+  game.energy = 500
+  game.brigSpace = 350
+  const date = game.stardate
+  const result = command(game, 'help', values(0.5, 0, 0))
+  assert.match(result, /Starbase in 3,3 responds[\s\S]*attempt 1 succeeds[\s\S]*docked/)
+  assert.deepEqual(game.sector, [3, 6])
+  assert.equal(game.docked, true)
+  assert.equal(game.energy, 5000)
+  assert.equal(game.captivesDelivered, 50)
+  assert.equal(game.stardate, date)
+  assert.match(command(game, 'computer score'), /1 calls for help: -100/)
+})
+
+test('help selects a nearest remote base and fails after three unsuccessful attempts', () => {
+  const game = openSector()
+  for (const q of game.galaxy.flat()) q.bases = 0
+  Object.assign(game.galaxy[3]![4]!, { bases: 1, stars: 0, klingons: 0, holes: 0, system: null })
+  Object.assign(game.galaxy[7]![7]!, { bases: 1 })
+  const result = command(game, 'help', values(0.5, 0.5, 0.99, 0, 0))
+  assert.match(result, /Starbase in 3,4 responds[\s\S]*attempt 1 succeeds/)
+  assert.deepEqual(game.quadrant, [3, 4])
+  assert.deepEqual(game.sector, [4, 4])
+  assert.equal(game.docked, true)
+
+  const failure = openSector()
+  for (const q of failure.galaxy.flat()) q.bases = 0
+  failure.galaxy[3]![3]!.bases = 1
+  failure.sectors[4]![7] = '#'
+  const output = command(failure, 'help', values(0, 0, 0))
+  assert.match(output, /attempt 3 fails[\s\S]*could not be rematerialized/)
+  assert.match(output, /Penalty for getting killed: -500/)
+  assert.equal(failure.lost, 'rematerialization')
+  assert.equal(failure.sectors[4]![5], 'E')
+})
+
+test('help is unavailable when docked or no starbase remains', () => {
+  const game = openSector()
+  for (const q of game.galaxy.flat()) q.bases = 0
+  const before = structuredClone(game)
+  assert.match(command(game, 'help'), /No starbase responds/)
+  assert.deepEqual(game, before)
+  game.docked = true
+  assert.match(command(game, 'help'), /already docked/)
+  assert.equal(game.helpCalls, 0)
+  assert.match(command(game, 'help extra'), /Usage/)
+})
+
+test('help retries after blocked landing sites and rematerialization failures', () => {
+  const game = openSector()
+  for (const q of game.galaxy.flat()) q.bases = 0
+  game.galaxy[3]![3]!.bases = 1
+  game.sectors[0]![0] = '#'
+  game.sectors[0]![1] = '*'
+  const result = command(game, 'help', values(
+    0.5, 0, 0, 0, 0, 0,
+    0.5, 0.99, 0.99,
+  ))
+  assert.match(result, /attempt 1 fails[\s\S]*attempt 2 succeeds/)
+  assert.deepEqual(game.sector, [1, 1])
+})
+
 test('shields consume energy only when raised and affect warp energy use', () => {
   const game = openSector()
   assert.match(command(game, 'sh d'), /lowered/)
@@ -720,6 +786,9 @@ test('victory promotions require the original score and collateral thresholds', 
   Object.assign(game, { skill: 'impossible', klingons: 1, captivesDelivered: 300 })
   assert.match(command(game, 't 90', values(0.5, 0.5, 0.5)), /Promoted to Commodore Emeritus/)
   assert.equal(game.promotion, 'Promoted to Commodore Emeritus.')
+  const rescued = combatSector()
+  Object.assign(rescued, { klingons: 1, captivesDelivered: 300, helpCalls: 1 })
+  assert.doesNotMatch(command(rescued, 't 90', values(0.5, 0.5, 0.5)), /Promoted/)
 })
 
 test('phasers reject invalid or unsafe actions without changing game state', () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { chartCell, command, condition, newGame, shortScan } from './game'
+import { chartCell, command, condition, lossDescription, newGame, shortScan } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 
 const length = ref<Length>('short')
@@ -102,7 +102,7 @@ function rest() {
 
     <template v-if="game">
       <p v-if="game.won" class="notice" role="status">Mission complete. <template v-if="game.promotion">{{ game.promotion }} </template>Start a new mission to play again.</p>
-      <p v-if="game.lost" class="notice" role="status">Mission failed: {{ game.lost === 'nova' || game.lost === 'supernova' ? `destroyed by a ${game.lost}` : `ran out of ${game.lost}` }}. Start a new mission to play again.</p>
+      <p v-if="game.lost" class="notice" role="status">Mission failed: {{ lossDescription(game.lost) }}. Start a new mission to play again.</p>
       <div class="dashboard">
         <section class="panel" aria-labelledby="scan-title">
           <div class="section-heading">
@@ -144,6 +144,7 @@ function rest() {
             <button @click="run('status')">Status</button>
             <button @click="run('damages')">Damage report</button>
             <button @click="run('computer score')">Score</button>
+            <button @click="run('help')">Call starbase for help</button>
             <button @click="run(`shield ${game.shieldsUp ? 'down' : 'up'}`)">
               {{ game.shieldsUp ? 'Lower shields' : 'Raise shields' }}
             </button>

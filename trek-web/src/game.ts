@@ -1,7 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
 // compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
-// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, and win.c.
+// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, and help.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -40,6 +40,7 @@ export interface Game {
   basesDestroyed: number
   systemsDestroyed: number
   starsDestroyed: number
+  helpCalls: number
   klingonPower: number
   energy: number
   torpedoes: number
@@ -53,7 +54,7 @@ export interface Game {
   captivesDelivered: number
   won: boolean
   promotion: string | null
-  lost: 'energy' | 'time' | 'nova' | 'supernova' | null
+  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | null
   warp: number
   showScanStatus: boolean
 }
@@ -168,7 +169,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   current.scanned = scanValue(current)
   return {
     length, skill, galaxy, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
-    timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0,
+    timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, torpedoRepairAt: null, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
     crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
@@ -324,6 +325,57 @@ function dock(game: Game): string {
   return 'Enterprise docked. Supplies replenished; shields are down.'
 }
 
+function callForHelp(game: Game, random: () => number): string {
+  if (game.docked) return 'Enterprise is already docked.'
+  let destination: [number, number] | null = null
+  let distance = Infinity
+  for (const [x, row] of game.galaxy.entries()) {
+    for (const [y, q] of row.entries()) {
+      if (!q.bases) continue
+      const candidate = Math.hypot(x - game.quadrant[0], y - game.quadrant[1])
+      if (candidate < distance) {
+        destination = [x, y]
+        distance = candidate
+      }
+    }
+  }
+  if (!destination) return 'No starbase responds to the call for help.'
+  game.helpCalls++
+  if (distance > 0) {
+    const q = game.galaxy[destination[0]]![destination[1]]!
+    const initialized = initializeSectors(q, game.sector, game.klingonPower, random)
+    game.quadrant = destination
+    game.sectors = initialized.sectors
+    game.enemies = initialized.enemies
+  }
+  const baseX = game.sectors.findIndex(row => row.includes('#'))
+  const baseY = baseX < 0 ? -1 : game.sectors[baseX]!.indexOf('#')
+  if (baseX < 0 || baseY < 0) throw new Error('Quadrant starbase is absent from the sector map.')
+  const [oldX, oldY] = game.sector
+  game.sectors[oldX]![oldY] = '.'
+  const messages = [`Starbase in ${destination.join(',')} responds.`]
+  const threshold = Math.pow(1 - Math.pow(0.94, distance), 0.3333333)
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (randomValue(random) > threshold) {
+      for (let i = 0; i < 5; i++) {
+        const x = baseX + randomInt(random, 3) - 1
+        if (x < 0 || x >= 10) continue
+        const y = baseY + randomInt(random, 3) - 1
+        if (y < 0 || y >= 10 || game.sectors[x]![y] !== '.') continue
+        game.sector = [x, y]
+        game.sectors[x]![y] = 'E'
+        sortEnemies(game.enemies, game.sector)
+        messages.push(`Rematerialization attempt ${attempt} succeeds.`, dock(game))
+        return messages.join('\n')
+      }
+    }
+    messages.push(`Rematerialization attempt ${attempt} fails.`)
+  }
+  game.sectors[oldX]![oldY] = 'E'
+  messages.push(lose(game, 'rematerialization'))
+  return messages.join('\n')
+}
+
 function setDocked(game: Game, docked: boolean): void {
   if (game.docked === docked) return
   if (game.torpedoRepairAt !== null) {
@@ -356,9 +408,15 @@ function setCloak(game: Game, up: boolean): string {
   return `Cloaking device ${up ? 'raised' : 'lowered'}.`
 }
 
-function lose(game: Game, reason: 'energy' | 'time' | 'nova' | 'supernova'): string {
+function lose(game: Game, reason: NonNullable<Game['lost']>): string {
   game.lost = reason
-  return `Mission failed: ${reason === 'nova' || reason === 'supernova' ? `destroyed by a ${reason}` : `ran out of ${reason}`}.\n${score(game)}`
+  return `Mission failed: ${lossDescription(reason)}.\n${score(game)}`
+}
+
+export function lossDescription(reason: NonNullable<Game['lost']>): string {
+  if (reason === 'rematerialization') return 'could not be rematerialized'
+  if (reason === 'nova' || reason === 'supernova') return `destroyed by a ${reason}`
+  return `ran out of ${reason}`
 }
 
 function scoreReport(game: Game): { text: string; total: number } {
@@ -375,6 +433,7 @@ function scoreReport(game: Game): { text: string; total: number } {
   if (game.won) add(`Bonus for winning a ${game.skill} game`, 100 * (skills.indexOf(game.skill) + 1))
   if (game.lost !== null && game.lost !== 'time') add('Penalty for getting killed', -500)
   add(`${game.basesDestroyed} starbases destroyed`, -100 * game.basesDestroyed)
+  add(`${game.helpCalls} calls for help`, -100 * game.helpCalls)
   add(`${game.starsDestroyed} stars destroyed`, -5 * game.starsDestroyed)
   add(`${game.systemsDestroyed} inhabited starsystems destroyed`, -150 * game.systemsDestroyed)
   add(`${game.captivesDelivered} Klingons captured`, 3 * game.captivesDelivered)
@@ -390,7 +449,7 @@ function win(game: Game): string[] {
   game.won = true
   const report = scoreReport(game)
   const messages = ['Mission accomplished: all Klingons destroyed.', report.text]
-  if (game.basesDestroyed === 0 && game.systemsDestroyed === 0 && 5 * game.starsDestroyed < 100 && report.total >= 1000) {
+  if (game.helpCalls === 0 && game.basesDestroyed === 0 && game.systemsDestroyed === 0 && 5 * game.starsDestroyed < 100 && report.total >= 1000) {
     const index = skills.indexOf(game.skill)
     game.promotion = index === skills.length - 1
       ? 'Promoted to Commodore Emeritus.'
@@ -893,11 +952,12 @@ function computerMove(game: Game, args: string[], random: () => number): string 
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost, capture, shield up|down, cloak up|down, dock, undock, rest duration [yes|no], warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost, capture, help, shield up|down, cloak up|down, dock, undock, rest duration [yes|no], warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
   if (game.lost) return 'Mission failed. Start a new mission to continue.'
+  if (word === 'help') return args.length ? 'Usage: help' : callForHelp(game, random)
   if (matches('ca', 'capture')) return args.length ? 'Usage: capture' : capture(game, random)
   if (matches('p', 'phasers')) {
     if (args[0] && 'manual'.startsWith(args[0])) return fireManualPhasers(game, args.slice(1), random)

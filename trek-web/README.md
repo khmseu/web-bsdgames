@@ -13,13 +13,13 @@ for a production build. Game state currently lives in the browser and resets on 
 
 Implemented: mission setup, sector display, short-range, long-range and visual scans, galaxy chart, computer course
 and Klingon trajectory calculations, travel-cost and phaser-effectiveness estimates, status and score reports,
-shield and cloak control, starbase docking, resting and resource regeneration, initial warp and impulse navigation,
+shield and cloak control, starbase docking and rescue calls, resting and resource regeneration, initial warp and impulse navigation,
 automatic and manual phasers, single torpedoes and bursts, torpedo tube damage and repairs, surrender requests, and defeat from time or energy depletion. Use
 the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`, `damages`, `computer chart`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `computer move qx,qy/sx,sy [yes|no]` (or `computer move /sx,sy [yes|no]`),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`,
-`capture`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no]`, `warp factor`, `move course distance [yes|no]`,
+`capture`, `help`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no]`, `warp factor`, `move course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
 in the command field. Commands accept the original
@@ -49,6 +49,9 @@ saving, and other original commands are not implemented. Victory can award a
 promotion when the original score and collateral-damage requirements are met;
 the promotion stays visible in the victory notice. Other original disqualifiers
 are not yet modeled.
+Calling for help selects a nearest starbase (ties use quadrant order), attempts
+rematerialization up to three times, and docks on success. Each call costs 100
+points and disqualifies promotion; failure to rematerialize ends the mission.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.
 Scores cover the mechanics implemented so far and are shown on victory or defeat.
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
