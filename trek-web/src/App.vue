@@ -9,6 +9,7 @@ const skill = ref<Skill>('novice')
 const openingAttack = ref(false)
 const missionSeed = ref('')
 const setupNotice = ref('')
+const seedNotice = ref('')
 const game = ref<Game | null>(null)
 const distressCalls = computed(() => game.value ? knownBaseAttacks(game.value) : [])
 const systemCalls = computed(() => game.value ? knownSystemDistresses(game.value) : [])
@@ -117,6 +118,7 @@ function start() {
 function generateSeed() {
   missionSeed.value = String(Math.floor(Math.random() * 0x100000000))
   setupNotice.value = ''
+  seedNotice.value = `Generated mission seed ${missionSeed.value}.`
 }
 
 function installMission(mission: ReturnType<typeof startMission>) {
@@ -126,6 +128,7 @@ function installMission(mission: ReturnType<typeof startMission>) {
   log.value = [mission.briefing, mission.scan, ...mission.openingReport]
   logNotice.value = ''
   setupNotice.value = ''
+  seedNotice.value = ''
   storageNotice.value = ''
 }
 
@@ -157,6 +160,7 @@ function restore(mission: Game, source: 'saved' | 'imported'): void {
   length.value = mission.length
   skill.value = mission.skill
   missionSeed.value = mission.missionSeed === null ? '' : String(mission.missionSeed)
+  seedNotice.value = ''
   openingAttack.value = mission.seedOpeningAttack ?? false
   resetControls(mission)
   followLog.value = true
@@ -410,7 +414,7 @@ function destruct() {
         </select>
       </label>
       <label>Mission seed (optional)
-        <input v-model="missionSeed" type="text" inputmode="numeric" aria-describedby="seed-hint" />
+        <input v-model="missionSeed" type="text" inputmode="numeric" aria-describedby="seed-hint" @input="seedNotice = ''; setupNotice = ''" />
       </label>
       <button type="button" @click="generateSeed">Generate seed</button>
       <label class="risk-confirm"><input v-model="openingAttack" type="checkbox" /> Allow an opening Klingon attack</label>
@@ -425,6 +429,7 @@ function destruct() {
       </label>
       <p v-if="storageNotice" role="status">{{ storageNotice }}</p>
       <p id="seed-hint" class="hint">Use the same seed, settings, and commands to replay a mission. Leave blank for a random mission.</p>
+      <p v-if="seedNotice" role="status">{{ seedNotice }}</p>
       <p v-if="setupNotice" role="alert">{{ setupNotice }}</p>
     </section>
 
