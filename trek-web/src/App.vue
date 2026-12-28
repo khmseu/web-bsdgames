@@ -16,6 +16,7 @@ const targetQuadrantY = ref(0)
 const targetSectorX = ref(0)
 const targetSectorY = ref(0)
 const phaserUnits = ref(250)
+const phaserRange = ref(0.5)
 const manualBanks = ref([{ units: 250, course: 90, spread: 0 }])
 const torpedoCourse = ref(90)
 const torpedoSpread = ref(5)
@@ -167,6 +168,8 @@ function travel(engine: 'move' | 'impulse') {
           </label>
           <button type="submit">Warp travel</button>
           <button type="button" @click="travel('impulse')">Impulse</button>
+          <button type="button" @click="run(`computer warpcost ${distance}`)">Estimate warp cost</button>
+          <button type="button" @click="run(`computer impcost ${distance}`)">Estimate impulse cost</button>
         </form>
         <form class="navigation-form" @submit.prevent="run(`computer course ${targetQuadrantX},${targetQuadrantY}/${targetSectorX},${targetSectorY}`)">
           <label>Target quadrant X
@@ -193,6 +196,12 @@ function travel(engine: 'move' | 'impulse') {
           <button @click="run('computer trajectory')">Klingon trajectories</button>
           <button @click="run('capture')">Request surrender</button>
         </div>
+        <form class="navigation-form" @submit.prevent="run(`computer pheff ${phaserRange}`)">
+          <label>Phaser range (quadrants)
+            <input v-model.number="phaserRange" type="number" min="0" step="any" required />
+          </label>
+          <button type="submit">Estimate phaser effectiveness</button>
+        </form>
         <form class="navigation-form" @submit.prevent="run(`phasers automatic ${phaserUnits}`)">
           <label>Energy units
             <input v-model.number="phaserUnits" type="number" min="1" step="1" required />
@@ -218,7 +227,7 @@ function travel(engine: 'move' | 'impulse') {
             <button type="submit">Fire manual phasers</button>
           </div>
         </form>
-        <p class="hint torpedo-hint">Misfires and some collisions are not yet implemented; a burst stops before an unsupported shot.</p>
+        <p class="hint torpedo-hint">Tube-damaging misfires and star collisions are not yet implemented; a burst stops before an unsupported shot.</p>
         <form class="navigation-form" @submit.prevent="run(`torpedo ${torpedoCourse} no`)">
           <label>Torpedo course
             <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required />

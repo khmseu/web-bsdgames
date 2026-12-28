@@ -12,11 +12,12 @@ Open the URL printed by Vite. Run `npm test` for engine tests and `npm run build
 for a production build. Game state currently lives in the browser and resets on reload.
 
 Implemented: mission setup, sector display, scans and galaxy chart, computer course
-and Klingon trajectory calculations, status and score reports,
+and Klingon trajectory calculations, travel-cost and phaser-effectiveness estimates, status and score reports,
 shield control, starbase docking, initial warp and impulse navigation,
 automatic and manual phasers, single torpedoes and bursts, surrender requests, and defeat from time or energy depletion. Use
 the controls or enter `srscan [yes|no]`, `lrscan`, `status`, `computer chart`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
+`computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`,
 `capture`, `shield up|down`, `dock`, `undock`, `warp factor`, `move course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
@@ -24,6 +25,9 @@ in the command field. Commands accept the original
 abbreviations. Courses are degrees (0 north, 90 east); distances are in quadrants.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
+The original computer's phaser-effectiveness estimate is separate from the
+implemented phaser damage calculation. Warp-cost estimates include the original
+0.05-quadrant safety allowance and use the current warp factor if omitted or nonpositive.
 Navigation warns when estimated energy or time use reaches 85% of what remains.
 Use `yes` (or the navigation checkbox) to confirm both warnings, or `no` to cancel.
 The checkbox resets after each travel attempt.

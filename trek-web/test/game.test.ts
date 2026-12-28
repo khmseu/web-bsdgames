@@ -79,6 +79,31 @@ test('commands accept original abbreviations and reject unsupported or malformed
   assert.match(command(game, ''), /Enter a command/)
 })
 
+test('computer estimates phaser effectiveness and travel costs without changing state', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const before = structuredClone(game)
+  assert.match(command(game, 'c p 0'), /98%/)
+  assert.match(command(game, 'computer pheff 0.5'), /58%/)
+  assert.match(command(game, 'c i 1.25'), /13\.16 stardates and 145 energy units/)
+  assert.match(command(game, 'c w 1.25'), /Warp 5\.00 distance 1\.25 costs 0\.50 stardates and 162 energy units \(324 with shields up\)/)
+  assert.equal(command(game, 'computer warpcost 1.25 0'), command(game, 'computer warpcost 1.25'))
+  assert.match(command(game, 'computer warpcost 1 4'), /0\.63 stardates and 67 energy units \(134 with shields up\)/)
+  assert.deepEqual(game, before)
+})
+
+test('computer estimates reject invalid or unrepresentable values without changing state', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const before = structuredClone(game)
+  for (const input of [
+    'c pheff', 'c impcost -1', 'c warpcost nope', 'c warpcost 1 NaN',
+    'c pheff Infinity', 'c warpcost 1 1 1', 'c impcost 1e308', 'c warpcost 1 1e308',
+    'c warpcost 1 1e-300',
+  ]) {
+    assert.match(command(game, input), /Usage|must be|too large or small|too large/, input)
+    assert.deepEqual(game, before, input)
+  }
+})
+
 function openSector(): Game {
   const game = newGame('short', 'novice', seeded(7))
   game.quadrant = [3, 3]

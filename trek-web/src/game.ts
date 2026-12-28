@@ -263,6 +263,30 @@ function computerCourse(game: Game, input: string): string {
   return `${game.quadrant.join(',')}/${game.sector.join(',')} to ${quadrant.join(',')}/${sector.join(',')}: ${courseTo(game, quadrant, sector)}`
 }
 
+function computerEstimate(game: Game, mode: 'pheff' | 'warpcost' | 'impcost', args: string[]): string {
+  const usage = mode === 'warpcost' ? 'computer warpcost distance [warp-factor]' : `computer ${mode} ${mode === 'pheff' ? 'range' : 'distance'}`
+  if (args.length < 1 || args.length > (mode === 'warpcost' ? 2 : 1)) return `Usage: ${usage}`
+  const distance = Number(args[0])
+  if (!Number.isFinite(distance) || distance < 0) return 'Range or distance must be a non-negative number.'
+  if (mode === 'pheff') {
+    const effectiveness = Math.floor(98 * 0.9 ** (distance * 10) + 0.5)
+    return `Phasers are ${effectiveness}% effective at that range.`
+  }
+  if (mode === 'impcost') {
+    const cost = Math.trunc(20 + 100 * distance)
+    const time = distance / 0.095
+    if (!Number.isSafeInteger(cost) || !Number.isFinite(time)) return 'Distance is too large to estimate.'
+    return `Impulse distance ${distance.toFixed(2)} costs ${time.toFixed(2)} stardates and ${cost} energy units.`
+  }
+  const requestedWarp = args[1] === undefined ? game.warp : Number(args[1])
+  if (!Number.isFinite(requestedWarp)) return 'Warp factor must be a number.'
+  const warp = requestedWarp <= 0 ? game.warp : requestedWarp
+  const cost = Math.trunc((distance + 0.05) * warp ** 3)
+  const time = 10 * distance / (warp ** 2)
+  if (!Number.isSafeInteger(cost) || !Number.isSafeInteger(cost * 2) || !Number.isFinite(time)) return 'Distance or warp factor is too large or small to estimate.'
+  return `Warp ${warp.toFixed(2)} distance ${distance.toFixed(2)} costs ${time.toFixed(2)} stardates and ${cost} energy units (${cost * 2} with shields up).`
+}
+
 function dock(game: Game): string {
   if (game.docked) return 'Enterprise is already docked.'
   const [x, y] = game.sector
@@ -640,7 +664,7 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course|score, capture, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course|score|pheff|warpcost|impcost, capture, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
@@ -677,7 +701,10 @@ export function command(game: Game, input: string, random = Math.random): string
     if (args.length === 1 && args[0] && args[0].length >= 2 && 'chart'.startsWith(args[0])) return chart(game)
     if (args.length === 1 && args[0] && 'trajectory'.startsWith(args[0])) return trajectory(game)
     if (args[0] && 'course'.startsWith(args[0])) return computerCourse(game, args.slice(1).join(' '))
-    return 'Usage: computer chart | trajectory | score | course qx,qy/sx,sy | course /sx,sy'
+    if (args[0] && 'pheff'.startsWith(args[0])) return computerEstimate(game, 'pheff', args.slice(1))
+    if (args[0] && 'warpcost'.startsWith(args[0])) return computerEstimate(game, 'warpcost', args.slice(1))
+    if (args[0] && 'impcost'.startsWith(args[0])) return computerEstimate(game, 'impcost', args.slice(1))
+    return 'Usage: computer chart | trajectory | score | course qx,qy/sx,sy | course /sx,sy | pheff range | warpcost distance [warp-factor] | impcost distance'
   }
   if (matches('w', 'warp')) {
     if (args.length !== 1 || !args[0] || !Number.isFinite(Number(args[0]))) return 'Usage: warp factor (1 to 10)'
