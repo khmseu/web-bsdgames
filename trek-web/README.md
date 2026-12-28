@@ -32,6 +32,8 @@ abbreviations. Use the up and down arrow keys in the command field to recall
 commands from the current mission; navigating back down restores an unfinished
 draft. Other controls leave the command field unchanged. History is cleared when
 starting or loading a mission.
+Multiple computer requests can be separated by semicolons, for example
+`computer score; chart`; processing stops if the mission ends.
 Courses are degrees (0 north, 90 east); distances are in quadrants.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.

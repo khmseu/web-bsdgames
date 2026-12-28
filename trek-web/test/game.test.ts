@@ -101,6 +101,18 @@ test('computer distress list reports its event limitation without changing the m
   assert.deepEqual(game, before)
 })
 
+test('computer accepts multiple requests separated by semicolons', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const before = structuredClone(game)
+  const result = command(game, 'c pheff 0; impcost 1; distresslist')
+  assert.match(result, /98%[\s\S]*Impulse distance[\s\S]*No known distress/)
+  assert.deepEqual(game, before)
+  for (const input of ['c score;', 'c score;;chart', 'status; computer score']) {
+    assert.match(command(game, input), /Usage/)
+    assert.deepEqual(game, before)
+  }
+})
+
 test('computer estimates reject invalid or unrepresentable values without changing state', () => {
   const game = newGame('short', 'novice', seeded(7))
   const before = structuredClone(game)

@@ -1090,6 +1090,18 @@ function computerMove(game: Game, args: string[], random: () => number): string 
 }
 
 export function command(game: Game, input: string, random = Math.random): string {
+  const parts = input.trim().toLowerCase().split(';')
+  if (parts.length > 1) {
+    const first = parts[0]!.trim().match(/^(\S+)\s+(.+)$/)
+    if (!first || !'computer'.startsWith(first[1]!) || parts.slice(1).some(part => !part.trim())) return 'Usage: computer request [; request ...]'
+    const requests = [first[2]!, ...parts.slice(1).map(part => part.trim())]
+    const messages: string[] = []
+    for (const request of requests) {
+      messages.push(command(game, `computer ${request}`, random))
+      if (game.won || game.lost) break
+    }
+    return messages.join('\n')
+  }
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
   if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture, help, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no], warp factor, move|ram|impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
