@@ -211,6 +211,7 @@ test('computer estimates reject invalid or unrepresentable values without changi
 function openSector(): Game {
   const game = newGame('short', 'novice', seeded(7))
   game.supernovaAt = game.stardate + 1000000
+  game.tractorAt = game.stardate + 1000000
   game.quadrant = [3, 3]
   game.sector = [4, 5]
   game.sectors = Array.from({ length: 10 }, () => Array<Sector>(10).fill('.'))
@@ -224,6 +225,39 @@ function addCurrentBase(game: Game): void {
   game.galaxy[x]![y]!.bases = 1
   if (!game.baseLocations.some(([qx, qy]) => qx === x && qy === y)) game.baseLocations.push([x, y])
 }
+
+test('tractor beams interrupt timed actions and pull the ship to a Klingon quadrant', () => {
+  const game = openSector()
+  for (const q of game.galaxy.flat()) q.klingons = 0
+  Object.assign(game.galaxy[2]![2]!, { klingons: 1, stars: 0, holes: 0, bases: 0, system: null })
+  game.klingons = 1
+  const start = game.stardate
+  game.tractorAt = start + 0.25
+  const initial = [0.5, 0, 0.4, 0.5, 0.8, 0.8, 0.99, 0, 0.5, 0, 0.99]
+  const fallback = seeded(91)
+  const result = command(game, 'rest 1', () => initial.shift() ?? fallback())
+  assert.match(result, /Rested for 0.25 stardates.[\s\S]*tractor beam[\s\S]*quadrant 2,2/)
+  assert.equal(game.stardate, start + 0.25)
+  assert.deepEqual(game.quadrant, [2, 2])
+  assert.equal(game.enemies.length, 1)
+  assert.ok(game.tractorAt! > game.stardate)
+})
+
+test('tractor beams do not move docked ships or pull them into their own quadrant', () => {
+  for (const docked of [true, false]) {
+    const game = openSector()
+    for (const q of game.galaxy.flat()) q.klingons = 0
+    game.galaxy[3]![3]!.klingons = 1
+    game.klingons = 1
+    game.docked = docked
+    game.tractorAt = game.stardate + 0.02
+    const start = game.stardate
+    const result = command(game, 'visual 0', docked ? values(0.5) : values(0.5, 0))
+    assert.doesNotMatch(result, /tractor beam/)
+    assert.deepEqual(game.quadrant, [3, 3])
+    assert.equal(game.stardate, start + 0.05)
+  }
+})
 
 test('visual scans round directions to three adjacent sectors and consume time', () => {
   const game = openSector()

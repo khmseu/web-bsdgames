@@ -76,10 +76,12 @@ Visual scans, surrender requests, shield and cloak changes, weapons fire, travel
 undocking, and rest can trigger Klingon attacks. Klingons can move before and
 after attacking, including escaping to adjacent quadrants. During a long rest,
 attacks occur every half stardate and at the end. Enemies can also fire as the
-ship leaves a quadrant. Tractor beams and most other random events are not implemented.
+ship leaves a quadrant. Most other random events are not implemented.
 Supernovas also occur at randomly scheduled stardates during timed actions.
 They can destroy starbases and Klingons without affecting the captain's score;
 the subspace radio reports distant supernovas when operational.
+Long-range tractor beams can interrupt a timed action and pull an undocked ship
+into a quadrant containing Klingons. Docking protects the ship from the beam.
 The distress list reports no active calls; distress events are not implemented.
 Device repair schedules progress on timed actions and take half as long while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and
