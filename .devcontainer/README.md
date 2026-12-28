@@ -5,7 +5,8 @@ Container**. Docker and the VS Code Dev Containers extension are required.
 
 The container uses Debian Bookworm with Node.js 24 and npm. It includes the
 standard compiler and Debian packaging tools, including `debuild`, `dpkg-buildpackage`,
-`debhelper`, `dh_make`, `lintian`, `quilt`, and `equivs`. The `node` user has
+`debhelper`, `dh_make`, `lintian`, `quilt`, and `equivs`, plus the GitHub CLI
+(`gh`). Rebuild the container to install changes to the image. The `node` user has
 passwordless sudo for installing additional development dependencies.
 
 The host user's `~/.gitconfig` is mounted read-only as `/home/node/.gitconfig`,
