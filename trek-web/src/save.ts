@@ -41,6 +41,9 @@ function isGame(value: unknown): value is Game {
   )) return false
   if (!Array.isArray(value.baseLocations) || !value.baseLocations.every(location => position(location, 7))) return false
   if (!Array.isArray(value.pendingBaseLosses) || !value.pendingBaseLosses.every(location => position(location, 7))) return false
+  if (!Array.isArray(value.pendingSystemLosses) || !value.pendingSystemLosses.every(loss =>
+    object(loss) && position(loss.quadrant, 7) && typeof loss.system === 'string',
+  )) return false
   if (!Array.isArray(value.baseAttacks) || !value.baseAttacks.every(attack =>
     object(attack) && position(attack.quadrant, 7) && finite(attack.destroyAt) && typeof attack.reported === 'boolean',
   )) return false
@@ -96,6 +99,8 @@ function consistent(game: Game): boolean {
   if (new Set(game.baseAttacks.map(attack => attack.quadrant.join(','))).size !== game.baseAttacks.length) return false
   if (new Set(game.systemDistresses.map(call => call.quadrant.join(','))).size !== game.systemDistresses.length ||
       game.systemDistresses.some(call => game.galaxy[call.quadrant[0]]![call.quadrant[1]]!.system !== call.system)) return false
+  if (new Set(game.pendingSystemLosses.map(loss => loss.quadrant.join(','))).size !== game.pendingSystemLosses.length ||
+      game.pendingSystemLosses.some(loss => game.galaxy[loss.quadrant[0]]![loss.quadrant[1]]!.system !== null)) return false
   if (new Set(game.pendingBaseLosses.map(location => location.join(','))).size !== game.pendingBaseLosses.length ||
       game.pendingBaseLosses.some(([x, y]) => game.galaxy[x]![y]!.bases !== 0)) return false
   if (quadrant.klingons !== game.enemies.length || cells.filter(cell => cell === 'K').length !== game.enemies.length ||
@@ -113,7 +118,7 @@ function consistent(game: Game): boolean {
 
 export function serializeMission(game: Game): string {
   if (!isGame(game) || !consistent(game)) throw new SaveError('Current mission state is invalid and was not saved.')
-  return JSON.stringify({ version: 13, game })
+  return JSON.stringify({ version: 14, game })
 }
 
 export function saveMission(storage: Storage, game: Game): void {
@@ -138,11 +143,11 @@ export function parseMission(saved: string): Game {
     if (!(error instanceof SyntaxError)) throw error
     throw new SaveError('Saved mission is not valid JSON.')
   }
-  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10 && value.version !== 11 && value.version !== 12 && value.version !== 13) {
+  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10 && value.version !== 11 && value.version !== 12 && value.version !== 13 && value.version !== 14) {
     throw new SaveError('Saved mission is invalid or uses an unsupported version.')
   }
   let game = value.game
-  if (value.version !== 13 && object(game)) {
+  if (value.version !== 14 && object(game)) {
     const skill = ['novice', 'fair', 'good', 'expert', 'commodore', 'impossible'].indexOf(String(game.skill))
     if (skill < 0) throw new SaveError('Saved mission is invalid or uses an unsupported version.')
     game = {
@@ -158,7 +163,8 @@ export function parseMission(saved: string): Game {
       ...(value.version < 10 ? { baseAttacks: [] } : {}),
       ...(value.version < 11 ? { pendingBaseLosses: [] } : {}),
       ...(value.version < 12 ? { systemDistressAt: null } : {}),
-      systemDistresses: [],
+      ...(value.version < 13 ? { systemDistresses: [] } : {}),
+      pendingSystemLosses: [],
     }
   }
   if (!isGame(game) || !consistent(game)) throw new SaveError('Saved mission is invalid or uses an unsupported version.')

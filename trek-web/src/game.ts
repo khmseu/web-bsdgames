@@ -87,6 +87,7 @@ export interface Game {
   baseAttackAt: number | null
   systemDistressAt: number | null
   systemDistresses: SystemDistress[]
+  pendingSystemLosses: { quadrant: [number, number]; system: string }[]
   baseAttacks: BaseAttack[]
   pendingBaseLosses: [number, number][]
   klingons: number
@@ -259,6 +260,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     baseAttackAt: scheduleBaseAttack(stardate, length, random),
     systemDistressAt: scheduleBaseAttack(stardate, length, random),
     systemDistresses: [],
+    pendingSystemLosses: [],
     baseAttacks: [],
     pendingBaseLosses: [],
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
@@ -425,6 +427,10 @@ function dock(game: Game): string {
 
 function receiveDistressReports(game: Game): string[] {
   const reports: string[] = []
+  for (const loss of game.pendingSystemLosses) {
+    reports.push(`Distress call for ${loss.system} in quadrant ${loss.quadrant.join(',')} is no longer active.`)
+  }
+  game.pendingSystemLosses = []
   for (const [x, y] of game.pendingBaseLosses) {
     reports.push(`Starfleet reports the starbase in quadrant ${x},${y} was destroyed.`)
   }
@@ -924,7 +930,14 @@ function randomSupernova(game: Game, random: () => number): string[] {
   q.stars = -1
   q.klingons = 0
   q.holes = 0
-  cancelSystemDistress(game, qx, qy)
+  const distress = cancelSystemDistress(game, qx, qy)
+  if (distress) {
+    if (game.deviceRepairs.radio === null) {
+      messages.push(`Distress call for ${distress.system} in quadrant ${qx},${qy} nullified.`)
+    } else {
+      game.pendingSystemLosses.push({ quadrant: [qx, qy], system: distress.system })
+    }
+  }
   q.system = null
   if (local) {
     game.enemies = []
@@ -1506,6 +1519,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
       baseLocations: game.baseLocations.map(location => [...location]),
       baseAttacks: game.baseAttacks.map(attack => ({ ...attack, quadrant: [...attack.quadrant] })),
       systemDistresses: game.systemDistresses.map(call => ({ ...call, quadrant: [...call.quadrant] })),
+      pendingSystemLosses: game.pendingSystemLosses.map(loss => ({ ...loss, quadrant: [...loss.quadrant] })),
       pendingBaseLosses: game.pendingBaseLosses.map(location => [...location]),
       sectors: game.sectors.map(row => [...row]),
       enemies: game.enemies.map(enemy => ({ ...enemy })),

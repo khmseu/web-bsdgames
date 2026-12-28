@@ -79,6 +79,17 @@ test('inhabited-system distress survives saving and rejects mismatched systems',
   assert.throws(() => serializeMission(game), SaveError)
 })
 
+test('queued system-loss notices round-trip and migrate older saves', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const target = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y }))).find(({ q }) => q.system === null)!
+  game.pendingSystemLosses.push({ quadrant: [target.x, target.y], system: 'Talos IV' })
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+  const old = JSON.parse(serializeMission(game))
+  old.version = 13
+  delete old.game.pendingSystemLosses
+  assert.deepEqual(parseMission(JSON.stringify(old)), { ...game, pendingSystemLosses: [] })
+})
+
 test('loading reports missing, corrupt, incompatible, and inconsistent saves', () => {
   const storage = new MemoryStorage()
   assert.throws(() => loadMission(storage), SaveError)

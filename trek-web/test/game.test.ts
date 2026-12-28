@@ -440,6 +440,19 @@ test('a supernova removes hidden distress for the base it destroys', () => {
   assert.match(command(game, 'computer distresslist'), /No known distress/)
 })
 
+test('a destroyed system queues its distress cancellation until radio repair', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1, bases: 0, holes: 0 })
+  game.klingons = 2
+  game.systemDistresses.push({ quadrant: [2, 2], system: 'Talos IV', nextAt: game.stardate + 5, occupied: false, reported: true })
+  game.deviceRepairs.radio = game.stardate + 0.04
+  game.supernovaAt = game.stardate + 0.01
+  const output = command(game, 'rest 0.1 stop', values(0.25, 0.25, 0.5))
+  assert.match(output, /Rested for 0.10[\s\S]*radio repairs complete[\s\S]*Talos IV in quadrant 2,2 is no longer active/i)
+  assert.deepEqual(game.systemDistresses, [])
+  assert.deepEqual(game.pendingSystemLosses, [])
+})
+
 test('destruction of a docked starbase ends the attack and reschedules repairs', () => {
   const game = openSector()
   addCurrentBase(game)

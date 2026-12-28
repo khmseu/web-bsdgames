@@ -92,7 +92,8 @@ radio repairs reveal an active call. The distress panel shows known calls and
 can log them through the computer; it is unavailable while the computer is damaged.
 Inhabited systems can also come under attack and lose contact if Klingons remain;
 known system calls appear in the computer distress list. Hidden calls are
-delivered on docking or radio repair. Occupied systems can produce additional
+delivered on docking or radio repair; distress cancellations caused by remote
+supernovas are also queued while the radio is damaged. Occupied systems can produce additional
 Klingons, reducing the time remaining for the mission.
 Device repair schedules progress on timed actions and take half as long while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and
