@@ -257,7 +257,10 @@ test('shield and cloak transitions expose the ship to retaliation', () => {
   assert.match(command(game, 'shield down', values(0.99, 0.5, 0, 0.5, 0, 0.99)), /shields absorb 56, effective hit 56/)
   assert.equal(game.energy, 4944)
   assert.equal(game.shields, 1444)
-  assert.match(command(game, 'cloak up', values()), /raised/)
+  assert.match(command(game, 'cloak up', values(0.99, 0, 0.5, 0, 0.99)), /raised[\s\S]*Klingon attack/)
+  assert.equal(game.cloakReady, false)
+  assert.doesNotMatch(command(game, 'visual 0', values()), /Klingon attack/)
+  assert.equal(game.cloakReady, true)
   assert.match(command(game, 'cloak down', values(0.99, 0, 0.5, 0, 0.99)), /Klingon attack/)
   assert.ok(game.energy < 4944)
 })
@@ -883,7 +886,7 @@ test('cloaking controls report their state and docking lowers the cloak', () => 
 test('cloaking prevents firing and surrender requests without spending resources', () => {
   const game = combatSector()
   game.shieldsUp = false
-  command(game, 'cloak up')
+  command(game, 'cloak up', values(0.99, 0, 0.5, 0, 0.99))
   const before = structuredClone(game)
   for (const input of ['phasers automatic 100', 'phasers manual 100 90 0', 'torpedo 90', 'torpedo 90 5', 'capture']) {
     assert.match(command(game, input, values()), /cloak/i, input)

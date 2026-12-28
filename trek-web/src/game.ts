@@ -78,6 +78,7 @@ export interface Game {
   shields: number
   shieldsUp: boolean
   cloaked: boolean
+  cloakReady: boolean
   docked: boolean
   crew: number
   brigSpace: number
@@ -204,7 +205,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     length, skill, galaxy, baseLocations, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
     klingonPower,
-    energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: (6 - skillValue) * 2, navigationUncalibrated: false, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
+    energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: (6 - skillValue) * 2, navigationUncalibrated: false, shields: 1500, shieldsUp: true, cloaked: false, cloakReady: true, docked: false,
     crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, selfDestructed: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
   }
 }
@@ -504,6 +505,7 @@ function setCloak(game: Game, up: boolean, random: () => number): string {
   if (game.docked) return 'Cloaking device is down while docked.'
   if (game.cloaked === up) return `Cloaking device is already ${up ? 'up' : 'down'}.`
   game.cloaked = up
+  if (up) game.cloakReady = false
   return [`Cloaking device ${up ? 'raised' : 'lowered'}.`, ...klingonAttack(game, random)].join('\n')
 }
 
@@ -706,6 +708,7 @@ function applyTimeResources(game: Game, elapsed: number): void {
 }
 
 function advanceTime(game: Game, elapsed: number, spaceWarp = false, deferResources = false): { outOfTime: boolean; repaired: string[] } {
+  if (elapsed > 0) game.cloakReady = true
   const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
   const repaired: { date: number; message: string }[] = []
   for (const [device, message] of [
@@ -831,7 +834,7 @@ function moveKlingons(game: Game, random: () => number, phase: 'before' | 'after
 }
 
 function klingonAttack(game: Game, random: () => number, shieldsChanging = false, departure?: [number, number], entered = false, resting = false): string[] {
-  if (game.enemies.length === 0 || game.cloaked || game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) return []
+  if (game.enemies.length === 0 || game.cloaked && game.cloakReady || game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) return []
   const ship = departure ?? game.sector
   const mode = departure ? 'departure' : entered ? 'entry' : 'old'
   const distances = new Map(game.enemies.map(enemy => {
