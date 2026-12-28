@@ -22,11 +22,11 @@ Implemented: mission setup, sector display, short-range, long-range and visual s
 and Klingon trajectory calculations, travel-cost and phaser-effectiveness estimates, status and score reports,
 shield and cloak control, starbase docking and rescue calls, resting and resource regeneration, initial warp and impulse navigation,
 automatic and manual phasers, single torpedoes and bursts, torpedo tube damage and repairs, surrender requests, and defeat from time or energy depletion. Use
-the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`, `damages`, `computer chart`,
+the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction [raise]`, `status`, `damages`, `computer chart`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `computer move qx,qy/sx,sy [yes|no] [raise]` (or `computer move /sx,sy [yes|no] [raise]`),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`, `computer distresslist`,
-`capture`, `help`, `abandon`, `terminate yes|no`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no] [stop] [raise]`, `warp factor`, `move|ram course distance [yes|no] [raise]`,
+`capture [raise]`, `help`, `abandon`, `terminate yes|no`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no] [stop] [raise]`, `warp factor`, `move|ram course distance [yes|no] [raise]`,
 `impulse course distance [yes|no] [raise]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
 in the command field. Commands accept the original
@@ -52,7 +52,7 @@ Klingon-occupied quadrant. This requires working computer, short-range scanners,
 and shield control. Raising costs 40 energy; the arrival attack gets partial
 shield protection, and warp travel is charged with shields up.
 The same choice applies if a tractor beam interrupts travel; append `raise` to
-rest commands to make this choice for an interrupted rest.
+rest, visual scan, or capture commands to make this choice if they are interrupted.
 The rest controls offer a matching checkbox, which clears after each attempt.
 The navigation panel offers the same option and clears it after each travel
 attempt, just like the risk confirmation checkbox.

@@ -1503,7 +1503,7 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
   return messages.join('\n')
 }
 
-function visualScan(game: Game, direction: number, random: () => number): string {
+function visualScan(game: Game, direction: number, random: () => number, raiseOnEntry = false): string {
   if (!Number.isInteger(direction) || direction < 0 || direction > 360) return 'Visual scan direction must be an integer from 0 to 360.'
   const offsets = [
     [-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1],
@@ -1518,10 +1518,10 @@ function visualScan(game: Game, direction: number, random: () => number): string
     return `${x},${y}: ${cell === ' ' ? 'black hole' : cell}`
   })
   const message = `Visual scan: ${cells.join(' | ')}`
-  return finishTimedAction(game, message, 0.05, random)
+  return finishTimedAction(game, message, 0.05, random, false, raiseOnEntry)
 }
 
-function capture(game: Game, random: () => number): string {
+function capture(game: Game, random: () => number, raiseOnEntry = false): string {
   if (game.cloaked) return 'Ship-to-ship communications are unavailable while cloaked.'
   if (game.deviceRepairs.radio !== null) return 'Subspace radio is damaged.'
   const count = game.enemies.length
@@ -1539,7 +1539,7 @@ function capture(game: Game, random: () => number): string {
   } else {
     messages.push('Klingon refuses to surrender.')
   }
-  return finishTimedAction(game, messages.join('\n'), 0.05, random)
+  return finishTimedAction(game, messages.join('\n'), 0.05, random, false, raiseOnEntry)
 }
 
 interface PhaserBank {
@@ -2067,7 +2067,7 @@ function executeCommand(game: Game, input: string, random: () => number): string
     return messages.join('\n')
   }
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture, help, abandon, terminate yes|no, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no] [stop] [raise], warp factor, move|ram|impulse course distance [yes|no] [raise], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction [raise], status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture [raise], help, abandon, terminate yes|no, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no] [stop] [raise], warp factor, move|ram|impulse course distance [yes|no] [raise], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && game.deviceRepairs.computer !== null && !game.docked) return 'Computer is damaged.'
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
@@ -2087,7 +2087,10 @@ function executeCommand(game: Game, input: string, random: () => number): string
   }
   if (word === 'help') return args.length ? 'Usage: help' : callForHelp(game, random)
   if (matches('a', 'abandon')) return args.length ? 'Usage: abandon' : abandon(game, random)
-  if (matches('ca', 'capture')) return args.length ? 'Usage: capture' : capture(game, random)
+  if (matches('ca', 'capture')) {
+    if (args.length > 1 || args.length === 1 && args[0] !== 'raise') return 'Usage: capture [raise]'
+    return capture(game, random, args[0] === 'raise')
+  }
   if (matches('p', 'phasers')) {
     if (args[0] && 'manual'.startsWith(args[0])) return fireManualPhasers(game, args.slice(1), random)
     if (args.length !== 2 || !args[0] || !'automatic'.startsWith(args[0]) || !args[1]) return 'Usage: phasers automatic units | phasers manual units course spread [...]'
@@ -2165,8 +2168,8 @@ function executeCommand(game: Game, input: string, random: () => number): string
   }
   if (matches('st', 'status')) return args.length ? 'Usage: status' : status(game)
   if (matches('v', 'visual')) {
-    if (args.length !== 1) return 'Usage: visual direction'
-    return visualScan(game, Number(args[0]), random)
+    if (args.length < 1 || args.length > 2 || args.length === 2 && args[1] !== 'raise') return 'Usage: visual direction [raise]'
+    return visualScan(game, Number(args[0]), random, args[1] === 'raise')
   }
   if (matches('s', 'srscan')) {
     if (args.length > 1 || (args[0] && !['y', 'ye', 'yes', 'n', 'no'].includes(args[0]))) return 'Usage: srscan [yes|no]'

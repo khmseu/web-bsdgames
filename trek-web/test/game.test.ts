@@ -759,6 +759,23 @@ test('rest can request shields if interrupted by a tractor beam', () => {
   }
 })
 
+test('visual scans and surrender requests can raise shields after a tractor beam', () => {
+  for (const input of ['visual 0 raise', 'capture raise']) {
+    const game = input.startsWith('capture') ? combatSector() : openSector()
+    game.shieldsUp = false
+    for (const q of game.galaxy.flat()) q.klingons = 0
+    Object.assign(game.galaxy[2]![2]!, { klingons: 1, stars: 0, holes: 0, bases: 0, system: null })
+    if (game.enemies.length) game.galaxy[3]![3]!.klingons = 1
+    game.klingons = 1 + game.enemies.length
+    game.tractorAt = game.stardate + 0.02
+    const initial = [...(game.enemies.length ? [0.99] : []), 0.5, 0, 0.4, 0.5, 0.8, 0.8, 0.99, 0.5, 0, 0.5, 0, 0.99]
+    const fallback = seeded(91)
+    const output = command(game, input, () => initial.shift() ?? fallback())
+    assert.match(output, /tractor beam[\s\S]*Shields raised on quadrant entry[\s\S]*Klingon attack/, input)
+    assert.equal(game.shieldsUp, true)
+  }
+})
+
 test('visual scans round directions to three adjacent sectors and consume time', () => {
   const game = openSector()
   game.sectors[3]![4] = '*'
