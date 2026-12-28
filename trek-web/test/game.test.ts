@@ -53,17 +53,20 @@ test('high generated enemy counts follow the original signed-char fallback', () 
   assert.equal(game.klingons, 120)
 })
 
-test('new missions schedule supernovas and tractor beams with the original exponential delays', () => {
+test('new missions schedule random events with the original exponential delays', () => {
     const next = seeded(7)
+    let earlier = 0
     let previous = 0
     let last = 0
     const game = newGame('short', 'novice', () => {
+      earlier = previous
       previous = last
       last = next()
       return last
     })
-    assert.ok(Math.abs(game.supernovaAt! - game.stardate + 4 * Math.log(previous)) < 1e-9)
-    assert.ok(Math.abs(game.tractorAt! - game.stardate + 200 * Math.log(last) / game.klingons) < 1e-9)
+    assert.ok(Math.abs(game.supernovaAt! - game.stardate + 4 * Math.log(earlier)) < 1e-9)
+    assert.ok(Math.abs(game.tractorAt! - game.stardate + 200 * Math.log(previous) / game.klingons) < 1e-9)
+    assert.ok(Math.abs(game.baseAttackAt! - game.stardate + 8 * Math.log(last)) < 1e-9)
 })
 
     test('scheduled distant supernovas destroy local contents without captain penalties', () => {
