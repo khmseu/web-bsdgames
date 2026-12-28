@@ -14,9 +14,9 @@ const game = ref<Game | null>(null)
 const distressCalls = computed(() => game.value ? knownBaseAttacks(game.value) : [])
 const systemCalls = computed(() => game.value ? knownSystemDistresses(game.value) : [])
 const localSystem = computed(() => game.value ? localSystemStatus(game.value) : null)
-const scoreText = computed(() => game.value && (game.value.deviceRepairs.computer === null || game.value.docked) ? score(game.value) : null)
-const damageText = computed(() => game.value ? damageReport(game.value) : '')
 const missionEnded = computed(() => !!game.value && (game.value.won || game.value.lost !== null || game.value.terminated))
+const scoreText = computed(() => game.value && (missionEnded.value || game.value.deviceRepairs.computer === null || game.value.docked) ? score(game.value) : null)
+const damageText = computed(() => game.value ? damageReport(game.value) : '')
 const starbaseEquipment = computed(() => {
   const mission = game.value
   if (!mission?.docked) return []
@@ -166,7 +166,10 @@ function restore(mission: Game, source: 'saved' | 'imported'): void {
   resetControls(mission)
   followLog.value = true
   const notice = source === 'saved' ? 'Saved mission loaded.' : 'Imported mission loaded.'
-  log.value = [notice, status(mission)]
+  const outcome = mission.won ? `Mission complete.${mission.selfDestructed ? ` The ${shipName(mission)} was destroyed.` : ''}${mission.promotion ? ` ${mission.promotion}` : ''}` :
+    mission.lost ? `Mission failed: ${lossDescription(mission.lost)}.` :
+      mission.terminated ? 'Mission terminated.' : null
+  log.value = [notice, ...(outcome ? [outcome] : []), status(mission), ...(outcome ? [score(mission)] : [])]
   logNotice.value = ''
   storageNotice.value = notice
 }
@@ -502,7 +505,7 @@ function destruct() {
             <button :disabled="missionEnded" @click="run('lrscan')">Long scan</button>
             <button :disabled="missionEnded" @click="run('status')">Status</button>
             <button :disabled="missionEnded" @click="run('damages')">Damage report</button>
-            <button @click="run('computer score')">Score</button>
+            <button :disabled="game.deviceRepairs.computer !== null && !game.docked" @click="run('computer score')">Score</button>
             <button :disabled="missionEnded" @click="run('help')">Call starbase for help</button>
             <button :disabled="game.ship === 'fairie' || game.won || game.lost !== null || game.terminated" @click="abandonShip">Abandon ship</button>
             <button :disabled="game.won || game.lost !== null || game.terminated" @click="terminateMission">End mission</button>

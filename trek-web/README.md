@@ -71,7 +71,8 @@ draft. Other controls leave the command field unchanged. History is cleared when
 starting or loading a mission. Clear history removes recalled commands after
 confirmation without clearing the current input or log.
 Export command log downloads the currently displayed transcript as text; it is
-not a save file, and loading a mission starts a new transcript with its status.
+not a save file, and loading a mission starts a new transcript with its status
+and, for ended missions, the outcome and final score.
 Clear command log removes the displayed transcript after confirmation without
 changing the mission or command history.
 The log follows new output unless you scroll up; use Jump to latest to resume
@@ -156,7 +157,8 @@ Enemy power is tracked within a quadrant and, as in the original, resets on re-e
 After each shot, a Klingon's remaining power is rounded down to whole units.
 Scores cover the mechanics implemented so far and are shown on victory or defeat.
 The mission score panel updates as the game progresses and is unavailable while
-the computer is damaged, unless docked at a starbase. The starbase computer
+the computer is damaged, unless docked at a starbase. Once a mission ends, its
+final score remains visible even if the computer is damaged. The starbase computer
 also provides computer commands, the galaxy chart, and distress calls while docked.
 Docked short and long scans, as well as computer trajectories, can similarly use
 starbase scanners.
