@@ -292,6 +292,11 @@ test('status distinguishes small remaining time and life support reserves from z
   assert.match(command(game, 'status'), /Time left <0\.01/)
 })
 
+test('short rests report nonzero elapsed time', () => {
+  const game = openSector()
+  assert.match(command(game, 'rest 0.001', values(0.5)), /Rested for <0\.01 stardates/)
+})
+
 test('computer distress list reports known attacks but not hidden ones', () => {
   const game = newGame('short', 'novice', seeded(7))
   game.baseAttacks = [

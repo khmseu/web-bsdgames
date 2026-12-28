@@ -1550,7 +1550,7 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
     if (duration > untilTractor) duration = untilTractor + 0.0001
   }
   if (duration <= 0.5) {
-    return finishTimedAction(game, elapsed => `Rested for ${elapsed.toFixed(2)} stardates.`, duration, random, stopOnDistress, raiseOnEntry)
+    return finishTimedAction(game, elapsed => `Rested for ${formatStardates(elapsed)} stardates.`, duration, random, stopOnDistress, raiseOnEntry)
   }
   const messages: string[] = []
   let elapsed = 0
@@ -1584,7 +1584,7 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
   if (outcome.outOfTime) messages.push(lose(game, 'time'))
   else {
     applyTimeResources(game, elapsed)
-    messages.unshift(`Rested for ${elapsed.toFixed(2)} stardates.`)
+    messages.unshift(`Rested for ${formatStardates(elapsed)} stardates.`)
     messages.push(...klingonAttack(game, random, shieldsChanging || ('shieldsChanging' in outcome && outcome.shieldsChanging), undefined, transported || ('transported' in outcome && outcome.transported)))
     if (!game.lost && game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
     else if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
