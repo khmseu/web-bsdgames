@@ -183,13 +183,53 @@ test('visual scans report quadrant edges, reject invalid input, and can end the 
 
 test('visual scans trigger Klingon fire, shield absorption, and energy loss', () => {
   const game = combatSector()
-  assert.match(command(game, 'visual 0', values(0, 0.5, 0)), /Klingon attack[\s\S]*Hit: 112 units from 4,6; shields absorb 112/)
+  assert.match(command(game, 'visual 0', values(0.99, 0, 0.5, 0, 0.99)), /Klingon attack[\s\S]*Hit: 112 units from 4,6; shields absorb 112/)
   assert.equal(game.enemies[0]!.power, 200)
   assert.equal(game.shields, 1388)
   assert.equal(game.energy, 5000)
   game.shieldsUp = false
-  assert.match(command(game, 'visual 0', values(0, 0.5, 0)), /effective hit 90/)
+  assert.match(command(game, 'visual 0', values(0.99, 0, 0.5, 0, 0.99)), /effective hit 90/)
   assert.equal(game.energy, 4910)
+})
+
+test('Klingons maneuver around occupied sectors before attacking', () => {
+  const game = combatSector()
+  game.sectors[4]![6] = '.'
+  game.sectors[4]![9] = 'K'
+  game.enemies[0]!.y = 9
+  const result = command(game, 'visual 0', values(0, 0.4, 0.5, 0.5, 0, 0.5, 0, 0.99))
+  assert.match(result, /moves to 5,5[\s\S]*Klingon attack/)
+  assert.equal(game.sectors[4]![9], '.')
+  assert.equal(game.sectors[5]![5], 'K')
+  assert.deepEqual([game.enemies[0]!.x, game.enemies[0]!.y], [5, 5])
+})
+
+test('Klingons can escape to adjacent quadrants and update known charts', () => {
+  const game = combatSector()
+  game.sectors[4]![6] = '.'
+  game.sectors[0]![0] = 'K'
+  Object.assign(game.enemies[0]!, { x: 0, y: 0 })
+  Object.assign(game.galaxy[2]![2]!, { stars: 4, bases: 0, klingons: 0, holes: 0, system: null, scanned: 4 })
+  const result = command(game, 'visual 0', values(0, 0, 0.5, 0.5))
+  assert.match(result, /escapes to quadrant 2,2/)
+  assert.equal(game.enemies.length, 0)
+  assert.equal(game.galaxy[3]![3]!.scanned, 1)
+  assert.equal(game.galaxy[2]![2]!.scanned, 104)
+  assert.equal(game.galaxy[2]![2]!.klingons, 1)
+  assert.equal(game.klingons, 2)
+})
+
+test('escaping Klingons leave charts unchanged when short-range scanners are damaged', () => {
+  const game = combatSector()
+  game.sectors[4]![6] = '.'
+  game.sectors[0]![0] = 'K'
+  Object.assign(game.enemies[0]!, { x: 0, y: 0 })
+  Object.assign(game.galaxy[2]![2]!, { stars: 4, bases: 0, klingons: 0, holes: 0, system: null, scanned: 4 })
+  game.deviceRepairs.shortScan = game.stardate + 2
+  assert.doesNotMatch(command(game, 'visual 0', values(0, 0, 0.5, 0.5)), /escapes/)
+  assert.equal(game.galaxy[3]![3]!.scanned, 101)
+  assert.equal(game.galaxy[2]![2]!.scanned, 4)
+  assert.equal(game.galaxy[2]![2]!.klingons, 1)
 })
 
 test('Klingon fire respects cloak and docking and can critically damage devices', () => {
@@ -198,13 +238,13 @@ test('Klingon fire respects cloak and docking and can critically damage devices'
   assert.doesNotMatch(command(safe, 'visual 0', values()), /attack/)
   safe.cloaked = false
   safe.docked = true
-  assert.match(command(safe, 'visual 0', values()), /Starbase shields protect/)
+  assert.match(command(safe, 'visual 0', values(0.99)), /Starbase shields protect/)
 
   const game = combatSector()
   game.enemies[0]!.power = 1000
   game.shields = 200
   game.deviceRepairs.shortScan = game.stardate + 5
-  const result = command(game, 'visual 0', values(0, 0.5, 0, 0.62, 0, 0.5))
+  const result = command(game, 'visual 0', values(0.99, 0, 0.5, 0, 0.62, 0, 0.5, 0.99))
   assert.match(result, /Critical hit: Shield control damaged/)
   assert.doesNotMatch(result, /units from/)
   assert.equal(game.shieldsUp, false)
@@ -214,11 +254,11 @@ test('Klingon fire respects cloak and docking and can critically damage devices'
 
 test('shield and cloak transitions expose the ship to retaliation', () => {
   const game = combatSector()
-  assert.match(command(game, 'shield down', values(0.5, 0, 0.5, 0)), /shields absorb 56, effective hit 56/)
+  assert.match(command(game, 'shield down', values(0.99, 0.5, 0, 0.5, 0, 0.99)), /shields absorb 56, effective hit 56/)
   assert.equal(game.energy, 4944)
   assert.equal(game.shields, 1444)
   assert.match(command(game, 'cloak up', values()), /raised/)
-  assert.match(command(game, 'cloak down', values(0, 0.5, 0)), /Klingon attack/)
+  assert.match(command(game, 'cloak down', values(0.99, 0, 0.5, 0, 0.99)), /Klingon attack/)
   assert.ok(game.energy < 4944)
 })
 
@@ -281,13 +321,13 @@ test('time defeat during rest happens before regeneration', () => {
 test('long rest is interrupted by periodic Klingon attacks and ends with another attack', () => {
   const game = combatSector()
   const start = game.stardate
-  const result = command(game, 'rest 1.1', values(0, 0.5, 0, 0, 0.5, 0, 0, 0.5, 0))
+  const result = command(game, 'rest 1.1', values(0.99, 0, 0.5, 0, 0.99, 0.99, 0, 0.5, 0, 0.99, 0.99, 0, 0.5, 0, 0.99))
   assert.equal((result.match(/Klingon attack/g) ?? []).length, 3)
   assert.ok(Math.abs(game.stardate - start - 1.1) < 1e-9)
   assert.ok(Math.abs(game.enemies[0]!.power - 128) < 1e-9)
 
   const short = combatSector()
-  assert.equal((command(short, 'rest 0.5', values(0, 0.5, 0)).match(/Klingon attack/g) ?? []).length, 1)
+  assert.equal((command(short, 'rest 0.5', values(0.99, 0, 0.5, 0, 0.99)).match(/Klingon attack/g) ?? []).length, 1)
 })
 
 test('a lethal rest-period attack stops rest before its requested end', () => {
@@ -295,9 +335,23 @@ test('a lethal rest-period attack stops rest before its requested end', () => {
   game.shieldsUp = false
   game.energy = 1
   const start = game.stardate
-  assert.match(command(game, 'rest 1.1', values(0, 0.5, 0)), /destroyed by Klingon attack/)
+  assert.match(command(game, 'rest 1.1', values(0.99, 0, 0.5, 0)), /destroyed by Klingon attack/)
   assert.equal(game.stardate, start + 0.5)
   assert.equal(game.lost, 'attack')
+})
+
+test('Klingons can maneuver during a docked rest without penetrating base shields', () => {
+  const game = combatSector()
+  game.docked = true
+  game.shieldsUp = false
+  game.sectors[3]![5] = '#'
+  game.sectors[4]![6] = '.'
+  game.sectors[4]![9] = 'K'
+  game.enemies[0]!.y = 9
+  const result = command(game, 'rest 0.6', values(0, 0.4, 0.5, 0.5, 0.99))
+  assert.match(result, /moves to 5,5[\s\S]*Starbase shields protect/)
+  assert.equal(game.energy, 5000)
+  assert.deepEqual([game.enemies[0]!.x, game.enemies[0]!.y], [5, 5])
 })
 
 test('warp and impulse navigation update position, energy, and time', () => {
@@ -697,7 +751,7 @@ test('undocking exposes the ship to Klingon fire', () => {
   game.docked = true
   game.shieldsUp = false
   game.sectors[3]![5] = '#'
-  assert.match(command(game, 'undock', values(0, 0.5, 0)), /undocked[\s\S]*Klingon attack/)
+  assert.match(command(game, 'undock', values(0.99, 0, 0.5, 0, 0.99)), /undocked[\s\S]*Klingon attack/)
   assert.equal(game.energy, 4888)
   assert.equal(game.docked, false)
 })
@@ -835,7 +889,7 @@ test('cloaking prevents firing and surrender requests without spending resources
     assert.match(command(game, input, values()), /cloak/i, input)
     assert.deepEqual(game, before, input)
   }
-  command(game, 'cloak down')
+  command(game, 'cloak down', values(0.99, 0, 0.5, 0, 0.99))
   assert.match(command(game, 't 90', values(0.5, 0.5, 0)), /destroyed/)
 })
 
@@ -1020,11 +1074,11 @@ test('capture requests select a Klingon, use the surrender threshold, and take t
   game.enemies.push({ x: 4, y: 7, power: 250 })
   game.sectors[4]![7] = 'K'
   const start = game.stardate
-  assert.match(command(game, 'ca', values(0.6, 0.08, 0, 0.5, 0, 0, 0.5, 0)), /refuses[\s\S]*Klingon attack/)
+  assert.match(command(game, 'ca', values(0.6, 0.08, 0.99, 0.99, 0, 0.5, 0, 0, 0.5, 0, 0.99, 0.99)), /refuses[\s\S]*Klingon attack/)
   assert.equal(game.stardate, start + 0.05)
   assert.equal(game.timeLeft, 7.95)
   assert.equal(game.enemies.length, 2)
-  assert.match(command(game, 'capture', values(0.6, 0.07, 0.5, 0, 0.5, 0)), /Klingon at 4,7 surrenders[\s\S]*Klingon attack/)
+  assert.match(command(game, 'capture', values(0.6, 0.07, 0.5, 0.99, 0, 0.5, 0, 0.99)), /Klingon at 4,7 surrenders[\s\S]*Klingon attack/)
   assert.equal(game.sectors[4]![7], '.')
   assert.equal(game.enemies[0]!.y, 6)
   assert.equal(game.brigSpace, 300)
@@ -1249,7 +1303,7 @@ test('manual phaser banks aim independently and share kill accounting', () => {
   game.galaxy[3]![3]!.scanned = 201
   game.enemies.push({ x: 6, y: 5, power: 900 })
   game.sectors[6]![5] = 'K'
-  const output = command(game, 'p m 300 90 1 100 180 1', values(0.5, 0.5, 0.5, 0, 0.5, 0, 0.5))
+  const output = command(game, 'p m 300 90 1 100 180 1', values(0.5, 0.5, 0.5, 0.99, 0, 0.5, 0, 0.5, 0.99))
   assert.match(output, /282 unit hit on Klingon at 4,6/)
   assert.match(output, /Klingon at 4,6 destroyed/)
   assert.match(output, /Phaser bank 1 fires/)
@@ -1297,6 +1351,7 @@ test('enemy power is reinitialized when a quadrant is re-entered', () => {
   game.sectors[8]![8] = 'K'
   Object.assign(game.galaxy[3]![4]!, { klingons: 0, stars: 1, bases: 0, system: null, holes: 0 })
   Object.assign(game.galaxy[3]![3]!, { klingons: 1, stars: 1, bases: 0, system: null, holes: 0 })
+  game.cloaked = true
   assert.match(command(game, 'move 90 0.3', seeded(11)), /arrived/)
   assert.equal(game.enemies.length, 0)
   game.cloaked = true
@@ -1308,7 +1363,7 @@ test('enemy power is reinitialized when a quadrant is re-entered', () => {
 
 test('travel triggers attacks in the arrival quadrant', () => {
   const game = combatSector()
-  assert.match(command(game, 'move 270 0.1', values(0, 0.5, 0)), /arrived[\s\S]*Klingon attack/)
+  assert.match(command(game, 'move 270 0.1', values(0.99, 0, 0.5, 0, 0.99)), /arrived[\s\S]*Klingon attack/)
   assert.deepEqual(game.sector, [4, 4])
   assert.equal(game.enemies[0]!.power, 200)
 })
@@ -1320,8 +1375,8 @@ test('Klingons can fire on a departing ship before it enters the next quadrant',
   game.sectors[4]![8] = 'E'
   game.shieldsUp = false
   Object.assign(game.galaxy[3]![4]!, { klingons: 0, stars: 0, bases: 0, system: null, holes: 0 })
-  const result = command(game, 'move 90 0.3', values(0, 0.5, 0))
-  assert.match(result, /Hit: 91 units[\s\S]*arrived/)
+  const result = command(game, 'move 90 0.3', values(0.99, 0, 0.5, 0, 0.99))
+  assert.match(result, /Hit: 82 units[\s\S]*arrived/)
   assert.deepEqual(game.quadrant, [3, 4])
   assert.deepEqual(game.sector, [4, 1])
 
@@ -1331,7 +1386,7 @@ test('Klingons can fire on a departing ship before it enters the next quadrant',
   fatal.sectors[4]![8] = 'E'
   fatal.shieldsUp = false
   fatal.energy = 1
-  assert.match(command(fatal, 'move 90 0.3 yes', values(0, 0.5, 0)), /destroyed by Klingon attack/)
+  assert.match(command(fatal, 'move 90 0.3 yes', values(0.99, 0, 0.5, 0)), /destroyed by Klingon attack/)
   assert.deepEqual(fatal.quadrant, [3, 3])
   assert.equal(fatal.lost, 'attack')
 })
@@ -1339,7 +1394,7 @@ test('Klingons can fire on a departing ship before it enters the next quadrant',
 test('single torpedoes damage and destroy Klingons with shared kill accounting', () => {
   const game = combatSector()
   game.enemies[0]!.power = 800
-  assert.match(command(game, 't 90 no', values(0.5, 0.5, 0, 0, 0.5, 0)), /extensive damage[\s\S]*Klingon attack/)
+  assert.match(command(game, 't 90 no', values(0.5, 0.5, 0, 0.99, 0, 0.5, 0, 0.99)), /extensive damage[\s\S]*Klingon attack/)
   assert.equal(game.enemies[0]!.power, 240)
   assert.equal(game.torpedoes, 9)
   assert.match(command(game, 'torpedo 90 n', values(0.5, 0.5, 0)), /destroyed/)
@@ -1371,7 +1426,7 @@ test('raised shields increase the random torpedo course deviation', () => {
   game.enemies[0]!.y = 9
   const shieldsDown = structuredClone(game)
   shieldsDown.shieldsUp = false
-  assert.match(command(game, 't 90 no', values(0.75, 0.5, 0, 0.5, 0)), /missed/)
+  assert.match(command(game, 't 90 no', values(0.75, 0.5, 0.99, 0, 0.5, 0, 0.99)), /missed/)
   assert.equal(game.enemies.length, 1)
   assert.match(command(shieldsDown, 't 90 no', values(0.75, 0.5, 0)), /destroyed/)
   assert.equal(shieldsDown.enemies.length, 0)
@@ -1451,11 +1506,11 @@ test('damaged scanners, phasers, and impulse engines reject use until repaired',
     assert.match(command(game, input), /damaged/, input)
     assert.deepEqual(game, before, input)
   }
-  assert.match(command(game, 'rest 0.11'), /Short-range scanners repairs complete/)
+  assert.match(command(game, 'rest 0.11', values(0.99, 0, 0.5, 0, 0.99)), /Short-range scanners repairs complete/)
   assert.match(command(game, 'srscan'), /Short range sensor scan/)
   assert.match(command(game, 'lrscan'), /Long range scan/)
-  assert.match(command(game, 'phasers automatic 100', values(0.5, 0, 0.5, 0)), /Phasers fired/)
-  assert.doesNotMatch(command(game, 'impulse 270 0.1'), /damaged/)
+  assert.match(command(game, 'phasers automatic 100', seeded(123)), /Phasers fired/)
+  assert.doesNotMatch(command(game, 'impulse 270 0.1', seeded(56)), /damaged/)
 })
 
 test('damaged bridge devices reject their commands until repaired', () => {
@@ -1469,10 +1524,10 @@ test('damaged bridge devices reject their commands until repaired', () => {
     assert.deepEqual(game, before, input)
   }
   assert.match(command(game, 'status'), /Shields damaged/)
-  command(game, 'rest 0.11')
-  assert.match(command(game, 'shield down'), /lowered/)
+  command(game, 'rest 0.11', values(0.99, 0, 0.5, 0, 0.99))
+  assert.match(command(game, 'shield down', values(0.99, 0.5, 0, 0.5, 0, 0.99)), /lowered/)
   assert.match(command(game, 'computer chart'), /Computer record/)
-  assert.match(command(game, 'capture', values(0.99, 0, 0.5, 0)), /refuses/)
+  assert.match(command(game, 'capture', values(0.99, 0.99, 0, 0.5, 0, 0.99)), /refuses/)
   assert.match(command(game, 'cloak up'), /raised/)
 })
 
@@ -1876,7 +1931,7 @@ test('torpedo bursts fire three independently deviated shots and stop on victory
   const game = combatSector()
   game.shieldsUp = false
   game.enemies[0]!.power = 1600
-  const output = command(game, 'torpedo 90 yes 5', values(0.5, 0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, 0, 0.5, 0))
+  const output = command(game, 'torpedo 90 yes 5', values(0.5, 0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, 0.99, 0, 0.5, 0, 0.99, 0.34, 0.5, 0.5))
   assert.match(output, /Torpedo 1:[\s\S]*Torpedo 2:[\s\S]*Torpedo 3:[\s\S]*Klingon attack/)
   assert.equal(game.torpedoes, 7)
   assert.equal(game.enemies[0]!.power, 80)

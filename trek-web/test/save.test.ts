@@ -117,3 +117,24 @@ test('collision and galactic barrier defeats can be saved', () => {
     assert.deepEqual(parseMission(serializeMission(game)), game)
   }
 })
+
+test('a mission remains saveable after a Klingon escapes to another quadrant', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const [qx, qy] = game.quadrant
+  const [sx, sy] = game.sector
+  game.sectors[sx]![sy] = '.'
+  game.sector = [4, 5]
+  game.sectors[4]![5] = 'E'
+  game.galaxy[1]![5]!.klingons--
+  game.galaxy[qx]![qy]!.klingons++
+  game.galaxy[qx]![qy]!.scanned! += 100
+  game.sectors[0]![0] = 'K'
+  game.enemies.push({ x: 0, y: 0, power: game.klingonPower })
+  const rolls = [0, 0, 0.5, 0.5]
+  assert.match(command(game, 'visual 0', () => {
+    const roll = rolls.shift()
+    assert.notEqual(roll, undefined)
+    return roll
+  }), /escapes to quadrant 2,3/)
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+})

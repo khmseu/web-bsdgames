@@ -1,7 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
 // compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
-// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, help.c, dumpme.c, ram.c, destruct.c, and attack.c.
+// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, help.c, dumpme.c, ram.c, destruct.c, attack.c, and klmove.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -746,26 +746,117 @@ function finishTimedAction(game: Game, message: string, elapsed: number): string
   return messages.join('\n')
 }
 
-function klingonAttack(game: Game, random: () => number, shieldsChanging = false, departure?: [number, number]): string[] {
-  if (game.enemies.length === 0 || game.cloaked || game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) return []
-  if (game.docked) return ['Starbase shields protect the Enterprise.']
-  const shieldFactor = shieldsChanging ? 0.25 + 0.5 * randomValue(random) : 1
+function moveKlingons(game: Game, random: () => number, phase: 'before' | 'after', mode: 'old' | 'entry' | 'departure', ship: [number, number], distances: Map<Klingon, number>): string[] {
   const messages: string[] = []
+  const previous = new Map(game.enemies.map(enemy => [enemy, Math.hypot(ship[0] - enemy.x, ship[1] - enemy.y)]))
+  const skill = skills.indexOf(game.skill) + 1
+  const probability = mode === 'old' ? (phase === 'before' ? 45 : 40)
+    : mode === 'entry' ? (phase === 'before' ? 40 : 25 + 5 * skill)
+      : (phase === 'before' ? 0 : 10 + 10 * skill)
+  const factor = mode === 'old' ? (phase === 'before' ? 0.09 : -0.05)
+    : mode === 'entry' ? (phase === 'before' ? 0.075 : -0.06 * skill)
+      : (phase === 'before' ? 0 : 0.25)
+  for (let i = 0; i < game.enemies.length; i++) {
+    const enemy = game.enemies[i]!
+    const limit = phase === 'before' ? 100 : Math.trunc(100 * enemy.power / game.klingonPower)
+    if ((limit > 0 ? randomInt(random, limit) : 0) >= probability) continue
+    let motion = Math.trunc((randomInt(random, 75) - 25) * (distances.get(enemy) ?? 0) * factor)
+    let dx = ship[0] - enemy.x + randomInt(random, 3) - 1
+    let dy = ship[1] - enemy.y + randomInt(random, 3) - 1
+    const bigger = Math.max(dx, dy) || 1
+    dx = dx / bigger + 0.5
+    dy = dy / bigger + 0.5
+    if (motion < 0) {
+      motion = -motion
+      dx = -dx
+      dy = -dy
+    }
+    let nextX = enemy.x
+    let nextY = enemy.y
+    let fudgeX = 1
+    let fudgeY = 1
+    let escaped = false
+    while (motion-- > 0) {
+      let lookX = Math.trunc(nextX + dx)
+      let lookY = Math.trunc(nextY + dy)
+      if (lookX < 0 || lookX >= 10 || lookY < 0 || lookY >= 10) {
+        const qx = game.quadrant[0] + (lookX < 0 ? -1 : lookX >= 10 ? 1 : 0)
+        const qy = game.quadrant[1] + (lookY < 0 ? -1 : lookY >= 10 ? 1 : 0)
+        const target = game.galaxy[qx]?.[qy]
+        if (!target || target.stars < 0 || target.klingons >= 9 ||
+            target.klingons + target.bases + target.holes + target.stars + 2 > 100) break
+        const current = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
+        if (game.deviceRepairs.shortScan === null) {
+          messages.push(`Klingon at ${enemy.x},${enemy.y} escapes to quadrant ${qx},${qy}.`)
+          if (target.scanned !== null && target.scanned < 1000) target.scanned += 100
+          if (current.scanned !== null && current.scanned < 1000) current.scanned -= 100
+        }
+        game.sectors[enemy.x]![enemy.y] = '.'
+        target.klingons++
+        current.klingons--
+        game.enemies[i] = game.enemies.at(-1)!
+        game.enemies.pop()
+        escaped = true
+        break
+      }
+      if (game.sectors[lookX]![lookY] !== '.') {
+        lookX = nextX + fudgeX
+        if (lookX < 0 || lookX >= 10) lookX = Math.trunc(nextX + dx)
+        if (game.sectors[lookX]![lookY] !== '.') {
+          fudgeX = -fudgeX
+          lookY = nextY + fudgeY
+          if (lookY < 0 || lookY >= 10 || game.sectors[lookX]![lookY] !== '.') {
+            fudgeY = -fudgeY
+            break
+          }
+        }
+      }
+      nextX = lookX
+      nextY = lookY
+    }
+    if (!escaped && (nextX !== enemy.x || nextY !== enemy.y)) {
+      if (game.deviceRepairs.shortScan === null) messages.push(`Klingon at ${enemy.x},${enemy.y} moves to ${nextX},${nextY}.`)
+      game.sectors[enemy.x]![enemy.y] = '.'
+      enemy.x = nextX
+      enemy.y = nextY
+      game.sectors[nextX]![nextY] = 'K'
+    }
+  }
+  for (const enemy of game.enemies) {
+    const distance = Math.hypot(ship[0] - enemy.x, ship[1] - enemy.y)
+    distances.set(enemy, ((previous.get(enemy) ?? distance) + distance) / 2)
+  }
+  sortEnemies(game.enemies, ship)
+  return messages
+}
+
+function klingonAttack(game: Game, random: () => number, shieldsChanging = false, departure?: [number, number], entered = false, resting = false): string[] {
+  if (game.enemies.length === 0 || game.cloaked || game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) return []
+  const ship = departure ?? game.sector
+  const mode = departure ? 'departure' : entered ? 'entry' : 'old'
+  const distances = new Map(game.enemies.map(enemy => {
+    const current = Math.hypot(ship[0] - enemy.x, ship[1] - enemy.y)
+    const previous = Math.hypot(game.sector[0] - enemy.x, game.sector[1] - enemy.y)
+    return [enemy, departure ? (current + previous) / 2 : current]
+  }))
+  const messages = moveKlingons(game, random, 'before', mode, ship, distances)
+  if (game.docked) return resting ? messages : [...messages, 'Starbase shields protect the Enterprise.']
+  const shieldFactor = shieldsChanging ? 0.25 + 0.5 * randomValue(random) : 1
   let total = 0
   let maximum = 0
-  if (departure) sortEnemies(game.enemies, departure)
+  let announced = false
   for (const enemy of game.enemies) {
     if (enemy.power < 20) continue
-    const currentDistance = Math.hypot(game.sector[0] - enemy.x, game.sector[1] - enemy.y)
-    const distance = departure
-      ? (currentDistance + Math.hypot(departure[0] - enemy.x, departure[1] - enemy.y)) / 2
-      : currentDistance
+    const distance = distances.get(enemy)!
     const hit = Math.trunc(enemy.power * (0.9 + 0.01 * randomValue(random)) ** distance * 0.5)
     enemy.power *= 0.8 * (0.9 + 0.2 * randomValue(random))
     const absorbed = game.shieldsUp || shieldsChanging ? Math.min(game.shields, Math.trunc(game.shields / 1500 * shieldFactor * hit)) : 0
     game.shields -= absorbed
     const effective = hit - absorbed
-    if (messages.length === 0) messages.push(`Stardate ${game.stardate.toFixed(2)}: Klingon attack.`)
+    if (!announced) {
+      messages.push(`Stardate ${game.stardate.toFixed(2)}: Klingon attack.`)
+      announced = true
+    }
     const location = game.deviceRepairs.shortScan === null ? ` from ${enemy.x},${enemy.y}` : ''
     messages.push(`Hit: ${hit} units${location}; shields absorb ${absorbed}, effective hit ${effective}.`)
     total += effective
@@ -798,6 +889,7 @@ function klingonAttack(game: Game, random: () => number, shieldsChanging = false
       messages.push(`${casualties} casualties in the attack.`)
     }
   }
+  messages.push(...moveKlingons(game, random, 'after', mode, ship, distances))
   if (game.crew <= 0) messages.push(lose(game, 'crew'))
   return messages
 }
@@ -807,7 +899,7 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
   const percent = Math.floor(100 * duration / game.timeLeft + 0.5)
   if (!Number.isFinite(percent) || !Number.isFinite(game.stardate + duration)) return 'Rest duration is too large.'
   if (!confirmed && percent >= 70) return `Warning: resting would take ${percent}% of remaining time. Add yes to confirm or no to cancel.`
-  if (game.enemies.length === 0 || game.cloaked || game.docked || duration <= 0.5) {
+  if (game.enemies.length === 0 || game.cloaked || duration <= 0.5) {
     const result = finishTimedAction(game, `Rested for ${duration.toFixed(2)} stardates.`, duration)
     return [result, ...(game.lost ? [] : klingonAttack(game, random))].join('\n')
   }
@@ -821,7 +913,7 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
       messages.push(lose(game, 'time'))
       return messages.join('\n')
     }
-    messages.push(...klingonAttack(game, random))
+    messages.push(...klingonAttack(game, random, false, undefined, false, true))
     if (game.lost) return messages.join('\n')
   }
   const outcome = advanceTime(game, duration - elapsed, false, true)
@@ -1276,7 +1368,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   else if (!emergency && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
     messages.push(emergencyOverride(game, random))
   }
-  else if (!emergency) messages.push(...klingonAttack(game, random))
+  else if (!emergency) messages.push(...klingonAttack(game, random, false, undefined, crossed))
   return messages.join('\n')
 }
 

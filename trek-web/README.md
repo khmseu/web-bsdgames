@@ -55,9 +55,8 @@ time; add `yes` or use the confirmation checkbox to proceed.
 Visual scans report the three adjacent sectors in the selected direction and
 take 0.05 stardates; `?` denotes a position outside the quadrant.
 
-This is not yet a complete port: enemy attacks are partial, and most events and
-other device damage sources and
-other original commands are not implemented. Browser saves are separate from
+This is not yet a complete port: emergency-escape attacks, most events, other
+device damage sources, and some original commands are not implemented. Browser saves are separate from
 the original Trek save format. Victory can award a
 promotion when the original score and collateral-damage requirements are met;
 the promotion stays visible in the victory notice. Other original disqualifiers
@@ -72,13 +71,11 @@ Scores cover the mechanics implemented so far and are shown on victory or defeat
 The ship status panel also shows current crew, casualties, and delivered captives.
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
 the last Klingon surrenders. Captives score only after delivery to a starbase.
-Visual scans, surrender requests, shield and cloak changes, weapons fire, travel, undocking,
-and rest can trigger Klingon
-attacks; retaliation after other commands and Klingon movement are not yet
-implemented. During a long rest, attacks occur every half stardate and at the
-end. Enemies can also fire as the ship leaves a quadrant.
-Tractor beams and other random events
-are not implemented.
+Visual scans, surrender requests, shield and cloak changes, weapons fire, travel,
+undocking, and rest can trigger Klingon attacks. Klingons can move before and
+after attacking, including escaping to adjacent quadrants. During a long rest,
+attacks occur every half stardate and at the end. Enemies can also fire as the
+ship leaves a quadrant. Tractor beams and other random events are not implemented.
 The distress list reports no active calls; distress events are not implemented.
 Device repair schedules progress on timed actions and take half as long while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and
