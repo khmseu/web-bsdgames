@@ -114,6 +114,7 @@ provide immediate protection.
 Regeneration happens before the energy-depletion check; time depletion still ends
 the mission first. Resting warns when it would use 70% or more of the remaining
 time; add `yes` or use the confirmation checkbox to proceed.
+Rest durations too small to advance the current stardate are rejected.
 Visual scans report the three adjacent sectors in the selected direction and
 take 0.05 stardates; `?` denotes a position outside the quadrant.
 

@@ -297,6 +297,13 @@ test('short rests report nonzero elapsed time', () => {
   assert.match(command(game, 'rest 0.001', values(0.5)), /Rested for <0\.01 stardates/)
 })
 
+test('rests too small to advance the stardate do not change the mission', () => {
+  const game = openSector()
+  const before = structuredClone(game)
+  assert.match(command(game, 'rest 1e-20', values(0.5)), /too small to advance the stardate/)
+  assert.deepEqual(game, before)
+})
+
 test('computer distress list reports known attacks but not hidden ones', () => {
   const game = newGame('short', 'novice', seeded(7))
   game.baseAttacks = [

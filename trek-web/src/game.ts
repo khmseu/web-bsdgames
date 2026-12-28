@@ -1536,6 +1536,7 @@ function klingonAttack(game: Game, random: () => number, shieldsChanging = false
 
 function rest(game: Game, duration: number, confirmed: boolean, random: () => number, stopOnDistress = false, raiseOnEntry = false): string {
   if (!Number.isFinite(duration) || duration <= 0) return 'Rest duration must be a positive number.'
+  if (game.stardate + duration === game.stardate) return 'Rest duration is too small to advance the stardate.'
   const percent = Math.floor(100 * duration / game.timeLeft + 0.5)
   if (!Number.isFinite(percent) || !Number.isFinite(game.stardate + duration)) return 'Rest duration is too large.'
   if (!confirmed && percent >= 70) return `Warning: resting would take ${percent}% of remaining time. Add yes to confirm or no to cancel.`
