@@ -758,7 +758,7 @@ function scoreReport(game: Game): { text: string; total: number } {
   return { text: lines.join('\n'), total }
 }
 
-function score(game: Game): string {
+export function score(game: Game): string {
   return scoreReport(game).text
 }
 
