@@ -304,7 +304,7 @@ function destruct() {
         </select>
       </label>
       <label>Mission seed (optional)
-        <input v-model="missionSeed" type="text" inputmode="numeric" maxlength="10" aria-describedby="seed-hint" />
+        <input v-model="missionSeed" type="text" inputmode="numeric" aria-describedby="seed-hint" />
       </label>
       <button type="button" @click="generateSeed">Generate seed</button>
       <label class="risk-confirm"><input v-model="openingAttack" type="checkbox" /> Allow an opening Klingon attack</label>
