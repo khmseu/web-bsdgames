@@ -141,6 +141,10 @@ export function shipLimits(game: Game): { energy: number; shields: number; torpe
 
 const lengths: Record<Length, number> = { short: 1, medium: 2, long: 4 }
 const skills: Skill[] = ['novice', 'fair', 'good', 'expert', 'commodore', 'impossible']
+export function maxStarbases(skill: Skill): number {
+  return 6 - skills.indexOf(skill)
+}
+
 export function initialKlingonPower(skill: Skill): number {
   const level = skills.indexOf(skill) + 1
   return 100 + 150 * level + (level >= 6 ? 150 : 0)
@@ -259,7 +263,8 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   const lengthValue = lengths[length]
   const skillValue = skills.indexOf(skill) + 1
   if (lengthValue === undefined || skillValue === 0) throw new RangeError('Invalid mission settings.')
-  const baseCount = skillValue === 6 ? 1 : randomInt(random, 6 - skillValue) + 2
+  const maxBases = maxStarbases(skill)
+  const baseCount = maxBases === 1 ? 1 : randomInt(random, maxBases - 1) + 2
   const generated = Math.floor(skillValue * lengthValue * 3.5 * (randomValue(random) + 0.75))
   // The original stores this intermediate value in a signed char.
   const signedCount = generated > 127 ? generated - 256 : generated

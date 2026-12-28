@@ -58,6 +58,21 @@ test('mission saves reject more destroyed systems than the galaxy could have los
   assert.equal(parseMission(JSON.stringify(saved)).systemsDestroyed, 1)
 })
 
+test('mission saves reject impossible starbase destruction totals', () => {
+  const game = newGame('short', 'impossible', seeded(7))
+  const saved = JSON.parse(serializeMission(game))
+  saved.game.basesDestroyed = 1
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  const [x, y] = game.baseLocations[0]!
+  saved.game.galaxy[x][y].bases = 0
+  saved.game.baseLocations = []
+  for (const row of saved.game.sectors) {
+    const index = row.indexOf('#')
+    if (index >= 0) row[index] = '.'
+  }
+  assert.equal(parseMission(JSON.stringify(saved)).basesDestroyed, 1)
+})
+
 test('mission saves reject promotion text inconsistent with the skill level', () => {
   const game = newGame('short', 'novice', seeded(7))
   for (const row of game.galaxy) for (const q of row) q.klingons = 0

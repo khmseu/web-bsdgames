@@ -1,4 +1,4 @@
-import { deviceNames, exchangeCaptivesRequired, initialKlingonPower, isSystemName, newDeviceRepairs, promotionForSkill, shipLimits, systemCount } from './game.ts'
+import { deviceNames, exchangeCaptivesRequired, initialKlingonPower, isSystemName, maxStarbases, newDeviceRepairs, promotionForSkill, shipLimits, systemCount } from './game.ts'
 import type { Game } from './game'
 
 const key = 'trek-web:mission'
@@ -119,7 +119,8 @@ function consistent(game: Game): boolean {
     Math.abs(x - sx) <= 1 && row.some((cell, y) => Math.abs(y - sy) <= 1 && cell === '#'),
   )) return false
   if (game.galaxy.flat().reduce((sum, q) => sum + q.klingons, 0) !== game.klingons) return false
-  if (game.baseLocations.length !== game.galaxy.flat().reduce((sum, q) => sum + q.bases, 0)) return false
+  if (game.baseLocations.length !== game.galaxy.flat().reduce((sum, q) => sum + q.bases, 0) ||
+      game.baseLocations.length + game.basesDestroyed > maxStarbases(game.skill)) return false
   if (new Set(game.baseLocations.map(location => location.join(','))).size !== game.baseLocations.length ||
       !game.baseLocations.every(([x, y]) => game.galaxy[x]![y]!.bases === 1)) return false
   if (new Set(game.baseAttacks.map(attack => attack.quadrant.join(','))).size !== game.baseAttacks.length ||
