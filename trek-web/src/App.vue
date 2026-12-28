@@ -11,6 +11,7 @@ const distressCalls = computed(() => game.value ? knownBaseAttacks(game.value) :
 const systemCalls = computed(() => game.value ? knownSystemDistresses(game.value) : [])
 const localSystem = computed(() => game.value ? localSystemStatus(game.value) : null)
 const scoreText = computed(() => game.value && game.value.deviceRepairs.computer === null ? score(game.value) : null)
+const missionEnded = computed(() => !!game.value && (game.value.won || game.value.lost !== null || game.value.terminated))
 const input = ref('')
 const commandHistory = ref<string[]>([])
 const historyIndex = ref<number | null>(null)
@@ -257,12 +258,14 @@ function destruct() {
           <p v-else class="notice">Short-range scanners are damaged. Use a visual scan to inspect adjacent sectors.</p>
           <p v-if="game.deviceRepairs.shortScan === null && localSystem">{{ localSystem }}</p>
           <p class="legend">E {{ shipName(game) }} &nbsp; K Klingon &nbsp; # Starbase &nbsp; @ System &nbsp; * Star &nbsp; ○ Black hole</p>
-          <form class="navigation-form" @submit.prevent="run(`visual ${visualDirection}`)">
-            <label>Visual scan direction
-              <input v-model.number="visualDirection" type="number" min="0" max="360" step="1" required />
-            </label>
-            <button type="submit">Visual scan</button>
-          </form>
+          <fieldset class="mission-controls" :disabled="missionEnded">
+            <form class="navigation-form" @submit.prevent="run(`visual ${visualDirection}`)">
+              <label>Visual scan direction
+                <input v-model.number="visualDirection" type="number" min="0" max="360" step="1" required />
+              </label>
+              <button type="submit">Visual scan</button>
+            </form>
+          </fieldset>
           <p class="hint">Visual scans take 0.05 stardates and report three adjacent sectors.</p>
         </section>
         <section class="panel" aria-labelledby="status-title">
@@ -297,27 +300,29 @@ function destruct() {
             <button @click="run('status')">Status</button>
             <button @click="run('damages')">Damage report</button>
             <button @click="run('computer score')">Score</button>
-            <button @click="run('help')">Call starbase for help</button>
+            <button :disabled="missionEnded" @click="run('help')">Call starbase for help</button>
             <button :disabled="game.ship === 'fairie' || game.won || game.lost !== null || game.terminated" @click="abandonShip">Abandon ship</button>
             <button :disabled="game.won || game.lost !== null || game.terminated" @click="terminateMission">End mission</button>
-            <button @click="run(`shield ${game.shieldsUp ? 'down' : 'up'}`)">
+            <button :disabled="missionEnded" @click="run(`shield ${game.shieldsUp ? 'down' : 'up'}`)">
               {{ game.shieldsUp ? 'Lower shields' : 'Raise shields' }}
             </button>
-            <button :disabled="game.ship === 'fairie'" @click="run(`cloak ${game.cloaked ? 'down' : 'up'}`)">
+            <button :disabled="missionEnded || game.ship === 'fairie'" @click="run(`cloak ${game.cloaked ? 'down' : 'up'}`)">
               {{ game.cloaked ? 'Lower cloak' : 'Raise cloak' }}
             </button>
-            <button @click="run(game.docked ? 'undock' : 'dock')">
+            <button :disabled="missionEnded" @click="run(game.docked ? 'undock' : 'dock')">
               {{ game.docked ? 'Undock' : 'Dock' }}
             </button>
           </div>
-          <form class="navigation-form" @submit.prevent="rest">
-            <label>Rest duration (stardates)
-              <input v-model.number="restDuration" type="number" min="0" step="any" required />
-            </label>
-            <label class="risk-confirm"><input v-model="confirmRest" type="checkbox" /> Confirm time warning</label>
-            <label class="risk-confirm"><input v-model="stopOnDistress" type="checkbox" /> Stop for new distress calls</label>
-            <button type="submit">Rest</button>
-          </form>
+          <fieldset class="mission-controls" :disabled="missionEnded">
+            <form class="navigation-form" @submit.prevent="rest">
+              <label>Rest duration (stardates)
+                <input v-model.number="restDuration" type="number" min="0" step="any" required />
+              </label>
+              <label class="risk-confirm"><input v-model="confirmRest" type="checkbox" /> Confirm time warning</label>
+              <label class="risk-confirm"><input v-model="stopOnDistress" type="checkbox" /> Stop for new distress calls</label>
+              <button type="submit">Rest</button>
+            </form>
+          </fieldset>
           <p class="hint">Cloaking consumes energy over time and protects against attacks after time has passed. Energy and shields regenerate at lower skill levels.</p>
         </section>
       </div>
@@ -369,6 +374,7 @@ function destruct() {
       <section class="panel navigation" aria-labelledby="navigation-title">
         <p class="eyebrow">HELM CONTROL</p>
         <h2 id="navigation-title">Navigation</h2>
+        <fieldset class="mission-controls" :disabled="missionEnded">
         <p class="hint">Course: 0° north, 90° east. Distance is in quadrants. Warp above 6 risks engine damage; above 9 it risks severe incidents.</p>
         <label class="risk-confirm"><input v-model="confirmRisk" type="checkbox" /> Confirm energy and time warnings</label>
         <form class="navigation-form" @submit.prevent="run(`warp ${warpFactor}`)">
@@ -406,11 +412,13 @@ function destruct() {
           <button type="submit">Calculate course</button>
           <button type="button" @click="computerTravel">Warp to target</button>
         </form>
+        </fieldset>
       </section>
 
       <section class="panel weapons" aria-labelledby="weapons-title">
         <p class="eyebrow">TACTICAL CONTROL</p>
         <h2 id="weapons-title">Weapons</h2>
+        <fieldset class="mission-controls" :disabled="missionEnded">
         <p class="hint">Phasers require shields down. Weapons and surrender requests are unavailable while cloaked. Firing can trigger retaliation.</p>
         <div class="actions">
           <button @click="run('computer trajectory')">Klingon trajectories</button>
@@ -464,6 +472,7 @@ function destruct() {
           </label>
           <button type="submit">Fire torpedo burst</button>
         </form>
+        </fieldset>
       </section>
 
       <section class="panel console" aria-labelledby="console-title">
