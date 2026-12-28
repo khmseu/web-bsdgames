@@ -216,6 +216,7 @@ function openSector(): Game {
   const game = newGame('short', 'novice', seeded(7))
   game.supernovaAt = game.stardate + 1000000
   game.tractorAt = game.stardate + 1000000
+  game.baseAttackAt = game.stardate + 1000000
   game.quadrant = [3, 3]
   game.sector = [4, 5]
   game.sectors = Array.from({ length: 10 }, () => Array<Sector>(10).fill('.'))
@@ -229,6 +230,29 @@ function addCurrentBase(game: Game): void {
   game.galaxy[x]![y]!.bases = 1
   if (!game.baseLocations.some(([qx, qy]) => qx === x && qy === y)) game.baseLocations.push([x, y])
 }
+
+test('scheduled attacks threaten and destroy remote starbases without captain penalties', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: null, klingons: 1, bases: 1, holes: 0, scanned: 111 })
+  game.baseLocations = [[2, 2]]
+  game.baseAttackAt = game.stardate + 0.01
+  const output = command(game, 'rest 0.1', values(0.5, Math.exp(-0.02 / 24)))
+  assert.match(output, /starbase in quadrant 2,2 reports a Klingon attack[\s\S]*starbase in quadrant 2,2 was destroyed/i)
+  assert.equal(game.galaxy[2]![2]!.bases, 0)
+  assert.equal(game.galaxy[2]![2]!.scanned, 101)
+  assert.equal(game.basesDestroyed, 0)
+  assert.deepEqual(game.baseAttacks, [])
+})
+
+test('starbase attacks retry when no base shares a quadrant with Klingons', () => {
+  const game = openSector()
+  game.baseLocations = [[2, 2]]
+  Object.assign(game.galaxy[2]![2]!, { bases: 1, klingons: 0 })
+  const start = game.stardate
+  game.baseAttackAt = start + 0.01
+  assert.doesNotMatch(command(game, 'rest 0.1', values(0.5)), /starbase/i)
+  assert.ok(Math.abs(game.baseAttackAt! - (start + 2.01)) < 1e-9)
+})
 
 test('tractor beams interrupt timed actions and pull the ship to a Klingon quadrant', () => {
   const game = openSector()

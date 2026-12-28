@@ -48,6 +48,12 @@ export interface Klingon {
   power: number
 }
 
+export interface BaseAttack {
+  quadrant: [number, number]
+  destroyAt: number
+  reported: boolean
+}
+
 export interface Game {
   length: Length
   skill: Skill
@@ -63,6 +69,7 @@ export interface Game {
   supernovaAt: number | null
   tractorAt: number | null
   baseAttackAt: number | null
+  baseAttacks: BaseAttack[]
   klingons: number
   klingonsKilled: number
   basesDestroyed: number
@@ -231,6 +238,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     supernovaAt: scheduleSupernova(stardate, length, random),
     tractorAt: scheduleTractor(stardate, length, klingons, random),
     baseAttackAt: scheduleBaseAttack(stardate, length, random),
+    baseAttacks: [],
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: (6 - skillValue) * 2, navigationUncalibrated: false, shields: 1500, shieldsUp: true, cloaked: false, cloakReady: true, docked: false,
@@ -634,21 +642,25 @@ function selfDestruct(game: Game): string {
 }
 
 function destroyBase(game: Game, x: number, y: number, penalize = true): string {
-  const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
+  removeBase(game, game.quadrant[0], game.quadrant[1])
+  game.sectors[x]![y] = '.'
+  if (penalize) game.basesDestroyed++
+  setDocked(game, false)
+  return `Starbase at ${x},${y} destroyed.`
+}
+
+function removeBase(game: Game, qx: number, qy: number): void {
+  const q = game.galaxy[qx]![qy]!
   if (q.bases !== 1) throw new Error('Starbase is absent from the quadrant.')
-  const index = game.baseLocations.findIndex(([qx, qy]) => qx === game.quadrant[0] && qy === game.quadrant[1])
+  const index = game.baseLocations.findIndex(([x, y]) => x === qx && y === qy)
   if (index < 0) throw new Error('Quadrant starbase is absent from the starbase list.')
   const last = game.baseLocations.pop()!
   if (index < game.baseLocations.length) game.baseLocations[index] = last
-  game.sectors[x]![y] = '.'
   q.bases = 0
   if (game.deviceRepairs.radio === null) {
     if (q.scanned !== null && q.scanned < 1000) q.scanned = q.scanned >= 10 ? q.scanned - 10 : null
     else if (q.scanned !== null && q.scanned > 1000) q.scanned = null
   }
-  if (penalize) game.basesDestroyed++
-  setDocked(game, false)
-  return `Starbase at ${x},${y} destroyed.`
 }
 
 function destroySystem(game: Game, x: number, y: number): string {
@@ -768,11 +780,7 @@ function randomSupernova(game: Game, random: () => number): string[] {
       if (baseX < 0 || baseY < 0) throw new Error('Supernova starbase is absent from the sector map.')
       messages.push(destroyBase(game, baseX, baseY, false))
     } else {
-      const index = game.baseLocations.findIndex(([x, y]) => x === qx && y === qy)
-      if (index < 0) throw new Error('Supernova starbase is absent from the starbase list.')
-      const last = game.baseLocations.pop()!
-      if (index < game.baseLocations.length) game.baseLocations[index] = last
-      q.bases = 0
+      removeBase(game, qx, qy)
       if (game.deviceRepairs.radio === null) messages.push(`Starfleet reports the starbase in quadrant ${qx},${qy} was destroyed.`)
     }
   }
@@ -789,6 +797,38 @@ function randomSupernova(game: Game, random: () => number): string[] {
   if (game.klingons === 0) messages.push(...win(game))
   else game.timeLeft *= previousKlingons / game.klingons
   return messages
+}
+
+function startBaseAttack(game: Game, random: () => number): string[] {
+  const location = game.baseLocations.find(([x, y]) =>
+    game.galaxy[x]![y]!.klingons > 0 && !game.baseAttacks.some(attack => attack.quadrant[0] === x && attack.quadrant[1] === y),
+  )
+  if (!location) {
+    game.baseAttackAt = game.stardate + 0.5 + 3 * randomValue(random)
+    return []
+  }
+  game.baseAttackAt = scheduleBaseAttack(game.stardate, game.length, random)
+  const sample = Math.max(randomValue(random), Number.MIN_VALUE)
+  const delay = -3 * (6 * lengths[game.length] + 2) * Math.log(sample)
+  const destroyAt = game.stardate + Math.max(delay, Math.abs(game.stardate) * Number.EPSILON)
+  const reported = game.deviceRepairs.radio === null
+  game.baseAttacks.push({ quadrant: [...location], destroyAt, reported })
+  return reported ? [`Starbase in quadrant ${location.join(',')} reports a Klingon attack.`] : []
+}
+
+function finishBaseAttack(game: Game, attack: BaseAttack): string[] {
+  game.baseAttacks.splice(game.baseAttacks.indexOf(attack), 1)
+  const [x, y] = attack.quadrant
+  const q = game.galaxy[x]![y]!
+  if (!q.bases || !q.klingons) return []
+  if (x === game.quadrant[0] && y === game.quadrant[1]) {
+    const sx = game.sectors.findIndex(row => row.includes('#'))
+    const sy = sx < 0 ? -1 : game.sectors[sx]!.indexOf('#')
+    if (sx < 0 || sy < 0) throw new Error('Attacked starbase is absent from the sector map.')
+    return [destroyBase(game, sx, sy, false)]
+  }
+  removeBase(game, x, y)
+  return game.deviceRepairs.radio === null ? [`Starfleet reports the starbase in quadrant ${x},${y} was destroyed.`] : []
 }
 
 function tractorBeam(game: Game, random: () => number): string[] {
@@ -861,21 +901,25 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
     game.supernovaAt = scheduleSupernova(game.stardate, game.length, random)
   }
   if (game.tractorAt === null) game.tractorAt = scheduleTractor(game.stardate, game.length, game.klingons, random)
+  if (game.baseAttackAt === null && game.baseLocations.length > 0) game.baseAttackAt = scheduleBaseAttack(game.stardate, game.length, random)
   while (true) {
     const supernova = game.supernovaAt ?? Infinity
     const tractor = game.tractorAt
-    const next = Math.min(supernova, tractor)
+    const baseAttack = game.baseAttackAt ?? Infinity
+    const destruction = game.baseAttacks.reduce<BaseAttack | undefined>((earliest, attack) =>
+      !earliest || attack.destroyAt < earliest.destroyAt ? attack : earliest, undefined)
+    const next = Math.min(supernova, tractor, baseAttack, destruction?.destroyAt ?? Infinity)
     if (next >= target || next >= game.stardate + game.timeLeft) break
     const step = Math.max(0, next - game.stardate)
     remaining -= step
     const segment = advanceTimeSegment(game, step)
     messages.push(...segment.repaired)
-    if (supernova <= tractor) {
+    if (next === supernova) {
       messages.push(...randomSupernova(game, random))
       if (game.won || game.lost) return { outOfTime: false, repaired: messages, elapsed: elapsed - remaining, transported: false }
       game.supernovaAt = game.galaxy.some(row => row.some(q => q.stars > 0))
         ? scheduleSupernova(game.stardate, game.length, random) : null
-    } else {
+    } else if (next === tractor) {
       game.tractorAt = scheduleTractor(game.stardate, game.length, game.klingons, random)
       const report = game.docked ? [] : tractorBeam(game, random)
       messages.push(...report)
@@ -884,6 +928,11 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
         if (!spaceWarp && !deferResources) applyTimeResources(game, actual)
         return { outOfTime: false, repaired: messages, elapsed: actual, transported: true }
       }
+    } else if (next === baseAttack) {
+      if (game.baseLocations.length) messages.push(...startBaseAttack(game, random))
+      else game.baseAttackAt = null
+    } else if (destruction) {
+      messages.push(...finishBaseAttack(game, destruction))
     }
   }
   const result = advanceTimeSegment(game, remaining)

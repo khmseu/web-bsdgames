@@ -40,6 +40,9 @@ function isGame(value: unknown): value is Game {
     object(enemy) && integer(enemy.x, 0, 9) && integer(enemy.y, 0, 9) && finite(enemy.power) && enemy.power > 0,
   )) return false
   if (!Array.isArray(value.baseLocations) || !value.baseLocations.every(location => position(location, 7))) return false
+  if (!Array.isArray(value.baseAttacks) || !value.baseAttacks.every(attack =>
+    object(attack) && position(attack.quadrant, 7) && finite(attack.destroyAt) && typeof attack.reported === 'boolean',
+  )) return false
   if (!['stardate', 'startDate', 'timeLeft', 'energy', 'shields', 'warp', 'lifeSupportReserves'].every(field => finite(value[field]))) return false
   if (!['klingons', 'klingonsKilled', 'basesDestroyed', 'systemsDestroyed', 'starsDestroyed', 'helpCalls', 'casualties',
     'klingonPower', 'torpedoes', 'crew', 'brigSpace', 'captivesDelivered'].every(field => integer(value[field], 0))) return false
@@ -83,6 +86,7 @@ function consistent(game: Game): boolean {
   if (game.baseLocations.length !== game.galaxy.flat().reduce((sum, q) => sum + q.bases, 0)) return false
   if (new Set(game.baseLocations.map(location => location.join(','))).size !== game.baseLocations.length ||
       !game.baseLocations.every(([x, y]) => game.galaxy[x]![y]!.bases === 1)) return false
+  if (new Set(game.baseAttacks.map(attack => attack.quadrant.join(','))).size !== game.baseAttacks.length) return false
   if (quadrant.klingons !== game.enemies.length || cells.filter(cell => cell === 'K').length !== game.enemies.length ||
       new Set(game.enemies.map(enemy => `${enemy.x},${enemy.y}`)).size !== game.enemies.length ||
       !game.enemies.every(enemy => game.sectors[enemy.x]![enemy.y] === 'K')) return false
@@ -98,7 +102,7 @@ function consistent(game: Game): boolean {
 
 export function serializeMission(game: Game): string {
   if (!isGame(game) || !consistent(game)) throw new SaveError('Current mission state is invalid and was not saved.')
-  return JSON.stringify({ version: 9, game })
+  return JSON.stringify({ version: 10, game })
 }
 
 export function saveMission(storage: Storage, game: Game): void {
@@ -123,23 +127,24 @@ export function parseMission(saved: string): Game {
     if (!(error instanceof SyntaxError)) throw error
     throw new SaveError('Saved mission is not valid JSON.')
   }
-  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9) {
+  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10) {
     throw new SaveError('Saved mission is invalid or uses an unsupported version.')
   }
   let game = value.game
-  if (value.version !== 9 && object(game)) {
+  if (value.version !== 10 && object(game)) {
     const skill = ['novice', 'fair', 'good', 'expert', 'commodore', 'impossible'].indexOf(String(game.skill))
     if (skill < 0) throw new SaveError('Saved mission is invalid or uses an unsupported version.')
     game = {
       ...game,
       ...(value.version === 1 ? { casualties: 0, selfDestructed: false } : {}),
       ...(value.version === 1 || value.version === 2 ? { deviceRepairs: newDeviceRepairs() } : {}),
-      ...(value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 ? { lifeSupportReserves: (5 - skill) * 2 } : {}),
-      ...(value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 ? { navigationUncalibrated: false } : {}),
-      ...(value.version !== 6 && value.version !== 7 && value.version !== 8 ? { cloakReady: true } : {}),
-      ...(value.version !== 7 && value.version !== 8 ? { supernovaAt: null } : {}),
-      ...(value.version !== 8 ? { tractorAt: null } : {}),
-      baseAttackAt: null,
+      ...(value.version < 4 ? { lifeSupportReserves: (5 - skill) * 2 } : {}),
+      ...(value.version < 5 ? { navigationUncalibrated: false } : {}),
+      ...(value.version < 6 ? { cloakReady: true } : {}),
+      ...(value.version < 7 ? { supernovaAt: null } : {}),
+      ...(value.version < 8 ? { tractorAt: null } : {}),
+      ...(value.version < 9 ? { baseAttackAt: null } : {}),
+      baseAttacks: [],
     }
   }
   if (!isGame(game) || !consistent(game)) throw new SaveError('Saved mission is invalid or uses an unsupported version.')
