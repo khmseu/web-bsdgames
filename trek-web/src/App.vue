@@ -319,6 +319,13 @@ function computerTravel() {
   raiseOnEntry.value = false
 }
 
+function submitComputerCourse(event: SubmitEvent) {
+  const action = event.submitter?.getAttribute('value') ?? 'course'
+  if (action === 'move') computerTravel()
+  else if (action === 'course') run(`computer course ${targetQuadrantX.value},${targetQuadrantY.value}/${targetSectorX.value},${targetSectorY.value}`)
+  else throw new Error('Unknown computer navigation action.')
+}
+
 function rest() {
   run(`rest ${restDuration.value}${confirmRest.value ? ' yes' : ''}${stopOnDistress.value ? ' stop' : ''}${raiseOnRest.value ? ' raise' : ''}`)
   confirmRest.value = false
@@ -566,7 +573,7 @@ function destruct() {
           <button type="button" @click="run(`computer warpcost ${distance}`)">Estimate warp cost</button>
           <button type="button" @click="run(`computer impcost ${distance}`)">Estimate impulse cost</button>
         </form>
-        <form class="navigation-form" @submit.prevent="run(`computer course ${targetQuadrantX},${targetQuadrantY}/${targetSectorX},${targetSectorY}`)">
+        <form class="navigation-form" @submit.prevent="submitComputerCourse">
           <label>Target quadrant X
             <input v-model.number="targetQuadrantX" type="number" min="0" max="7" step="1" required />
           </label>
@@ -579,8 +586,8 @@ function destruct() {
           <label>Target sector Y
             <input v-model.number="targetSectorY" type="number" min="0" max="9" step="1" required />
           </label>
-          <button type="submit">Calculate course</button>
-          <button type="button" @click="computerTravel">Warp to target</button>
+          <button type="submit" value="course">Calculate course</button>
+          <button type="submit" value="move">Warp to target</button>
         </form>
         </fieldset>
       </section>
