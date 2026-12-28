@@ -1057,6 +1057,42 @@ test('nova effects stop on victory or defeat in sector order', () => {
   }
 })
 
+test('novas destroy adjacent bases and inhabited systems with score penalties', () => {
+  const game = openSector()
+  game.klingons = 2
+  const q = game.galaxy[3]![3]!
+  Object.assign(q, { klingons: 0, stars: 2, bases: 1, system: 'Rigel III', scanned: 12 })
+  game.sectors[4]![7] = '*'
+  game.sectors[3]![7] = '@'
+  game.sectors[3]![8] = '#'
+  const result = command(game, 't 90', values(0.5, 0.5, 0.5, 0.5, 0.5))
+  assert.match(result, /Rigel III at 3,7 destroyed[\s\S]*Starbase at 3,8 destroyed/)
+  assert.equal(q.stars, 0)
+  assert.equal(q.bases, 0)
+  assert.equal(q.system, null)
+  assert.equal(q.scanned, 2)
+  assert.equal(game.sectors[3]![7], '.')
+  assert.equal(game.sectors[3]![8], '.')
+  const score = command(game, 'computer score')
+  assert.match(score, /1 starbases destroyed: -100/)
+  assert.match(score, /1 stars destroyed: -5/)
+  assert.match(score, /1 inhabited starsystems destroyed: -150/)
+  assert.match(score, /TOTAL: -1055/)
+})
+
+test('nova destruction of a docked base undocks before hitting the ship', () => {
+  const game = openSector()
+  game.galaxy[3]![3]!.bases = 1
+  game.sectors[3]![6] = '#'
+  game.sectors[4]![6] = '*'
+  command(game, 'dock')
+  const result = command(game, 't 90', values(0.5, 0.5, 0.5, 0.5, 0.5))
+  assert.match(result, /Starbase at 3,6 destroyed[\s\S]*Enterprise hit by nova/)
+  assert.equal(game.docked, false)
+  assert.equal(game.torpedoes, 10)
+  assert.equal(game.energy, 3000)
+})
+
 test('a non-damaging burst misfire does not prevent subsequent shots', () => {
   const game = openSector()
   game.shieldsUp = false

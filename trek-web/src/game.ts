@@ -400,6 +400,29 @@ function destroyKlingon(game: Game, index: number): string[] {
   return messages
 }
 
+function destroyBase(game: Game, x: number, y: number): string {
+  const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
+  if (q.bases !== 1) throw new Error('Starbase is absent from the quadrant.')
+  game.sectors[x]![y] = '.'
+  q.bases = 0
+  if (q.scanned !== null && q.scanned < 1000) q.scanned -= 10
+  else if (q.scanned !== null && q.scanned > 1000) q.scanned = null
+  game.basesDestroyed++
+  setDocked(game, false)
+  return `Starbase at ${x},${y} destroyed.`
+}
+
+function destroySystem(game: Game, x: number, y: number): string {
+  const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
+  if (q.system === null || q.stars <= 0) throw new Error('Inhabited system is absent from the quadrant.')
+  game.sectors[x]![y] = '.'
+  const name = q.system
+  q.system = null
+  q.stars--
+  game.systemsDestroyed++
+  return `Inhabited starsystem ${name} at ${x},${y} destroyed.`
+}
+
 function advanceTime(game: Game, elapsed: number): { outOfTime: boolean; repaired: boolean } {
   const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
   const repaired = elapsed > 0 && game.torpedoRepairAt !== null &&
@@ -610,7 +633,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
     } else {
       const supernova = randomInt(random, 100) < 5
       const adjacent = game.sectors.some((row, i) => row.some((cell, j) =>
-        (i !== hitX || j !== hitY) && Math.abs(i - hitX) <= 1 && Math.abs(j - hitY) <= 1 && cell !== '.' && cell !== ' ' && cell !== 'E' && cell !== 'K',
+        (i !== hitX || j !== hitY) && Math.abs(i - hitX) <= 1 && Math.abs(j - hitY) <= 1 && cell === '*',
       ))
       if (supernova || adjacent) {
         return { text: `Torpedo collision with ${hit} at ${hitX},${hitY}: nova effects are not yet implemented; no torpedo fired.`, fired: false }
@@ -654,6 +677,10 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
           const index = game.enemies.findIndex(enemy => enemy.x === i && enemy.y === j)
           if (index < 0) throw new Error('Nova hit a Klingon absent from the enemy list.')
           messages.push(...destroyKlingon(game, index))
+        } else if (cell === '#') {
+          messages.push(destroyBase(game, i, j))
+        } else if (cell === '@') {
+          messages.push(destroySystem(game, i, j))
         }
         if (game.won || game.lost) return { text: messages.join('\n'), fired: true }
       }
@@ -661,19 +688,9 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
   } else if (hit === ' ') {
     messages.push('Torpedo disappears into a black hole.')
   } else if (hit === '#') {
-    game.sectors[hitX]![hitY] = '.'
-    q.bases = 0
-    if (q.scanned !== null && q.scanned < 1000) q.scanned -= 10
-    else if (q.scanned !== null && q.scanned > 1000) q.scanned = null
-    game.basesDestroyed++
-    setDocked(game, false)
-    messages.push(`Starbase at ${hitX},${hitY} destroyed.`)
+    messages.push(destroyBase(game, hitX, hitY))
   } else if (hit === '@') {
-    game.sectors[hitX]![hitY] = '.'
-    messages.push(`Inhabited starsystem ${q.system} at ${hitX},${hitY} destroyed.`)
-    q.system = null
-    q.stars--
-    game.systemsDestroyed++
+    messages.push(destroySystem(game, hitX, hitY))
   } else {
     const enemy = game.enemies[enemyIndex]!
     enemy.power -= damage
