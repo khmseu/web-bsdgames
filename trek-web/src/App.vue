@@ -148,7 +148,7 @@ function save() {
   }
 }
 
-function restore(mission: Game): void {
+function restore(mission: Game, source: 'saved' | 'imported'): void {
   game.value = mission
   length.value = mission.length
   skill.value = mission.skill
@@ -156,16 +156,17 @@ function restore(mission: Game): void {
   openingAttack.value = mission.seedOpeningAttack ?? false
   resetControls(mission)
   followLog.value = true
-  log.value = ['Saved mission loaded.']
+  const notice = source === 'saved' ? 'Saved mission loaded.' : 'Imported mission loaded.'
+  log.value = [notice]
   logNotice.value = ''
-  storageNotice.value = 'Saved mission loaded.'
+  storageNotice.value = notice
 }
 
 function load() {
   try {
     const mission = loadMission(window.localStorage)
     if (game.value && !window.confirm('Replace the current mission with the saved mission?')) return
-    restore(mission)
+    restore(mission, 'saved')
   } catch (error) {
     if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
     storageNotice.value = `Unable to load mission: ${error.message}`
@@ -236,7 +237,7 @@ async function importMission(event: Event) {
     if (file.size > 1000000) throw new SaveError('Mission file exceeds 1 MB.')
     const mission = parseMission(await file.text())
     if (game.value && !window.confirm('Replace the current mission with the imported mission?')) return
-    restore(mission)
+    restore(mission, 'imported')
   } catch (error) {
     if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
     storageNotice.value = `Unable to import mission: ${error.message}`
