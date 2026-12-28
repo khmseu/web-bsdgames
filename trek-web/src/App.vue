@@ -394,7 +394,7 @@ function destruct() {
             <button type="submit">Fire manual phasers</button>
           </div>
         </form>
-        <p class="hint torpedo-hint">Misfires can damage torpedo tubes. A burst stops if a supernova requires emergency escape.</p>
+        <p class="hint torpedo-hint">Misfires can damage torpedo tubes. Emergency escape begins after the burst.</p>
         <form class="navigation-form" @submit.prevent="run(`torpedo ${torpedoCourse} no`)">
           <label>Torpedo course
             <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required />

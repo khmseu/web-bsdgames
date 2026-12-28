@@ -899,10 +899,6 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
       break
     }
     if (game.won || game.lost) break
-    if (game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
-      messages.push('Burst stopped: emergency escape required.')
-      break
-    }
     if (game.torpedoRepairAt !== null) {
       messages.push('Burst stopped: torpedo tubes damaged.')
       break
