@@ -717,6 +717,12 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
       if (baseX < 0 || baseY < 0) throw new Error('Quadrant starbase is absent from the sector map.')
       messages.push(destroyBase(game, baseX, baseY, false))
     }
+    const attack = game.baseAttacks.findIndex(item =>
+      item.quadrant[0] === game.quadrant[0] && item.quadrant[1] === game.quadrant[1])
+    if (attack >= 0) {
+      game.baseAttacks.splice(attack, 1)
+      messages.push(`Distress call for starbase in quadrant ${game.quadrant.join(',')} nullified.`)
+    }
     q.stars = -1
     q.klingons = 0
     q.holes = 0
@@ -1347,6 +1353,8 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
       ...game,
       galaxy: game.galaxy.map(row => row.map(q => ({ ...q }))),
       baseLocations: game.baseLocations.map(location => [...location]),
+      baseAttacks: game.baseAttacks.map(attack => ({ ...attack, quadrant: [...attack.quadrant] })),
+      pendingBaseLosses: game.pendingBaseLosses.map(location => [...location]),
       sectors: game.sectors.map(row => [...row]),
       enemies: game.enemies.map(enemy => ({ ...enemy })),
       deviceRepairs: { ...game.deviceRepairs },

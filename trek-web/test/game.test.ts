@@ -2058,8 +2058,10 @@ test('a distant supernova counts local kills and escapes while remote Klingons r
   game.enemies = [{ x: 2, y: 1, power: 250 }]
   game.sectors[2]![1] = 'K'
   game.sectors[4]![7] = '*'
+  game.baseAttacks.push({ quadrant: [3, 3], destroyAt: game.stardate + 1, reported: true })
   const result = command(game, 't 90', values(0.5, 0.5, 0.5, 0, 0.5, 0.25, 0.99))
-  assert.match(result, /Supernova[\s\S]*emergency override[\s\S]*arrived/)
+  assert.match(result, /Supernova[\s\S]*Distress call[\s\S]*nullified[\s\S]*emergency override[\s\S]*arrived/)
+  assert.deepEqual(game.baseAttacks, [])
   assert.equal(game.klingons, 1)
   assert.equal(game.klingonsKilled, 1)
   assert.ok(game.timeLeft > 15)
