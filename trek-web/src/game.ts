@@ -342,6 +342,7 @@ export function shortScan(game: Game): string {
   q.scanned = q.stars < 0 ? 1000 : scanValue(q)
   const system = localSystemStatus(game)
   return [
+    ...(game.docked && game.deviceRepairs.shortScan !== null ? ['Using starbase short-range scanners.'] : []),
     'Short range sensor scan',
     '  0 1 2 3 4 5 6 7 8 9',
     ...game.sectors.map((row, i) => `${i} ${row.join(' ')}`),
@@ -353,7 +354,10 @@ export function shortScan(game: Game): string {
 export function longScan(game: Game): string {
   if (game.deviceRepairs.longScan !== null && !game.docked) return 'Long-range scanners are damaged.'
   const [x, y] = game.quadrant
-  const rows = [`Long range scan for quadrant ${x},${y}`]
+  const rows = [
+    ...(game.docked && game.deviceRepairs.longScan !== null ? ['Using starbase long-range scanners.'] : []),
+    `Long range scan for quadrant ${x},${y}`,
+  ]
   for (let i = x - 1; i <= x + 1; i++) {
     const cells: string[] = []
     for (let j = y - 1; j <= y + 1; j++) {
@@ -403,10 +407,12 @@ function courseTo(game: Game, quadrant: [number, number], sector: [number, numbe
 
 function trajectory(game: Game): string {
   if (game.deviceRepairs.shortScan !== null && !game.docked) return 'Short-range scanners are damaged.'
-  if (game.enemies.length === 0) return 'No Klingons in this quadrant.'
-  return game.enemies.map(enemy =>
+  const reports = game.enemies.map(enemy =>
     `Klingon at ${enemy.x},${enemy.y}: ${courseTo(game, game.quadrant, [enemy.x, enemy.y])}`,
-  ).join('\n')
+  )
+  if (!reports.length) reports.push('No Klingons in this quadrant.')
+  if (game.docked && game.deviceRepairs.shortScan !== null) reports.unshift('Using starbase short-range scanners.')
+  return reports.join('\n')
 }
 
 function computerTarget(game: Game, input: string, mode: 'course' | 'move'): { quadrant: [number, number]; sector: [number, number] } | string {
@@ -1717,7 +1723,9 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
     return 'Torpedo burst angle must be an integer from 1 to 15.'
   }
   if (game.torpedoes <= 0) return 'All photon torpedoes expended.'
+  const usingStarbase = game.docked && game.torpedoRepairAt !== null
   function finish(messages: string[], fired: boolean): string {
+    if (usingStarbase) messages.unshift('Using starbase torpedo tubes.')
     if (!game.won && !game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
       messages.push(emergencyOverride(game, random))
     } else if (fired && !game.won && !game.lost) {
@@ -1994,7 +2002,12 @@ export function command(game: Game, input: string, random = Math.random): string
   const [sx, sy] = game.sector
   const klingons = game.galaxy[x]![y]!.klingons
   const stardate = game.stardate
-  const output = executeCommand(game, input, random)
+  const words = input.trim().toLowerCase().split(/\s+/)
+  const computerRequest = !input.includes(';') && !!words[0] && 'computer'.startsWith(words[0])
+  const usingStarbaseComputer = computerRequest && game.docked && game.deviceRepairs.computer !== null &&
+    (!(game.won || game.lost || game.terminated) || words.length === 2 && !!words[1] && 'score'.startsWith(words[1]))
+  const result = executeCommand(game, input, random)
+  const output = usingStarbaseComputer ? `Using starbase computer.\n${result}` : result
   if (game.won || game.lost || game.terminated) return output
   if (game.quadrant[0] === x && game.quadrant[1] === y &&
       game.sector[0] === sx && game.sector[1] === sy &&

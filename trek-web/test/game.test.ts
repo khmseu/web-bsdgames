@@ -1255,8 +1255,9 @@ test('a docked ship can use the starbase computer while its own is damaged', () 
   game.deviceRepairs.computer = game.stardate + 1
   assert.match(command(game, 'computer chart'), /Computer is damaged/)
   game.docked = true
-  assert.doesNotMatch(command(game, 'computer chart'), /damaged/i)
-  assert.doesNotMatch(command(game, 'computer score'), /damaged/i)
+  assert.match(command(game, 'computer chart'), /Using starbase computer\.[\s\S]*Computer record/)
+  assert.match(command(game, 'computer score'), /Using starbase computer\./)
+  assert.match(command(game, 'computer score; chart'), /Using starbase computer\.[\s\S]*Using starbase computer\./)
   assert.match(command(game, 'destruct yes'), /Computer is damaged/)
 })
 
@@ -2175,7 +2176,7 @@ test('docked long scans use starbase scanners without repairing the ship', () =>
   assert.match(command(game, 'lrscan'), /damaged/)
   assert.deepEqual(game.galaxy, before)
   game.docked = true
-  assert.match(command(game, 'lrscan'), /Long range scan/)
+  assert.match(command(game, 'lrscan'), /Using starbase long-range scanners\.[\s\S]*Long range scan/)
   assert.notDeepEqual(game.galaxy, before)
   assert.notEqual(game.deviceRepairs.longScan, null)
   game.docked = false
@@ -2188,9 +2189,9 @@ test('docked short scans and trajectories can use starbase scanners', () => {
   assert.match(command(game, 'srscan no'), /damaged/)
   assert.match(command(game, 'computer trajectory'), /damaged/)
   game.docked = true
-  assert.match(command(game, 'srscan no'), /Short range sensor scan/)
+  assert.match(command(game, 'srscan no'), /Using starbase short-range scanners\.[\s\S]*Short range sensor scan/)
   assert.equal(game.showScanStatus, false)
-  assert.match(command(game, 'computer trajectory'), /Klingon at/)
+  assert.match(command(game, 'computer trajectory'), /Using starbase short-range scanners\.[\s\S]*Klingon at/)
   assert.notEqual(game.deviceRepairs.shortScan, null)
 })
 
@@ -2200,7 +2201,7 @@ test('docked ships can fire with damaged tubes using the starbase', () => {
   assert.match(command(game, 'torpedo 90'), /damaged/)
   game.docked = true
   const supplies = game.torpedoes
-  assert.match(command(game, 'torpedo 90 5', values(0.5, 0.5)), /Torpedo 1:[\s\S]*Burst stopped: torpedo tubes damaged/)
+  assert.match(command(game, 'torpedo 90 5', values(0.5, 0.5)), /Using starbase torpedo tubes\.[\s\S]*Torpedo 1:[\s\S]*Burst stopped: torpedo tubes damaged/)
   assert.equal(game.torpedoes, supplies)
   const repair = game.torpedoRepairAt
   assert.match(command(game, 'torpedo 90', values(0.99, 0.99, 0.9, 0.5, 0.5)), /tubes damaged/i)
