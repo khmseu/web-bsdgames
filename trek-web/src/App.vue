@@ -27,6 +27,7 @@ const starbaseEquipment = computed(() => {
   ].filter((device): device is string => device !== null)
 })
 const input = ref('')
+const composingCommand = ref(false)
 const commandHistory = ref<string[]>([])
 const historyIndex = ref<number | null>(null)
 const historyDraft = ref('')
@@ -92,6 +93,7 @@ function resetControls(mission: Game) {
   targetSectorX.value = mission.sector[0]
   targetSectorY.value = mission.sector[1]
   input.value = ''
+  composingCommand.value = false
   commandHistory.value = []
   historyIndex.value = null
   historyDraft.value = ''
@@ -253,6 +255,7 @@ function run(value: string) {
 }
 
 function submitCommand() {
+  if (composingCommand.value) return
   const value = input.value.trim()
   if (!value) return
   commandHistory.value.push(value)
@@ -675,7 +678,7 @@ function destruct() {
         <p v-if="logNotice" role="status">{{ logNotice }}</p>
         <form @submit.prevent="submitCommand">
           <label for="command" class="visually-hidden">Trek command</label>
-          <input id="command" ref="commandElement" v-model="input" autocomplete="off" placeholder="Enter a Trek command" @keydown="handleCommandKey" />
+          <input id="command" ref="commandElement" v-model="input" autocomplete="off" placeholder="Enter a Trek command" @keydown="handleCommandKey" @compositionstart="composingCommand = true" @compositionend="composingCommand = false" />
           <button type="submit">Send</button>
           <button type="button" :disabled="!commandHistory.length" @click="clearHistory">Clear history</button>
         </form>
