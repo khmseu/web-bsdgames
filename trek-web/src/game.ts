@@ -1,7 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
 // compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
-// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, and help.c.
+// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, help.c, and dumpme.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -580,7 +580,7 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
   return { supported: true, messages }
 }
 
-function advanceTime(game: Game, elapsed: number): { outOfTime: boolean; repaired: string[] } {
+function advanceTime(game: Game, elapsed: number, spaceWarp = false): { outOfTime: boolean; repaired: string[] } {
   const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
   const repaired: { date: number; message: string }[] = []
   for (const [device, message] of [
@@ -595,7 +595,7 @@ function advanceTime(game: Game, elapsed: number): { outOfTime: boolean; repaire
   }
   game.stardate += elapsed
   game.timeLeft -= elapsed
-  if (!outOfTime && elapsed > 0) {
+  if (!outOfTime && elapsed > 0 && !spaceWarp) {
     if (game.cloaked) game.energy = Math.trunc(game.energy - 1000 * elapsed)
     const regenFactor = Math.max(0, (4 - skills.indexOf(game.skill)) * 0.05)
     const regenerated = 1 - Math.exp(-regenFactor * elapsed)
@@ -941,6 +941,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   let quadrant: [number, number] = game.quadrant
   let crossed = false
   let stopped = false
+  let spaceWarpDelay: number | null = null
   for (let i = 0; i < steps; i++) {
     x += dx
     y += dy
@@ -950,10 +951,13 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
       const absoluteX = targetX < 0 ? -1 : Math.floor(targetX + 0.5)
       const absoluteY = targetY < 0 ? -1 : Math.floor(targetY + 0.5)
       if (absoluteX < 0 || absoluteX >= 80 || absoluteY < 0 || absoluteY >= 80) {
-        return 'Crossing the galactic barrier is not yet implemented.'
+        quadrant = [randomInt(random, 8), randomInt(random, 8)]
+        sector = [randomInt(random, 10), randomInt(random, 10)]
+        spaceWarpDelay = 1.5 * randomValue(random)
+      } else {
+        quadrant = [Math.floor(absoluteX / 10), Math.floor(absoluteY / 10)]
+        sector = [absoluteX % 10, absoluteY % 10]
       }
-      quadrant = [Math.floor(absoluteX / 10), Math.floor(absoluteY / 10)]
-      sector = [absoluteX % 10, absoluteY % 10]
       crossed = true
       break
     }
@@ -986,10 +990,21 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   }
   game.sector = sector
   sortEnemies(game.enemies, sector)
-  game.energy = energy
   if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
-  const prefix = stopped ? 'Computer reports navigation error; Enterprise stopped' : 'Enterprise arrived'
   const messages = warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []
+  if (spaceWarpDelay !== null) {
+    messages.push('Galactic barrier avoided; space warp entered.')
+    if (game.torpedoRepairAt !== null) game.torpedoRepairAt += spaceWarpDelay
+    if (game.warpRepairAt !== null) game.warpRepairAt += spaceWarpDelay
+    const outcome = advanceTime(game, spaceWarpDelay, true)
+    messages.push(...outcome.repaired)
+    if (outcome.outOfTime) {
+      messages.push(lose(game, 'time'))
+      return messages.join('\n')
+    }
+  }
+  game.energy = energy
+  const prefix = stopped ? 'Computer reports navigation error; Enterprise stopped' : 'Enterprise arrived'
   if (engine === 'warp' && game.warp > 9) {
     if (randomInt(random, 100) >= 100 * traveled) {
       messages.push('High-warp equilibrium restored.')

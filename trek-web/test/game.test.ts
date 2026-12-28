@@ -243,7 +243,7 @@ test('navigation stops before obstacles and charges the original stopping penalt
   assert.ok(Math.abs(game.timeLeft - 7.96) < 1e-9)
 })
 
-test('crossing a quadrant initializes its sectors and respects the galactic barrier', () => {
+test('crossing a quadrant initializes its sectors', () => {
   const game = openSector()
   game.sectors[4]![5] = '.'
   game.sector = [4, 8]
@@ -254,12 +254,51 @@ test('crossing a quadrant initializes its sectors and respects the galactic barr
   assert.equal(game.sectors[4]![1], 'E')
   assert.equal(game.sectors.flat().filter(cell => cell === 'K').length, game.galaxy[3]![4]!.klingons)
 
+})
+
+test('the galactic barrier warps the ship and defers repairs during the jump', () => {
+  const game = openSector()
   game.quadrant = [3, 7]
-  game.sectors[4]![1] = '.'
+  game.sectors[4]![5] = '.'
   game.sector = [4, 9]
   game.sectors[4]![9] = 'E'
+  Object.assign(game.galaxy[2]![2]!, { stars: 0, klingons: 0, bases: 0, system: null, holes: 0 })
+  const date = game.stardate
+  const time = game.timeLeft
+  game.torpedoRepairAt = date + 0.1
+  const result = command(game, 'move 90 0.3', values(0.25, 0.25, 0.4, 0.5, 0.4))
+  assert.match(result, /Galactic barrier avoided[\s\S]*arrived[\s\S]*torpedo tube repairs complete/)
+  assert.deepEqual(game.quadrant, [2, 2])
+  assert.deepEqual(game.sector, [4, 5])
+  assert.ok(Math.abs(game.stardate - date - 0.72) < 1e-9)
+  assert.ok(Math.abs(game.timeLeft - time + 0.72) < 1e-9)
+  assert.equal(game.torpedoRepairAt, null)
+})
+
+test('a galactic barrier warp can end the mission before travel is charged', () => {
+  const game = openSector()
+  game.quadrant = [3, 7]
+  game.sectors[4]![5] = '.'
+  game.sector = [4, 9]
+  game.sectors[4]![9] = 'E'
+  Object.assign(game.galaxy[2]![2]!, { stars: 0, klingons: 0, bases: 0, system: null, holes: 0 })
+  game.timeLeft = 0.3
+  const energy = game.energy
+  const result = command(game, 'move 90 0.3 yes', values(0.25, 0.25, 0.4, 0.5, 0.4))
+  assert.match(result, /space warp entered[\s\S]*ran out of time/)
+  assert.equal(game.energy, energy)
+  assert.equal(game.lost, 'time')
+})
+
+test('a barrier jump into a supernova quadrant is rejected without changing state', () => {
+  const game = openSector()
+  game.quadrant = [3, 7]
+  game.sectors[4]![5] = '.'
+  game.sector = [4, 9]
+  game.sectors[4]![9] = 'E'
+  game.galaxy[2]![2]!.stars = -1
   const before = structuredClone(game)
-  assert.match(command(game, 'move 90 0.3'), /galactic barrier/)
+  assert.match(command(game, 'move 90 0.3', values(0.25, 0.25, 0.4, 0.5, 0.4)), /supernova quadrant/)
   assert.deepEqual(game, before)
 })
 

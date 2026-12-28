@@ -73,8 +73,9 @@ remain in effect. Bursts use three torpedoes and an angle from 1 to 15 degrees,
 or fall back to a single shot when fewer than three torpedoes remain.
 Warp travel above factor 6 risks engine damage and a shortened trip. Above warp 9,
 time portals and hull implosion can occur; extreme device damage is rejected
-without moving until it is implemented. Crossing the galactic barrier and entering
-supernova quadrants are also rejected until their related systems are implemented.
+without moving until it is implemented. Crossing the galactic barrier causes a
+space warp to a random quadrant and delays repairs. Entering a supernova quadrant
+is rejected until emergency override is implemented.
 
 The original C sources and documentation are in `../debian-source/bsdgames-2.17/trek/`.
 The code derived from Trek is subject to [LICENSE.trek](./public/LICENSE.trek).
