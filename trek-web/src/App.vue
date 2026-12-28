@@ -13,6 +13,16 @@ const localSystem = computed(() => game.value ? localSystemStatus(game.value) : 
 const scoreText = computed(() => game.value && (game.value.deviceRepairs.computer === null || game.value.docked) ? score(game.value) : null)
 const damageText = computed(() => game.value ? damageReport(game.value) : '')
 const missionEnded = computed(() => !!game.value && (game.value.won || game.value.lost !== null || game.value.terminated))
+const starbaseEquipment = computed(() => {
+  const mission = game.value
+  if (!mission?.docked) return []
+  return [
+    mission.deviceRepairs.computer !== null ? 'computer' : null,
+    mission.deviceRepairs.shortScan !== null ? 'short-range scanners' : null,
+    mission.deviceRepairs.longScan !== null ? 'long-range scanners' : null,
+    mission.torpedoRepairAt !== null ? 'torpedo tubes' : null,
+  ].filter((device): device is string => device !== null)
+})
 const input = ref('')
 const commandHistory = ref<string[]>([])
 const historyIndex = ref<number | null>(null)
@@ -245,6 +255,9 @@ function destruct() {
       <p v-if="game.won" class="notice" role="status">Mission complete. <template v-if="game.selfDestructed">The {{ shipName(game) }} was destroyed. </template><template v-if="game.promotion">{{ game.promotion }} </template>Start a new mission to play again.</p>
       <p v-if="game.lost" class="notice" role="status">Mission failed: {{ lossDescription(game.lost) }}. Start a new mission to play again.</p>
       <p v-if="game.terminated" class="notice" role="status">Mission terminated. Start a new mission to play again.</p>
+      <p v-if="starbaseEquipment.length" class="notice" role="status">
+        Starbase equipment available: {{ starbaseEquipment.join(', ') }}. Ship devices remain damaged.
+      </p>
       <div class="dashboard">
         <section class="panel" aria-labelledby="scan-title">
           <div class="section-heading">

@@ -93,6 +93,7 @@ starbase scanners.
 When docked, the starbase also enables torpedo fire despite damaged ship tubes;
 a burst stops after its first shot while the ship's tubes remain damaged.
 Commands report when they use starbase equipment in place of a damaged device.
+The dashboard also lists available starbase substitutes while docked.
 The ship status panel also shows current crew, casualties, and delivered captives.
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
 the last Klingon surrenders. Captives score only after delivery to a starbase.
