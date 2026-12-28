@@ -426,7 +426,7 @@ function destruct() {
         <p class="eyebrow">TACTICAL CONTROL</p>
         <h2 id="weapons-title">Weapons</h2>
         <fieldset class="mission-controls" :disabled="missionEnded">
-        <p class="hint">Phasers require shields down. Weapons and surrender requests are unavailable while cloaked. Firing can trigger retaliation.</p>
+        <p class="hint">Phasers require shields down. Automatic targeting requires the computer; manual fire does not. Weapons and surrender requests are unavailable while cloaked. Firing can trigger retaliation.</p>
         <div class="actions">
           <button @click="run('computer trajectory')">Klingon trajectories</button>
           <button @click="run('capture')">Request surrender</button>
@@ -442,7 +442,7 @@ function destruct() {
           <label>Energy units
             <input v-model.number="phaserUnits" type="number" min="1" step="1" required />
           </label>
-          <button type="submit">Fire phasers</button>
+          <button type="submit" :disabled="game.deviceRepairs.computer !== null">Fire phasers</button>
         </form>
         <form class="manual-phasers" @submit.prevent="run(`phasers manual ${manualBanks.map(bank => `${bank.units} ${bank.course} ${bank.spread}`).join(' ')}`)">
           <p class="hint">Manual phasers: up to six banks; spread ranges from 0 to 1.</p>
