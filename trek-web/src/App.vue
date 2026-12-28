@@ -130,6 +130,7 @@ function rest() {
             <div><dt>Position</dt><dd>{{ game.quadrant.join(',') }} / {{ game.sector.join(',') }}</dd></div>
             <div><dt>Energy</dt><dd>{{ game.energy }}</dd></div>
             <div><dt>Shields</dt><dd>{{ game.shieldsUp ? 'Up' : 'Down' }} / {{ game.shields }}</dd></div>
+            <div><dt>Cloak</dt><dd>{{ game.cloaked ? 'Up' : 'Down' }}</dd></div>
             <div><dt>Torpedoes</dt><dd>{{ game.torpedoes }}</dd></div>
             <div><dt>Torpedo tubes</dt><dd>{{ game.torpedoRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
             <div><dt>Warp factor</dt><dd>{{ game.warp.toFixed(1) }}</dd></div>
@@ -146,6 +147,9 @@ function rest() {
             <button @click="run(`shield ${game.shieldsUp ? 'down' : 'up'}`)">
               {{ game.shieldsUp ? 'Lower shields' : 'Raise shields' }}
             </button>
+            <button @click="run(`cloak ${game.cloaked ? 'down' : 'up'}`)">
+              {{ game.cloaked ? 'Lower cloak' : 'Raise cloak' }}
+            </button>
             <button @click="run(game.docked ? 'undock' : 'dock')">
               {{ game.docked ? 'Undock' : 'Dock' }}
             </button>
@@ -157,7 +161,7 @@ function rest() {
             <label class="risk-confirm"><input v-model="confirmRest" type="checkbox" /> Confirm time warning</label>
             <button type="submit">Rest</button>
           </form>
-          <p class="hint">Energy and shields regenerate over time at lower skill levels. Torpedo tubes can be repaired while resting; attacks are not yet implemented.</p>
+          <p class="hint">Cloaking consumes energy over time and currently provides no protection because enemy attacks are not implemented. Energy and shields regenerate at lower skill levels.</p>
         </section>
       </div>
 
@@ -223,7 +227,7 @@ function rest() {
       <section class="panel weapons" aria-labelledby="weapons-title">
         <p class="eyebrow">TACTICAL CONTROL</p>
         <h2 id="weapons-title">Weapons</h2>
-        <p class="hint">Phasers require shields down. Enemy retaliation is not yet implemented.</p>
+        <p class="hint">Phasers require shields down. Weapons and surrender requests are unavailable while cloaked; enemy retaliation is not yet implemented.</p>
         <div class="actions">
           <button @click="run('computer trajectory')">Klingon trajectories</button>
           <button @click="run('capture')">Request surrender</button>

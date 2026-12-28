@@ -381,6 +381,81 @@ test('shields consume energy only when raised and affect warp energy use', () =>
   assert.match(command(game, 'shield up'), /Mission failed: ran out of energy/)
   assert.equal(game.energy, 0)
   assert.equal(game.shieldsUp, true)
+})
+
+test('cloaking controls report their state and docking lowers the cloak', () => {
+  const game = openSector()
+  assert.match(command(game, 'cl u'), /raised/)
+  assert.equal(game.cloaked, true)
+  assert.match(command(game, 'status'), /Cloaking device up/)
+  assert.match(command(game, 'cloak up'), /already up/)
+  assert.match(command(game, 'cloak down'), /lowered/)
+  assert.match(command(game, 'cloak down'), /already down/)
+  const before = structuredClone(game)
+  for (const input of ['cl', 'cloak maybe', 'cloak up extra']) {
+    assert.match(command(game, input), /Usage/)
+    assert.deepEqual(game, before)
+  }
+  command(game, 'cloak up')
+  game.sectors[4]![6] = '#'
+  assert.match(command(game, 'dock'), /docked/)
+  assert.equal(game.cloaked, false)
+  assert.match(command(game, 'cloak up'), /down while docked/)
+  assert.equal(game.cloaked, false)
+})
+
+test('cloaking prevents firing and surrender requests without spending resources', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  command(game, 'cloak up')
+  const before = structuredClone(game)
+  for (const input of ['phasers automatic 100', 'phasers manual 100 90 0', 'torpedo 90', 'torpedo 90 5', 'capture']) {
+    assert.match(command(game, input, values()), /cloak/i, input)
+    assert.deepEqual(game, before, input)
+  }
+  command(game, 'cloak down')
+  assert.match(command(game, 't 90', values(0.5, 0.5, 0)), /destroyed/)
+})
+
+test('cloak energy use precedes regeneration and applies to movement and resting', () => {
+  const game = openSector()
+  command(game, 'cloak up')
+  assert.match(command(game, 'rest 1'), /Rested/)
+  assert.equal(game.energy, 4181)
+
+  const movement = openSector()
+  movement.skill = 'commodore'
+  movement.energy = 200
+  command(movement, 'cloak up')
+  assert.match(command(movement, 'move 90 0.1 yes'), /arrived/)
+  assert.equal(movement.energy, 135)
+
+  const fractional = openSector()
+  fractional.skill = 'commodore'
+  fractional.energy = 2000
+  command(fractional, 'cloak up')
+  command(fractional, 'rest 1.0015')
+  assert.equal(fractional.energy, 998)
+})
+
+test('cloaked timed actions check energy depletion after time depletion', () => {
+  const game = openSector()
+  game.skill = 'commodore'
+  game.energy = 60
+  command(game, 'cloak up')
+  assert.match(command(game, 'visual 0'), /Visual scan/)
+  assert.equal(game.energy, 10)
+  assert.match(command(game, 'visual 0'), /Mission failed: ran out of energy/)
+  assert.equal(game.lost, 'energy')
+
+  const outOfTime = openSector()
+  outOfTime.skill = 'commodore'
+  outOfTime.energy = 10
+  outOfTime.timeLeft = 0.05
+  command(outOfTime, 'cloak up')
+  assert.match(command(outOfTime, 'visual 0'), /Mission failed: ran out of time/)
+  assert.equal(outOfTime.energy, 10)
+  assert.equal(outOfTime.lost, 'time')
   assert.equal(game.lost, 'energy')
 })
 

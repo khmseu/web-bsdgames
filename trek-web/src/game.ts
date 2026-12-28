@@ -45,6 +45,7 @@ export interface Game {
   torpedoRepairAt: number | null
   shields: number
   shieldsUp: boolean
+  cloaked: boolean
   docked: boolean
   crew: number
   brigSpace: number
@@ -167,7 +168,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     length, skill, galaxy, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0,
     klingonPower,
-    energy: 5000, torpedoes: 10, torpedoRepairAt: null, shields: 1500, shieldsUp: true, docked: false,
+    energy: 5000, torpedoes: 10, torpedoRepairAt: null, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
     crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, lost: null, warp: 5, showScanStatus: true,
   }
 }
@@ -183,6 +184,7 @@ export function status(game: Game): string {
     `Stardate ${game.stardate.toFixed(2)}   Condition ${condition(game)}`,
     `Position ${game.quadrant.join(',')}/${game.sector.join(',')}   Warp ${game.warp.toFixed(1)}`,
     `Energy ${game.energy}   Torpedoes ${game.torpedoes}   Shields ${game.shieldsUp ? 'up' : 'down'}, ${Math.floor(game.shields / 15)}%`,
+    `Cloaking device ${game.cloaked ? 'up' : 'down'}`,
     `Klingons left ${game.klingons}   Time left ${game.timeLeft.toFixed(2)}`,
     `Crew ${game.crew}   Brig space ${game.brigSpace}   Klingon power ${game.klingonPower}`,
     `Length ${game.length}   Skill ${game.skill}`,
@@ -315,6 +317,7 @@ function dock(game: Game): string {
   game.captivesDelivered += 400 - game.brigSpace
   game.brigSpace = 400
   game.shieldsUp = false
+  game.cloaked = false
   setDocked(game, true)
   return 'Enterprise docked. Supplies replenished; shields are down.'
 }
@@ -342,6 +345,13 @@ function setShields(game: Game, up: boolean): string {
   game.shieldsUp = up
   const message = `Shields ${up ? 'raised' : 'lowered'}.`
   return game.energy <= 0 ? `${message}\n${lose(game, 'energy')}` : message
+}
+
+function setCloak(game: Game, up: boolean): string {
+  if (game.docked) return 'Cloaking device is down while docked.'
+  if (game.cloaked === up) return `Cloaking device is already ${up ? 'up' : 'down'}.`
+  game.cloaked = up
+  return `Cloaking device ${up ? 'raised' : 'lowered'}.`
 }
 
 function lose(game: Game, reason: 'energy' | 'time'): string {
@@ -397,6 +407,7 @@ function advanceTime(game: Game, elapsed: number): { outOfTime: boolean; repaire
   game.stardate += elapsed
   game.timeLeft -= elapsed
   if (!outOfTime && elapsed > 0) {
+    if (game.cloaked) game.energy = Math.trunc(game.energy - 1000 * elapsed)
     const regenFactor = Math.max(0, (4 - skills.indexOf(game.skill)) * 0.05)
     const regenerated = 1 - Math.exp(-regenFactor * elapsed)
     game.shields = Math.trunc(game.shields + (1500 - game.shields) * regenerated)
@@ -407,7 +418,11 @@ function advanceTime(game: Game, elapsed: number): { outOfTime: boolean; repaire
 
 function finishTimedAction(game: Game, message: string, elapsed: number): string {
   const { outOfTime, repaired } = advanceTime(game, elapsed)
-  return [message, ...(repaired ? ['Scotty reports torpedo tube repairs complete.'] : []), ...(outOfTime ? [lose(game, 'time')] : [])].join('\n')
+  const messages = [message]
+  if (repaired) messages.push('Scotty reports torpedo tube repairs complete.')
+  if (outOfTime) messages.push(lose(game, 'time'))
+  else if (game.energy <= 0) messages.push(lose(game, 'energy'))
+  return messages.join('\n')
 }
 
 function rest(game: Game, duration: number, confirmed: boolean): string {
@@ -437,6 +452,7 @@ function visualScan(game: Game, direction: number): string {
 }
 
 function capture(game: Game, random: () => number): string {
+  if (game.cloaked) return 'Ship-to-ship communications are unavailable while cloaked.'
   const count = game.enemies.length
   if (count === 0) return 'Uhura: Getting no response, sir.'
   const index = count === 1 ? 0 : randomInt(random, count)
@@ -464,6 +480,7 @@ interface PhaserBank {
 function firePhasers(game: Game, mode: 'automatic' | 'manual', units: number, banks: PhaserBank[], random: () => number): string {
   if (game.docked) return 'Phasers cannot fire through starbase shields.'
   if (game.shieldsUp) return 'Phasers cannot fire through raised shields.'
+  if (game.cloaked) return 'Phasers cannot fire while cloaked.'
   if (mode === 'automatic' && game.enemies.length === 0) return 'There are no Klingons in this quadrant.'
   if (!Number.isSafeInteger(units) || units <= 0) return 'Phaser units must be a positive integer.'
   if (units > game.energy) return 'Available energy exceeded.'
@@ -628,6 +645,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
 }
 
 function fireTorpedoes(game: Game, course: number, spread: number | null, random: () => number): string {
+  if (game.cloaked) return 'Federation regulations do not permit attack while cloaked.'
   if (game.torpedoRepairAt !== null) return 'Torpedo tubes are damaged.'
   if (!Number.isInteger(course) || course < 0 || course > 360) return 'Torpedo course must be an integer from 0 to 360.'
   if (spread !== null && (!Number.isInteger(spread) || spread < 1 || spread > 15)) {
@@ -754,7 +772,7 @@ function computerMove(game: Game, args: string[], random: () => number): string 
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost, capture, shield up|down, dock, undock, rest duration [yes|no], warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost, capture, shield up|down, cloak up|down, dock, undock, rest duration [yes|no], warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
@@ -784,9 +802,10 @@ export function command(game: Game, input: string, random = Math.random): string
     setDocked(game, false)
     return 'Enterprise undocked.'
   }
-  if (matches('sh', 'shields')) {
-    if (args.length !== 1 || !args[0] || !['u', 'up', 'd', 'do', 'dow', 'down'].includes(args[0])) return 'Usage: shield up|down'
-    return setShields(game, args[0].startsWith('u'))
+  if (matches('sh', 'shields') || matches('cl', 'cloak')) {
+    const cloak = word.startsWith('cl')
+    if (args.length !== 1 || !args[0] || !['u', 'up', 'd', 'do', 'dow', 'down'].includes(args[0])) return `Usage: ${cloak ? 'cloak' : 'shield'} up|down`
+    return cloak ? setCloak(game, args[0].startsWith('u')) : setShields(game, args[0].startsWith('u'))
   }
   if (matches('r', 'rest')) {
     if (args.length < 1 || args.length > 2 || !args[0] || (args[1] !== undefined && !['y', 'yes', 'n', 'no'].includes(args[1]))) {
