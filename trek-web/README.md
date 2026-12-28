@@ -19,7 +19,7 @@ the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `computer move qx,qy/sx,sy [yes|no]` (or `computer move /sx,sy [yes|no]`),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`,
-`capture`, `help`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no]`, `warp factor`, `move course distance [yes|no]`,
+`capture`, `help`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no]`, `warp factor`, `move|ram course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
 in the command field. Commands accept the original
@@ -76,6 +76,9 @@ time portals and hull implosion can occur; extreme device damage is rejected
 without moving until it is implemented. Crossing the galactic barrier causes a
 space warp to a random quadrant and delays repairs. Entering a supernova quadrant
 is rejected until emergency override is implemented.
+The `ram` command can collide with stars, destroy the final Klingon, or enter a
+black hole. Ramming a base or a non-final Klingon is rejected until the resulting
+casualties and device damage are implemented.
 
 The original C sources and documentation are in `../debian-source/bsdgames-2.17/trek/`.
 The code derived from Trek is subject to [LICENSE.trek](./public/LICENSE.trek).

@@ -1,7 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
 // compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
-// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, help.c, and dumpme.c.
+// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, help.c, dumpme.c, and ram.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -56,7 +56,7 @@ export interface Game {
   captivesDelivered: number
   won: boolean
   promotion: string | null
-  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | null
+  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | null
   warp: number
   showScanStatus: boolean
 }
@@ -426,6 +426,7 @@ function lose(game: Game, reason: NonNullable<Game['lost']>): string {
 export function lossDescription(reason: NonNullable<Game['lost']>): string {
   if (reason === 'rematerialization') return 'could not be rematerialized'
   if (reason === 'warp') return 'ship hull imploded at high warp'
+  if (reason === 'star') return 'destroyed in a star collision'
   if (reason === 'nova' || reason === 'supernova') return `destroyed by a ${reason}`
   return `ran out of ${reason}`
 }
@@ -877,9 +878,9 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
 
 const unsupportedWarpDamage = Symbol('unsupported warp damage')
 
-function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number): string {
+function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number, ram = false): string {
   if (engine !== 'warp' || game.warp <= 9) {
-    const result = navigateResolved(game, engine, course, distance, confirmed, random)
+    const result = navigateResolved(game, engine, course, distance, confirmed, random, ram)
     if (result === unsupportedWarpDamage) throw new Error('Unexpected extreme-warp outcome.')
     return result
   }
@@ -895,15 +896,15 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
     const value = randomValue(random)
     rolls.push(value)
     return value
-  })
+  }, ram)
   if (outcome === unsupportedWarpDamage) return 'Extreme warp damage is not yet implemented; no travel occurred.'
   let index = 0
-  const result = navigateResolved(game, engine, course, distance, confirmed, () => rolls[index++]!)
+  const result = navigateResolved(game, engine, course, distance, confirmed, () => rolls[index++]!, ram)
   if (result === unsupportedWarpDamage || index !== rolls.length) throw new Error('Warp replay did not match its preview.')
   return result
 }
 
-function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number): string | typeof unsupportedWarpDamage {
+function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number, ram: boolean): string | typeof unsupportedWarpDamage {
   if (game.docked) return 'Enterprise is docked. Undock before moving.'
   if (!Number.isInteger(course) || course < 0 || course > 360 || !Number.isFinite(distance) || distance <= 0 || distance > 15) {
     return 'Course must be an integer from 0 to 360; distance must be greater than 0 and at most 15 quadrants.'
@@ -942,6 +943,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   let crossed = false
   let stopped = false
   let spaceWarpDelay: number | null = null
+  let throughHole = false
   for (let i = 0; i < steps; i++) {
     x += dx
     y += dy
@@ -963,7 +965,28 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     }
     const ix = Math.trunc(x)
     const iy = Math.trunc(y)
-    if (game.sectors[ix]![iy] !== '.' && (ix !== startX || iy !== startY)) {
+    const cell = game.sectors[ix]![iy]
+    if (cell !== '.' && (ix !== startX || iy !== startY)) {
+      if (ram && (cell === '*' || cell === '@')) {
+        if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
+        return [...(warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []), lose(game, 'star')].join('\n')
+      }
+      if (ram && cell === 'K') {
+        const index = game.enemies.findIndex(enemy => enemy.x === ix && enemy.y === iy)
+        if (index < 0) throw new Error('Rammed Klingon is absent from the enemy list.')
+        if (game.klingons !== 1) return 'Ramming a Klingon before the last one is not yet implemented; no travel occurred.'
+        if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
+        return [...(warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []), `Enterprise rams Klingon at ${ix},${iy}.`, ...destroyKlingon(game, index)].join('\n')
+      }
+      if (ram && cell === '#') return 'Ramming a starbase is not yet implemented; no travel occurred.'
+      if (ram && cell === ' ') {
+        quadrant = [randomInt(random, 8), randomInt(random, 8)]
+        sector = [randomInt(random, 10), randomInt(random, 10)]
+        spaceWarpDelay = 1.5 * randomValue(random)
+        throughHole = true
+        crossed = true
+        break
+      }
       sector = [Math.trunc(x - dx), Math.trunc(y - dy)]
       stopped = true
       break
@@ -993,7 +1016,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
   const messages = warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []
   if (spaceWarpDelay !== null) {
-    messages.push('Galactic barrier avoided; space warp entered.')
+    messages.push(throughHole ? 'Enterprise falls into a black hole; space warp entered.' : 'Galactic barrier avoided; space warp entered.')
     if (game.torpedoRepairAt !== null) game.torpedoRepairAt += spaceWarpDelay
     if (game.warpRepairAt !== null) game.warpRepairAt += spaceWarpDelay
     const outcome = advanceTime(game, spaceWarpDelay, true)
@@ -1044,7 +1067,7 @@ function computerMove(game: Game, args: string[], random: () => number): string 
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost, capture, help, shield up|down, cloak up|down, dock, undock, rest duration [yes|no], warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost, capture, help, shield up|down, cloak up|down, dock, undock, rest duration [yes|no], warp factor, move|ram|impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
@@ -1105,13 +1128,13 @@ export function command(game: Game, input: string, random = Math.random): string
     game.warp = factor
     return `Warp factor set to ${factor.toFixed(1)}.${factor > 9 ? ' Extreme warp events may be unsupported.' : ''}`
   }
-  if (matches('m', 'move') || matches('i', 'impulse')) {
+  if (matches('m', 'move') || matches('i', 'impulse') || word === 'ram') {
     if (args.length < 2 || args.length > 3 || args.slice(0, 2).some(arg => arg === '' || !Number.isFinite(Number(arg))) ||
         (args[2] !== undefined && !['y', 'yes', 'n', 'no'].includes(args[2]))) {
       return `Usage: ${word} course distance [yes|no]`
     }
     if (args[2] === 'n' || args[2] === 'no') return 'Course cancelled.'
-    return navigate(game, word.startsWith('m') ? 'warp' : 'impulse', Number(args[0]), Number(args[1]), args[2] === 'y' || args[2] === 'yes', random)
+    return navigate(game, word.startsWith('i') ? 'impulse' : 'warp', Number(args[0]), Number(args[1]), args[2] === 'y' || args[2] === 'yes', random, word === 'ram')
   }
   if (matches('st', 'status')) return args.length ? 'Usage: status' : status(game)
   if (matches('v', 'visual')) {

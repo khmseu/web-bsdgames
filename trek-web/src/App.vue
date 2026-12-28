@@ -51,7 +51,8 @@ function run(value: string) {
   input.value = ''
 }
 
-function travel(engine: 'move' | 'impulse') {
+function travel(engine: 'move' | 'impulse' | 'ram') {
+  if (engine === 'ram' && !window.confirm('Ramming can destroy the ship. Proceed?')) return
   run(`${engine} ${course.value} ${distance.value}${confirmRisk.value ? ' yes' : ''}`)
   confirmRisk.value = false
 }
@@ -205,6 +206,7 @@ function rest() {
           </label>
           <button type="submit">Warp travel</button>
           <button type="button" @click="travel('impulse')">Impulse</button>
+          <button type="button" @click="travel('ram')">Ram</button>
           <button type="button" @click="run(`computer warpcost ${distance}`)">Estimate warp cost</button>
           <button type="button" @click="run(`computer impcost ${distance}`)">Estimate impulse cost</button>
         </form>

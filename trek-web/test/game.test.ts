@@ -302,6 +302,42 @@ test('a barrier jump into a supernova quadrant is rejected without changing stat
   assert.deepEqual(game, before)
 })
 
+test('ramming a star loses immediately and ramming the last Klingon wins', () => {
+  for (const cell of ['*', '@'] as const) {
+    const game = openSector()
+    game.sectors[4]![6] = cell
+    const date = game.stardate
+    const energy = game.energy
+    assert.match(command(game, 'ram 90 0.1'), /destroyed in a star collision/)
+    assert.equal(game.lost, 'star')
+    assert.equal(game.energy, energy)
+    assert.equal(game.stardate, date)
+  }
+  const game = combatSector()
+  game.klingons = 1
+  const energy = game.energy
+  assert.match(command(game, 'ram 90 0.1'), /rams Klingon[\s\S]*Mission accomplished/)
+  assert.equal(game.energy, energy)
+  assert.equal(game.won, true)
+  assert.equal(game.klingons, 0)
+})
+
+test('ramming a black hole causes a space warp; unsupported rams do not move', () => {
+  const game = openSector()
+  game.sectors[4]![6] = ' '
+  Object.assign(game.galaxy[2]![2]!, { stars: 0, klingons: 0, bases: 0, system: null, holes: 0 })
+  assert.match(command(game, 'ram 90 0.2', values(0.25, 0.25, 0.4, 0.5, 0.4)), /falls into a black hole[\s\S]*arrived/)
+  assert.deepEqual(game.quadrant, [2, 2])
+  assert.deepEqual(game.sector, [4, 5])
+  for (const cell of ['K', '#'] as const) {
+    const blocked = combatSector()
+    if (cell === '#') blocked.sectors[4]![6] = '#'
+    const before = structuredClone(blocked)
+    assert.match(command(blocked, 'ram 90 0.2'), /not yet implemented; no travel occurred/)
+    assert.deepEqual(blocked, before)
+  }
+})
+
 test('navigation rejects unsupported and invalid actions without changing game state', () => {
   const game = openSector()
   assert.match(command(game, 'warp 10'), /Extreme warp events may be unsupported/)
