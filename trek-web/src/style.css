@@ -64,4 +64,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #bed4e8; font: .85r
 form { display: flex; gap: .5rem; margin-top: .75rem; }
 input { flex: 1; min-width: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 700px) { .dashboard { grid-template-columns: 1fr; } header { flex-wrap: wrap; } .setup h2 { width: 100%; } }
+@media (max-width: 700px) {
+  .dashboard { grid-template-columns: 1fr; }
+  header { flex-wrap: wrap; }
+  .setup h2 { width: 100%; }
+  .console form { flex-wrap: wrap; }
+  .console form input { flex-basis: 100%; }
+}
