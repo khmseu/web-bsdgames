@@ -73,6 +73,7 @@ An exchange supplies the Fairie Queene at a randomly selected starbase, with
 3,000 energy, 1,250 shields and six torpedoes. It has no cloak or shuttlecraft,
 cannot be abandoned, and disqualifies promotion. Its sector marker remains `E`.
 The button asks for confirmation; entering `abandon` executes it immediately.
+Ship status shows shuttle and transporter condition and the exchange threshold.
 Self-destruct requires confirmation rather than the original password and
 applies the original blast, casualty, and score rules.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.

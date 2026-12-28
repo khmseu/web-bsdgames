@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { chartCell, command, condition, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, newGame, shipName, shortScan } from './game'
+import { chartCell, command, condition, exchangeCaptivesRequired, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, newGame, shipName, shortScan } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
@@ -278,6 +278,11 @@ function destruct() {
             <div><dt>Casualties</dt><dd>{{ game.casualties }}</dd></div>
             <div><dt>Brig space</dt><dd>{{ game.brigSpace }}</dd></div>
             <div><dt>Captives delivered</dt><dd>{{ game.captivesDelivered }}</dd></div>
+            <template v-if="game.ship === 'enterprise'">
+              <div><dt>Exchange requires</dt><dd>{{ exchangeCaptivesRequired(game) }} delivered captives</dd></div>
+              <div><dt>Shuttlecraft</dt><dd>{{ game.deviceRepairs.shuttle === null ? 'Operational' : 'Damaged' }}</dd></div>
+              <div><dt>Transporter</dt><dd>{{ game.deviceRepairs.transporter === null ? 'Operational' : 'Damaged' }}</dd></div>
+            </template>
             <div><dt>Time left</dt><dd>{{ game.timeLeft.toFixed(2) }}</dd></div>
           </dl>
           <div class="actions">

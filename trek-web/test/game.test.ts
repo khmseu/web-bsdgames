@@ -273,6 +273,7 @@ test('the replacement ship uses its own supply and regeneration limits', () => {
 test('abandonment requires a shuttle and a prisoner exchange', () => {
   const blocked = openSector()
   blocked.deviceRepairs.shuttle = blocked.stardate + 1
+  assert.match(command(blocked, 'status'), /Shuttlecraft damaged   Transporter operational[\s\S]*Delivered captives 0 \/ 20 required/)
   const before = structuredClone(blocked)
   assert.match(command(blocked, 'a'), /Shuttlecraft is damaged/)
   assert.deepEqual(blocked, before)

@@ -302,6 +302,10 @@ export function status(game: Game): string {
     `Life support ${game.deviceRepairs.lifeSupport === null ? 'active' : `damaged, reserves ${game.lifeSupportReserves.toFixed(2)}`}`,
     `Klingons left ${game.klingons}   Time left ${game.timeLeft.toFixed(2)}`,
     `Crew ${game.crew}   Brig space ${game.brigSpace}   Klingon power ${game.klingonPower}`,
+    ...(game.ship === 'enterprise' ? [
+      `Shuttlecraft ${game.deviceRepairs.shuttle === null ? 'operational' : 'damaged'}   Transporter ${game.deviceRepairs.transporter === null ? 'operational' : 'damaged'}`,
+      `Delivered captives ${game.captivesDelivered} / ${exchangeCaptivesRequired(game)} required for exchange`,
+    ] : []),
     `Length ${game.length}   Skill ${game.skill}`,
   ].join('\n')
 }
