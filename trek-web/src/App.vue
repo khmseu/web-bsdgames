@@ -116,6 +116,8 @@ function restore(mission: Game): void {
   game.value = mission
   length.value = mission.length
   skill.value = mission.skill
+  missionSeed.value = mission.missionSeed === null ? '' : String(mission.missionSeed)
+  openingAttack.value = mission.seedOpeningAttack ?? false
   resetControls(mission)
   log.value = ['Saved mission loaded.']
   storageNotice.value = 'Saved mission loaded.'
@@ -354,6 +356,10 @@ function destruct() {
               <div><dt>Transporter</dt><dd>{{ game.deviceRepairs.transporter === null ? 'Operational' : 'Damaged' }}</dd></div>
             </template>
             <div><dt>Time left</dt><dd>{{ game.timeLeft.toFixed(2) }}</dd></div>
+            <template v-if="game.randomState !== null">
+              <div><dt>Mission seed</dt><dd>{{ game.missionSeed ?? 'Unavailable in this older save' }}</dd></div>
+              <div><dt>Opening attack</dt><dd>{{ game.seedOpeningAttack === null ? 'Unknown in this older save' : game.seedOpeningAttack ? 'Enabled' : 'Disabled' }}</dd></div>
+            </template>
           </dl>
           <div class="actions">
             <button @click="run('srscan')">Short scan</button>
