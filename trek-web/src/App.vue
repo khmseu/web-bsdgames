@@ -53,6 +53,7 @@ const torpedoCourse = ref(90)
 const torpedoSpread = ref(5)
 const raiseOnTorpedo = ref(false)
 const log = ref<string[]>([])
+const logNotice = ref('')
 const storageNotice = ref('')
 const logElement = ref<HTMLElement | null>(null)
 const labels: Record<Sector, string> = {
@@ -105,6 +106,7 @@ function installMission(mission: ReturnType<typeof startMission>) {
   game.value = mission.game
   resetControls(game.value)
   log.value = [mission.briefing, mission.scan, ...mission.openingReport]
+  logNotice.value = ''
   setupNotice.value = ''
   storageNotice.value = ''
 }
@@ -140,6 +142,7 @@ function restore(mission: Game): void {
   openingAttack.value = mission.seedOpeningAttack ?? false
   resetControls(mission)
   log.value = ['Saved mission loaded.']
+  logNotice.value = ''
   storageNotice.value = 'Saved mission loaded.'
 }
 
@@ -154,22 +157,36 @@ function load() {
   }
 }
 
+function download(content: string, type: string, name: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }))
+  try {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = name
+    link.click()
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
+  }
+}
+
 function exportMission() {
   if (!game.value) return
   try {
-    const url = URL.createObjectURL(new Blob([serializeMission(game.value)], { type: 'application/json' }))
-    try {
-      const link = document.createElement('a')
-      link.href = url
-      link.download = 'trek-mission.json'
-      link.click()
-    } finally {
-      setTimeout(() => URL.revokeObjectURL(url), 60000)
-    }
+    download(serializeMission(game.value), 'application/json', 'trek-mission.json')
     storageNotice.value = 'Mission export started.'
   } catch (error) {
     if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
     storageNotice.value = `Unable to export mission: ${error.message}`
+  }
+}
+
+function exportLog() {
+  try {
+    download(`${log.value.join('\n\n')}\n`, 'text/plain;charset=utf-8', 'trek-command-log.txt')
+    logNotice.value = 'Command log export started.'
+  } catch (error) {
+    if (!(error instanceof DOMException)) throw error
+    logNotice.value = `Unable to export command log: ${error.message}`
   }
 }
 
@@ -577,6 +594,8 @@ function destruct() {
       <section class="panel console" aria-labelledby="console-title">
         <div class="section-heading"><div><p class="eyebrow">BRIDGE COMMUNICATIONS</p><h2 id="console-title">Command log</h2></div><span class="hint">Enter ? for commands; use up/down arrows for history</span></div>
         <div ref="logElement" class="log" role="log" aria-live="polite"><pre v-for="(entry, index) in log" :key="index">{{ entry }}</pre></div>
+        <button type="button" @click="exportLog">Export command log</button>
+        <p v-if="logNotice" role="status">{{ logNotice }}</p>
         <form @submit.prevent="submitCommand">
           <label for="command" class="visually-hidden">Trek command</label>
           <input id="command" v-model="input" autocomplete="off" placeholder="Enter a Trek command" @keydown.up.prevent="browseHistory(-1)" @keydown.down.prevent="browseHistory(1)" />

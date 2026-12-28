@@ -58,6 +58,8 @@ abbreviations. Use the up and down arrow keys in the command field to recall
 commands from the current mission; navigating back down restores an unfinished
 draft. Other controls leave the command field unchanged. History is cleared when
 starting or loading a mission.
+Export command log downloads the currently displayed transcript as text; it is
+not a save file, and loading a mission starts a new transcript.
 Multiple computer requests can be separated by semicolons, for example
 `computer score; chart`; processing stops if the mission ends.
 Courses are degrees (0 north, 90 east); distances are in quadrants.
