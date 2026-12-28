@@ -1069,6 +1069,43 @@ test('entering a quadrant announces condition red only when Klingons are present
   }
 })
 
+test('navigation can raise shields on entering an occupied quadrant', () => {
+  const game = openSector()
+  game.skill = 'commodore'
+  game.shieldsUp = false
+  game.sectors[4]![5] = '.'
+  game.sector = [4, 8]
+  game.sectors[4]![8] = 'E'
+  Object.assign(game.galaxy[3]![4]!, { klingons: 1, stars: 0, holes: 0, bases: 0, system: null })
+  const result = command(game, 'move 90 0.3 raise', values(0.8, 0.8, 0.99, 0.5, 0, 0.5, 0, 0.99))
+  assert.match(result, /Condition RED[\s\S]*Shields raised on quadrant entry[\s\S]*Klingon attack/)
+  assert.equal(game.shieldsUp, true)
+  const hit = /Hit: (\d+) units.*shields absorb (\d+), effective hit (\d+)/.exec(result)
+  assert.ok(hit)
+  assert.ok(Number(hit[2]) > 0 && Number(hit[2]) < Number(hit[1]))
+  assert.equal(game.energy, 5000 - 40 - 75 - Number(hit[3]))
+})
+
+test('entry shields respect device damage and cancelled courses', () => {
+  for (const device of ['computer', 'shortScan', 'shields'] as const) {
+    const game = openSector()
+    game.shieldsUp = false
+    game.deviceRepairs[device] = game.stardate + 1
+    game.sectors[4]![5] = '.'
+    game.sector = [4, 8]
+    game.sectors[4]![8] = 'E'
+    Object.assign(game.galaxy[3]![4]!, { klingons: 1, stars: 0, holes: 0, bases: 0, system: null })
+    const result = command(game, 'move 90 0.3 raise', seeded(44))
+    assert.match(result, /Condition RED/)
+    assert.doesNotMatch(result, /Shields raised on quadrant entry/)
+    assert.equal(game.shieldsUp, false)
+  }
+  const cancelled = openSector()
+  const before = structuredClone(cancelled)
+  assert.match(command(cancelled, 'move 90 0.3 no raise'), /cancelled/)
+  assert.deepEqual(cancelled, before)
+})
+
 test('the galactic barrier warps the ship and defers repairs during the jump', () => {
   const game = openSector()
   game.quadrant = [3, 7]
