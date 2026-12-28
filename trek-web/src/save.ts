@@ -40,13 +40,13 @@ function isGame(value: unknown): value is Game {
   )) return false
   if (!Array.isArray(value.baseLocations) || !value.baseLocations.every(location => position(location, 7))) return false
   if (!['stardate', 'startDate', 'timeLeft', 'energy', 'shields', 'warp'].every(field => finite(value[field]))) return false
-  if (!['klingons', 'klingonsKilled', 'basesDestroyed', 'systemsDestroyed', 'starsDestroyed', 'helpCalls',
+  if (!['klingons', 'klingonsKilled', 'basesDestroyed', 'systemsDestroyed', 'starsDestroyed', 'helpCalls', 'casualties',
     'klingonPower', 'torpedoes', 'crew', 'brigSpace', 'captivesDelivered'].every(field => integer(value[field], 0))) return false
-  if (!['shieldsUp', 'cloaked', 'docked', 'won', 'showScanStatus'].every(field => typeof value[field] === 'boolean')) return false
+  if (!['shieldsUp', 'cloaked', 'docked', 'won', 'selfDestructed', 'showScanStatus'].every(field => typeof value[field] === 'boolean')) return false
   if (!(value.torpedoRepairAt === null || finite(value.torpedoRepairAt)) ||
       !(value.warpRepairAt === null || finite(value.warpRepairAt)) ||
       !(value.promotion === null || typeof value.promotion === 'string') ||
-      !(value.lost === null || typeof value.lost === 'string' && ['energy', 'time', 'nova', 'supernova', 'rematerialization', 'warp', 'star'].includes(value.lost)) ||
+      !(value.lost === null || typeof value.lost === 'string' && ['energy', 'time', 'nova', 'supernova', 'rematerialization', 'warp', 'star', 'destruct'].includes(value.lost)) ||
       !finite(value.warp) || value.warp < 1 || value.warp > 10) return false
   return true
 }
@@ -58,6 +58,7 @@ function consistent(game: Game): boolean {
   const cells = game.sectors.flat()
   if (cells.filter(cell => cell === 'E').length !== 1 || game.sectors[sx]![sy] !== 'E') return false
   if (game.won && game.lost !== null || game.won !== (game.klingons === 0) || game.promotion !== null && !game.won) return false
+  if (game.selfDestructed && !game.won && game.lost !== 'destruct' || game.lost === 'destruct' && !game.selfDestructed) return false
   if (!game.won && game.lost === null && (game.energy <= 0 || game.timeLeft <= 0 || game.crew === 0 || quadrant.stars < 0)) return false
   if (!Number.isSafeInteger(game.energy) || !integer(game.shields, 0, 1500) ||
       game.stardate < game.startDate || game.torpedoes > 10 || game.brigSpace > 400 || game.crew > 387) return false
@@ -89,7 +90,7 @@ function consistent(game: Game): boolean {
 
 export function serializeMission(game: Game): string {
   if (!isGame(game) || !consistent(game)) throw new SaveError('Current mission state is invalid and was not saved.')
-  return JSON.stringify({ version: 1, game })
+  return JSON.stringify({ version: 2, game })
 }
 
 export function saveMission(storage: Storage, game: Game): void {
@@ -114,8 +115,12 @@ export function parseMission(saved: string): Game {
     if (!(error instanceof SyntaxError)) throw error
     throw new SaveError('Saved mission is not valid JSON.')
   }
-  if (!object(value) || value.version !== 1 || !isGame(value.game) || !consistent(value.game)) {
+  if (!object(value) || value.version !== 1 && value.version !== 2) {
     throw new SaveError('Saved mission is invalid or uses an unsupported version.')
   }
-  return value.game
+  const game = value.version === 1 && object(value.game)
+    ? { ...value.game, casualties: 0, selfDestructed: false }
+    : value.game
+  if (!isGame(game) || !consistent(game)) throw new SaveError('Saved mission is invalid or uses an unsupported version.')
+  return game
 }

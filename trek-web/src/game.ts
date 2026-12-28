@@ -1,7 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
 // compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
-// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, help.c, dumpme.c, and ram.c.
+// visual.c, rest.c, damage.c, dcrept.c, nova.c, snova.c, win.c, help.c, dumpme.c, ram.c, and destruct.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -42,6 +42,7 @@ export interface Game {
   systemsDestroyed: number
   starsDestroyed: number
   helpCalls: number
+  casualties: number
   klingonPower: number
   energy: number
   torpedoes: number
@@ -55,8 +56,9 @@ export interface Game {
   brigSpace: number
   captivesDelivered: number
   won: boolean
+  selfDestructed: boolean
   promotion: string | null
-  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | null
+  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | 'destruct' | null
   warp: number
   showScanStatus: boolean
 }
@@ -173,10 +175,10 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   current.scanned = scanValue(current)
   return {
     length, skill, galaxy, baseLocations, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
-    timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0,
+    timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
-    crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
+    crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, selfDestructed: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
   }
 }
 
@@ -427,6 +429,7 @@ export function lossDescription(reason: NonNullable<Game['lost']>): string {
   if (reason === 'rematerialization') return 'could not be rematerialized'
   if (reason === 'warp') return 'ship hull imploded at high warp'
   if (reason === 'star') return 'destroyed in a star collision'
+  if (reason === 'destruct') return 'self-destruct sequence completed'
   if (reason === 'nova' || reason === 'supernova') return `destroyed by a ${reason}`
   return `ran out of ${reason}`
 }
@@ -443,12 +446,13 @@ function scoreReport(game: Game): { text: string; total: number } {
   add(`Kill rate ${rate.toFixed(2)} Klingons/stardate`, Math.trunc(400 * rate))
   add(`Penalty for ${game.klingons} Klingons remaining`, Math.trunc(-400 * (game.klingons / (game.klingonsKilled + 1))))
   if (game.won) add(`Bonus for winning a ${game.skill} game`, 100 * (skills.indexOf(game.skill) + 1))
-  if (game.lost !== null && game.lost !== 'time') add('Penalty for getting killed', -500)
+  if (game.selfDestructed || game.lost !== null && game.lost !== 'time') add('Penalty for getting killed', -500)
   add(`${game.basesDestroyed} starbases destroyed`, -100 * game.basesDestroyed)
   add(`${game.helpCalls} calls for help`, -100 * game.helpCalls)
   add(`${game.starsDestroyed} stars destroyed`, -5 * game.starsDestroyed)
   add(`${game.systemsDestroyed} inhabited starsystems destroyed`, -150 * game.systemsDestroyed)
   add(`${game.captivesDelivered} Klingons captured`, 3 * game.captivesDelivered)
+  add(`${game.casualties} casualties`, -game.casualties)
   lines.push(`TOTAL: ${total}`)
   return { text: lines.join('\n'), total }
 }
@@ -461,7 +465,7 @@ function win(game: Game): string[] {
   game.won = true
   const report = scoreReport(game)
   const messages = ['Mission accomplished: all Klingons destroyed.', report.text]
-  if (game.helpCalls === 0 && game.basesDestroyed === 0 && game.systemsDestroyed === 0 && 5 * game.starsDestroyed < 100 && report.total >= 1000) {
+  if (game.helpCalls === 0 && game.basesDestroyed === 0 && game.systemsDestroyed === 0 && 5 * game.starsDestroyed + game.casualties < 100 && report.total >= 1000) {
     const index = skills.indexOf(game.skill)
     game.promotion = index === skills.length - 1
       ? 'Promoted to Commodore Emeritus.'
@@ -487,6 +491,26 @@ function destroyKlingon(game: Game, index: number): string[] {
     game.timeLeft *= (game.klingons + 1) / game.klingons
   }
   return messages
+}
+
+function selfDestruct(game: Game): string {
+  game.selfDestructed = true
+  game.casualties += game.crew
+  game.crew = 0
+  const blast = 20 * game.energy
+  const messages = ['Enterprise self-destruct sequence completed.']
+  for (let i = 0; i < game.enemies.length;) {
+    const enemy = game.enemies[i]!
+    const distance = Math.hypot(game.sector[0] - enemy.x, game.sector[1] - enemy.y)
+    if (enemy.power * distance <= blast) {
+      messages.push(...destroyKlingon(game, i))
+      if (game.won) return messages.join('\n')
+    } else {
+      i++
+    }
+  }
+  messages.push(lose(game, 'destruct'))
+  return messages.join('\n')
 }
 
 function destroyBase(game: Game, x: number, y: number, penalize = true): string {
@@ -1067,11 +1091,15 @@ function computerMove(game: Game, args: string[], random: () => number): string 
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost, capture, help, shield up|down, cloak up|down, dock, undock, rest duration [yes|no], warp factor, move|ram|impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction, status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost, capture, help, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no], warp factor, move|ram|impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
   if (game.lost) return 'Mission failed. Start a new mission to continue.'
+  if (word === 'destruct') {
+    if (args.length !== 1 || !['yes', 'y', 'no', 'n'].includes(args[0]!)) return 'Usage: destruct yes|no (confirmation required)'
+    return args[0]!.startsWith('y') ? selfDestruct(game) : 'Self-destruct cancelled.'
+  }
   if (word === 'help') return args.length ? 'Usage: help' : callForHelp(game, random)
   if (matches('ca', 'capture')) return args.length ? 'Usage: capture' : capture(game, random)
   if (matches('p', 'phasers')) {

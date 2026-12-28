@@ -142,6 +142,10 @@ function rest() {
   run(`rest ${restDuration.value}${confirmRest.value ? ' yes' : ''}`)
   confirmRest.value = false
 }
+
+function destruct() {
+  if (window.confirm('Start the self-destruct sequence? This ends the mission.')) run('destruct yes')
+}
 </script>
 
 <template>
@@ -185,7 +189,7 @@ function rest() {
     </section>
 
     <template v-if="game">
-      <p v-if="game.won" class="notice" role="status">Mission complete. <template v-if="game.promotion">{{ game.promotion }} </template>Start a new mission to play again.</p>
+      <p v-if="game.won" class="notice" role="status">Mission complete. <template v-if="game.selfDestructed">The Enterprise was destroyed. </template><template v-if="game.promotion">{{ game.promotion }} </template>Start a new mission to play again.</p>
       <p v-if="game.lost" class="notice" role="status">Mission failed: {{ lossDescription(game.lost) }}. Start a new mission to play again.</p>
       <div class="dashboard">
         <section class="panel" aria-labelledby="scan-title">
@@ -318,6 +322,7 @@ function rest() {
         <div class="actions">
           <button @click="run('computer trajectory')">Klingon trajectories</button>
           <button @click="run('capture')">Request surrender</button>
+          <button @click="destruct">Self-destruct</button>
         </div>
         <form class="navigation-form" @submit.prevent="run(`computer pheff ${phaserRange}`)">
           <label>Phaser range (quadrants)

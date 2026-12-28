@@ -24,7 +24,7 @@ the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `computer move qx,qy/sx,sy [yes|no]` (or `computer move /sx,sy [yes|no]`),
 `computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`,
-`capture`, `help`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no]`, `warp factor`, `move|ram course distance [yes|no]`,
+`capture`, `help`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no]`, `warp factor`, `move|ram course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
 in the command field. Commands accept the original
@@ -58,6 +58,8 @@ are not yet modeled.
 Calling for help selects a nearest starbase (ties use starbase list order), attempts
 rematerialization up to three times, and docks on success. Each call costs 100
 points and disqualifies promotion; failure to rematerialize ends the mission.
+Self-destruct requires confirmation rather than the original password and
+applies the original blast, casualty, and score rules.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.
 Scores cover the mechanics implemented so far and are shown on victory or defeat.
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless

@@ -963,6 +963,43 @@ test('victory promotions require the original score and collateral thresholds', 
   assert.doesNotMatch(command(rescued, 't 90', values(0.5, 0.5, 0.5)), /Promoted/)
 })
 
+test('self-destruct requires confirmation and can win with casualty penalties', () => {
+  const game = combatSector()
+  game.klingons = 1
+  const before = structuredClone(game)
+  assert.match(command(game, 'destruct'), /confirmation required/)
+  assert.match(command(game, 'destruct no'), /cancelled/)
+  assert.deepEqual(game, before)
+  const result = command(game, 'destruct yes')
+  assert.match(result, /self-destruct[\s\S]*Mission accomplished/)
+  assert.match(result, /Penalty for getting killed: -500/)
+  assert.match(result, /387 casualties: -387/)
+  assert.doesNotMatch(result, /Promoted/)
+  assert.equal(game.won, true)
+  assert.equal(game.crew, 0)
+  assert.equal(game.casualties, 387)
+  assert.equal(game.selfDestructed, true)
+})
+
+test('self-destruct destroys only enemies within the blast threshold', () => {
+  const game = combatSector()
+  game.energy = 30
+  game.klingons = 3
+  game.galaxy[3]![3]!.klingons = 2
+  game.enemies[0]!.power = 600
+  game.enemies.push({ x: 4, y: 8, power: 201 })
+  game.sectors[4]![8] = 'K'
+  const date = game.stardate
+  const result = command(game, 'destruct y')
+  assert.match(result, /Klingon at 4,6 destroyed[\s\S]*self-destruct sequence completed/)
+  assert.equal(game.klingons, 2)
+  assert.equal(game.enemies.length, 1)
+  assert.equal(game.enemies[0]!.y, 8)
+  assert.equal(game.lost, 'destruct')
+  assert.equal(game.stardate, date)
+  assert.match(command(game, 'computer score'), /387 casualties: -387/)
+})
+
 test('phasers reject invalid or unsafe actions without changing game state', () => {
   const game = combatSector()
   game.shieldsUp = false
