@@ -188,12 +188,19 @@ test('computer distress list reports known attacks but not hidden ones', () => {
     { quadrant: [2, 1], destroyAt: game.stardate + 1, reported: true },
     { quadrant: [4, 5], destroyAt: game.stardate + 1, reported: false },
   ]
+  game.systemDistresses = [
+    { quadrant: [1, 2], system: 'Talos IV', nextAt: game.stardate + 1, occupied: false, reported: true },
+    { quadrant: [6, 5], system: 'Rigel III', nextAt: null, occupied: true, reported: false },
+  ]
   const before = structuredClone(game)
   assert.match(command(game, 'c d'), /starbase in quadrant 2,1/)
   assert.doesNotMatch(command(game, 'c d'), /4,5/)
+  assert.match(command(game, 'c d'), /Talos IV in quadrant 1,2/)
+  assert.doesNotMatch(command(game, 'c d'), /Rigel III/)
   assert.match(command(game, 'computer distresslist extra'), /Usage/)
   assert.deepEqual(game, before)
   game.baseAttacks[0]!.reported = false
+  game.systemDistresses[0]!.reported = false
   assert.match(command(game, 'c d'), /No known distress calls/)
 })
 

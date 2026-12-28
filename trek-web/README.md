@@ -90,8 +90,9 @@ is repaired or the ship docks. Add `stop` to a rest command or select the
 corresponding checkbox to stop when a new starbase distress call arrives or
 radio repairs reveal an active call. The distress panel shows known calls and
 can log them through the computer; it is unavailable while the computer is damaged.
-Inhabited systems can also come under attack and lose contact if Klingons remain.
-Their distress listing, delayed reports, and further consequences are not yet implemented.
+Inhabited systems can also come under attack and lose contact if Klingons remain;
+known system calls appear in the computer distress list. Delayed reports and
+further consequences are not yet implemented.
 Device repair schedules progress on timed actions and take half as long while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and
 torpedo misfires can damage warp engines and torpedo tubes respectively.

@@ -66,6 +66,10 @@ export function knownBaseAttacks(game: Game): BaseAttack[] {
   return game.baseAttacks.filter(attack => attack.reported)
 }
 
+export function knownSystemDistresses(game: Game): SystemDistress[] {
+  return game.systemDistresses.filter(call => call.reported)
+}
+
 export interface Game {
   length: Length
   skill: Skill
@@ -1845,6 +1849,8 @@ export function command(game: Game, input: string, random = Math.random): string
     if (args.length === 1 && args[0] && 'distresslist'.startsWith(args[0])) {
       const reports = knownBaseAttacks(game)
         .map(attack => `Klingons are attacking the starbase in quadrant ${attack.quadrant.join(',')}.`)
+      reports.push(...knownSystemDistresses(game)
+        .map(call => `Starsystem ${call.system} in quadrant ${call.quadrant.join(',')} is distressed.`))
       return reports.length ? reports.join('\n') : 'No known distress calls are active.'
     }
     return 'Usage: computer chart | trajectory | score | course qx,qy/sx,sy | course /sx,sy | move qx,qy/sx,sy [yes|no] | move /sx,sy [yes|no] | pheff range | warpcost distance [warp-factor] | impcost distance | distresslist'
