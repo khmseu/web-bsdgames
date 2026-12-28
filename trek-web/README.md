@@ -23,7 +23,7 @@ automatic and manual phasers, single torpedoes and bursts, torpedo tube damage a
 the controls or enter `srscan [yes|no]`, `lrscan`, `visual direction`, `status`, `damages`, `computer chart`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `computer move qx,qy/sx,sy [yes|no]` (or `computer move /sx,sy [yes|no]`),
-`computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`,
+`computer pheff range`, `computer warpcost distance [warp-factor]`, `computer impcost distance`, `computer distresslist`,
 `capture`, `help`, `destruct yes|no`, `shield up|down`, `cloak up|down`, `dock`, `undock`, `rest duration [yes|no]`, `warp factor`, `move|ram course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
@@ -70,6 +70,7 @@ The ship status panel also shows current crew, casualties, and delivered captive
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
 the last Klingon surrenders. Captives score only after delivery to a starbase.
 Commands do not trigger enemy attacks, tractor beams, or other random events.
+The distress list reports no active calls; distress events are not implemented.
 Torpedo tube and warp engine repairs progress on timed actions and take half as long while docked;
 other device repairs and docked radio messages are not implemented. Torpedoes can destroy starbases and
 inhabited systems, with score penalties; destroying the base while docked undocks

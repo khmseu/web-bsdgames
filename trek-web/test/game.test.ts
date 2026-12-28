@@ -93,6 +93,14 @@ test('computer estimates phaser effectiveness and travel costs without changing 
   assert.deepEqual(game, before)
 })
 
+test('computer distress list reports its event limitation without changing the mission', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const before = structuredClone(game)
+  assert.match(command(game, 'c d'), /No known distress calls.*not yet implemented/)
+  assert.match(command(game, 'computer distresslist extra'), /Usage/)
+  assert.deepEqual(game, before)
+})
+
 test('computer estimates reject invalid or unrepresentable values without changing state', () => {
   const game = newGame('short', 'novice', seeded(7))
   const before = structuredClone(game)
