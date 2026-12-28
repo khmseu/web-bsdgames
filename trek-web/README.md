@@ -57,8 +57,8 @@ inhabited systems, with score penalties; destroying the base while docked undock
 the ship. Torpedo misfires increase course deviation and may damage the tubes,
 stopping a burst after the affected shot. A torpedo striking an isolated star can
 cause a nova, possibly leaving a black hole and incurring a score penalty. An
-adjacent nova can damage or destroy the Enterprise. Supernovas and novas with
-other nearby objects are rejected without firing until their
+adjacent nova can damage or destroy the Enterprise and destroy Klingons.
+Supernovas and novas with other nearby objects are rejected without firing until their
 effects are implemented. A burst stops before an unsupported shot; earlier shots
 remain in effect. Bursts use three torpedoes and an angle from 1 to 15 degrees,
 or fall back to a single shot when fewer than three torpedoes remain.

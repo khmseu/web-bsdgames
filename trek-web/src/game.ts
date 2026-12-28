@@ -610,7 +610,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
     } else {
       const supernova = randomInt(random, 100) < 5
       const adjacent = game.sectors.some((row, i) => row.some((cell, j) =>
-        (i !== hitX || j !== hitY) && Math.abs(i - hitX) <= 1 && Math.abs(j - hitY) <= 1 && cell !== '.' && cell !== ' ' && cell !== 'E',
+        (i !== hitX || j !== hitY) && Math.abs(i - hitX) <= 1 && Math.abs(j - hitY) <= 1 && cell !== '.' && cell !== ' ' && cell !== 'E' && cell !== 'K',
       ))
       if (supernova || adjacent) {
         return { text: `Torpedo collision with ${hit} at ${hitX},${hitY}: nova effects are not yet implemented; no torpedo fired.`, fired: false }
@@ -641,12 +641,22 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
     if (nova === 'hole') q.holes++
     game.starsDestroyed++
     messages.push(`Star at ${hitX},${hitY} went nova${nova === 'hole' ? ', leaving a black hole' : ''}.`)
-    if (Math.abs(game.sector[0] - hitX) <= 1 && Math.abs(game.sector[1] - hitY) <= 1) {
-      const absorbed = game.shieldsUp ? Math.min(game.shields, 2000) : 0
-      game.shields -= absorbed
-      game.energy -= 2000 - absorbed
-      messages.push(`Enterprise hit by nova: shields absorb ${absorbed}, energy hit ${2000 - absorbed}.`)
-      if (game.energy <= 0) messages.push(lose(game, 'nova'))
+    for (let i = Math.max(0, hitX - 1); i <= Math.min(9, hitX + 1); i++) {
+      for (let j = Math.max(0, hitY - 1); j <= Math.min(9, hitY + 1); j++) {
+        const cell = game.sectors[i]![j]!
+        if (cell === 'E') {
+          const absorbed = game.shieldsUp ? Math.min(game.shields, 2000) : 0
+          game.shields -= absorbed
+          game.energy -= 2000 - absorbed
+          messages.push(`Enterprise hit by nova: shields absorb ${absorbed}, energy hit ${2000 - absorbed}.`)
+          if (game.energy <= 0) messages.push(lose(game, 'nova'))
+        } else if (cell === 'K') {
+          const index = game.enemies.findIndex(enemy => enemy.x === i && enemy.y === j)
+          if (index < 0) throw new Error('Nova hit a Klingon absent from the enemy list.')
+          messages.push(...destroyKlingon(game, index))
+        }
+        if (game.won || game.lost) return { text: messages.join('\n'), fired: true }
+      }
     }
   } else if (hit === ' ') {
     messages.push('Torpedo disappears into a black hole.')

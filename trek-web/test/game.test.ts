@@ -1018,6 +1018,45 @@ test('a lethal nova ends a torpedo burst and applies the killed penalty', () => 
   assert.equal(game.lost, 'nova')
 })
 
+test('novas destroy adjacent Klingons and update mission accounting', () => {
+  const game = openSector()
+  game.sectors[4]![7] = '*'
+  game.sectors[3]![7] = 'K'
+  game.enemies = [{ x: 3, y: 7, power: 5000 }]
+  game.klingons = 2
+  const q = game.galaxy[3]![3]!
+  Object.assign(q, { klingons: 1, stars: 2, bases: 0, scanned: 102 })
+  const output = command(game, 't 90', values(0.5, 0.5, 0.5, 0.5, 0.5))
+  assert.match(output, /went nova[\s\S]*Klingon at 3,7 destroyed/)
+  assert.equal(game.klingons, 1)
+  assert.equal(q.klingons, 0)
+  assert.equal(q.scanned, 2)
+  assert.equal(game.enemies.length, 0)
+  assert.equal(game.timeLeft, 16)
+})
+
+test('nova effects stop on victory or defeat in sector order', () => {
+  for (const [enemyX, expected] of [[3, 'win'], [5, 'loss']] as const) {
+    const game = openSector()
+    game.energy = 500
+    game.sectors[4]![6] = '*'
+    game.sectors[enemyX]![6] = 'K'
+    game.enemies = [{ x: enemyX, y: 6, power: 250 }]
+    game.klingons = 1
+    game.galaxy[3]![3]!.klingons = 1
+    const output = command(game, 't 90', values(0.5, 0.5, 0.5, 0.5, 0.5))
+    assert.equal(game.won, expected === 'win')
+    assert.equal(game.lost, expected === 'loss' ? 'nova' : null)
+    if (expected === 'win') {
+      assert.match(output, /Mission accomplished/)
+      assert.equal(game.energy, 500)
+    } else {
+      assert.match(output, /destroyed by a nova/)
+      assert.equal(game.klingons, 1)
+    }
+  }
+})
+
 test('a non-damaging burst misfire does not prevent subsequent shots', () => {
   const game = openSector()
   game.shieldsUp = false
