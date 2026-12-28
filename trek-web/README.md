@@ -55,8 +55,9 @@ Torpedo tube repairs progress on timed actions and take half as long while docke
 other device repairs and docked radio messages are not implemented. Torpedoes can destroy starbases and
 inhabited systems, with score penalties; destroying the base while docked undocks
 the ship. Torpedo misfires increase course deviation and may damage the tubes,
-stopping a burst after the affected shot. Collisions with stars are rejected
-without firing until their effects are implemented. A burst stops before an unsupported shot; earlier shots
+stopping a burst after the affected shot. A torpedo striking a star can fail to
+trigger a nova; actual nova outcomes are rejected without firing until their
+effects are implemented. A burst stops before an unsupported shot; earlier shots
 remain in effect. Bursts use three torpedoes and an angle from 1 to 15 degrees,
 or fall back to a single shot when fewer than three torpedoes remain.
 Travel above warp 6, crossing

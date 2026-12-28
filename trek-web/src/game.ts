@@ -1,7 +1,7 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
 // compkl.c, kill.c, torped.c, capture.c, events.c, checkcond.c, lose.c, score.c,
-// visual.c, rest.c, damage.c, and dcrept.c.
+// visual.c, rest.c, damage.c, dcrept.c, and nova.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -601,7 +601,8 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
       break
     }
   }
-  if (hit === '*') {
+  const failedNova = hit === '*' && randomInt(random, 100) < 15
+  if (hit === '*' && !failedNova) {
     return { text: `Torpedo collision with ${hit} at ${hitX},${hitY} is not yet implemented; no torpedo fired.`, fired: false }
   }
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
@@ -609,7 +610,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
   if (hit === '@' && (q.system === null || q.stars <= 0)) throw new Error('Torpedo hit an inhabited system absent from the quadrant.')
   const enemyIndex = hit === 'K' ? game.enemies.findIndex(enemy => enemy.x === hitX && enemy.y === hitY) : -1
   if (hit === 'K' && enemyIndex < 0) throw new Error('Torpedo hit a Klingon absent from the enemy list.')
-  if (hit !== null && hit !== 'K' && hit !== ' ' && hit !== '#' && hit !== '@') {
+  if (hit !== null && hit !== 'K' && hit !== ' ' && hit !== '#' && hit !== '@' && !failedNova) {
     throw new Error(`Unexpected torpedo collision with ${hit} at ${hitX},${hitY}.`)
   }
   const damage = enemyIndex >= 0 ? 500 + randomInt(random, 501) : 0
@@ -619,6 +620,8 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
   if (repairDuration > 0) messages.splice(1, 0, 'Torpedo tubes damaged.')
   if (hit === null) {
     messages.push('Torpedo missed.')
+  } else if (failedNova) {
+    messages.push(`Star at ${hitX},${hitY} failed to nova.`)
   } else if (hit === ' ') {
     messages.push('Torpedo disappears into a black hole.')
   } else if (hit === '#') {
