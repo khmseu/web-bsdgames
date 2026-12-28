@@ -299,6 +299,16 @@ test('distress resolves without occupation if the Klingons leave in time', () =>
   assert.equal(game.galaxy[2]![2]!.system, 'Talos IV')
 })
 
+test('short-range scans identify local distress even when its radio report is hidden', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[3]![3]!, { system: 'Talos IV', stars: 1 })
+  game.systemDistresses.push({ quadrant: [3, 3], system: 'Talos IV', nextAt: game.stardate + 5, occupied: false, reported: false })
+  assert.match(command(game, 'srscan'), /Distressed Starsystem Talos IV/)
+  assert.match(command(game, 'computer distresslist'), /No known distress/)
+  game.deviceRepairs.shortScan = game.stardate + 1
+  assert.match(command(game, 'srscan'), /scanners are damaged/)
+})
+
 test('scheduled attacks threaten and destroy remote starbases without captain penalties', () => {
   const game = openSector()
   Object.assign(game.galaxy[2]![2]!, { stars: 1, system: null, klingons: 1, bases: 1, holes: 0, scanned: 111 })

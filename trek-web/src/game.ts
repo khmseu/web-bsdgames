@@ -289,15 +289,24 @@ export function status(game: Game): string {
   ].join('\n')
 }
 
+export function localSystemStatus(game: Game): string | null {
+  const [x, y] = game.quadrant
+  const system = game.galaxy[x]![y]!.system
+  if (system === null) return null
+  const distressed = game.systemDistresses.some(call => call.quadrant[0] === x && call.quadrant[1] === y)
+  return `${distressed ? 'Distressed ' : ''}Starsystem ${system}`
+}
+
 export function shortScan(game: Game): string {
   if (game.deviceRepairs.shortScan !== null) return 'Short-range scanners are damaged.'
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
   q.scanned = q.stars < 0 ? 1000 : scanValue(q)
+  const system = localSystemStatus(game)
   return [
     'Short range sensor scan',
     '  0 1 2 3 4 5 6 7 8 9',
     ...game.sectors.map((row, i) => `${i} ${row.join(' ')}`),
-    ...(q.system ? [`Starsystem ${q.system}`] : []),
+    ...(system ? [system] : []),
     ...(game.showScanStatus ? [status(game)] : []),
   ].join('\n')
 }

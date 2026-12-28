@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { chartCell, command, condition, knownBaseAttacks, knownSystemDistresses, lossDescription, newGame, shortScan } from './game'
+import { chartCell, command, condition, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, newGame, shortScan } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
@@ -9,6 +9,7 @@ const skill = ref<Skill>('novice')
 const game = ref<Game | null>(null)
 const distressCalls = computed(() => game.value ? knownBaseAttacks(game.value) : [])
 const systemCalls = computed(() => game.value ? knownSystemDistresses(game.value) : [])
+const localSystem = computed(() => game.value ? localSystemStatus(game.value) : null)
 const input = ref('')
 const commandHistory = ref<string[]>([])
 const historyIndex = ref<number | null>(null)
@@ -243,6 +244,7 @@ function destruct() {
             </div>
           </div>
           <p v-else class="notice">Short-range scanners are damaged. Use a visual scan to inspect adjacent sectors.</p>
+          <p v-if="game.deviceRepairs.shortScan === null && localSystem">{{ localSystem }}</p>
           <p class="legend">E Enterprise &nbsp; K Klingon &nbsp; # Starbase &nbsp; @ System &nbsp; * Star &nbsp; ○ Black hole</p>
           <form class="navigation-form" @submit.prevent="run(`visual ${visualDirection}`)">
             <label>Visual scan direction
