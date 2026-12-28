@@ -38,7 +38,7 @@ Imports reject Klingon power values inconsistent with the mission difficulty.
 They also reject energy above the current ship's capacity.
 Inhabited systems and queued system-loss reports must use recognized names;
 inhabited systems cannot appear twice.
-Queued system-loss reports cannot name a system that still exists.
+Queued system-loss reports must refer to a destroyed system in a supernova quadrant.
 Destroyed-system counts must be consistent with the number still inhabited.
 Starbase destruction counts must fit the maximum for the chosen skill level.
 Remaining and destroyed stars cannot exceed the galaxy's initial maximum.

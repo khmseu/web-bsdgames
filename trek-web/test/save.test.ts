@@ -403,15 +403,21 @@ test('saves reject Klingon populations above the original global limit', () => {
 test('queued system-loss notices round-trip and migrate older saves', () => {
   const game = newGame('short', 'novice', seeded(7))
   const target = game.galaxy.flatMap((row, x) => row.map((q, y) => ({ q, x, y })))
-    .find(({ q, x, y }) => q.system !== null && (x !== game.quadrant[0] || y !== game.quadrant[1]))!
+    .find(({ q, x, y }) => q.system !== null && !q.bases && !q.klingons &&
+      (x !== game.quadrant[0] || y !== game.quadrant[1]))!
   const system = target.q.system!
   target.q.system = null
+  target.q.stars = -1
+  target.q.holes = 0
   game.pendingSystemLosses.push({ quadrant: [target.x, target.y], system })
   assert.deepEqual(parseMission(serializeMission(game)), game)
   const invalid = JSON.parse(serializeMission(game))
   invalid.game.pendingSystemLosses[0].system = 'Unknown system'
   assert.throws(() => parseMission(JSON.stringify(invalid)), SaveError)
   invalid.game.pendingSystemLosses[0].system = game.galaxy.flat().find(q => q.system !== null)!.system
+  assert.throws(() => parseMission(JSON.stringify(invalid)), SaveError)
+  invalid.game.pendingSystemLosses[0].system = system
+  invalid.game.galaxy[target.x][target.y].stars = 1
   assert.throws(() => parseMission(JSON.stringify(invalid)), SaveError)
   const old = JSON.parse(serializeMission(game))
   old.version = 13

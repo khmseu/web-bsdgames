@@ -132,7 +132,8 @@ function consistent(game: Game): boolean {
   if (new Set(game.pendingSystemLosses.map(loss => loss.quadrant.join(','))).size !== game.pendingSystemLosses.length ||
       new Set(game.pendingSystemLosses.map(loss => loss.system)).size !== game.pendingSystemLosses.length ||
       game.pendingSystemLosses.some(loss => systems.includes(loss.system) ||
-        game.galaxy[loss.quadrant[0]]![loss.quadrant[1]]!.system !== null)) return false
+        game.galaxy[loss.quadrant[0]]![loss.quadrant[1]]!.system !== null ||
+        game.galaxy[loss.quadrant[0]]![loss.quadrant[1]]!.stars !== -1)) return false
   if (new Set(game.pendingBaseLosses.map(location => location.join(','))).size !== game.pendingBaseLosses.length ||
       game.pendingBaseLosses.some(([x, y]) => game.galaxy[x]![y]!.bases !== 0)) return false
   if (quadrant.klingons !== game.enemies.length || cells.filter(cell => cell === 'K').length !== game.enemies.length ||
