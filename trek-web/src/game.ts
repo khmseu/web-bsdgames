@@ -997,14 +997,21 @@ function advanceSystemDistress(game: Game, call: SystemDistress, random: () => n
 }
 
 function randomSupernova(game: Game, random: () => number): string[] {
-  let qx: number
-  let qy: number
-  let q: Quadrant
-  do {
+  let qx = 0
+  let qy = 0
+  let q = game.galaxy[qx]![qy]!
+  for (let attempt = 0; attempt < 100; attempt++) {
     qx = randomInt(random, 8)
     qy = randomInt(random, 8)
     q = game.galaxy[qx]![qy]!
-  } while (q.stars <= 0)
+    if (q.stars > 0) break
+  }
+  if (q.stars <= 0) {
+    qx = game.galaxy.findIndex(row => row.some(quadrant => quadrant.stars > 0))
+    if (qx < 0) return []
+    qy = game.galaxy[qx]!.findIndex(quadrant => quadrant.stars > 0)
+    q = game.galaxy[qx]![qy]!
+  }
   const local = qx === game.quadrant[0] && qy === game.quadrant[1]
   const messages: string[] = []
   if (local) {

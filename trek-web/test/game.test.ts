@@ -91,6 +91,22 @@ test('new missions schedule random events with the original exponential delays',
       assert.ok(Math.abs(game.timeLeft - 15.25) < 1e-9)
     })
 
+    test('scheduled supernovas handle repeated random choices and galaxies without stars', () => {
+      const game = openSector()
+      for (const q of game.galaxy.flat()) q.stars = 0
+      game.galaxy[7]![7]!.stars = 1
+      game.supernovaAt = game.stardate + 0.01
+      assert.match(command(game, 'rest 0.1', () => 0), /supernova in quadrant 7,7/)
+      assert.equal(game.galaxy[7]![7]!.stars, -1)
+      assert.equal(game.supernovaAt, null)
+
+      const empty = openSector()
+      for (const q of empty.galaxy.flat()) q.stars = 0
+      empty.supernovaAt = empty.stardate + 0.01
+      assert.match(command(empty, 'rest 0.1', () => 0), /Rested/)
+      assert.equal(empty.supernovaAt, null)
+    })
+
     test('supernova reports depend on whether the radio is repaired before the event', () => {
       for (const [repairDelay, reported] of [[0.1, true], [0.4, false]] as const) {
         const game = openSector()
