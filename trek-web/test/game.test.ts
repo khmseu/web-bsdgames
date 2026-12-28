@@ -69,6 +69,15 @@ test('status reports reproducible mission settings, including unknown legacy val
   assert.doesNotMatch(command(newGame('short', 'novice', seeded(1)), 'status'), /Mission seed/)
 })
 
+test('dump directs engine users to browser export without changing mission state', () => {
+  const game = newGame('short', 'novice', seeded(1))
+  const before = structuredClone(game)
+  assert.match(command(game, 'dump'), /Export mission/)
+  assert.match(command(game, 'dump file'), /Usage: dump/)
+  assert.match(command(game, '?'), /\bdump\b/)
+  assert.deepEqual(game, before)
+})
+
 test('high generated enemy counts follow the original signed-char fallback', () => {
   const next = seeded(99)
   let first = true

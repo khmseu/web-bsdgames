@@ -32,6 +32,8 @@ Delete saved mission removes that browser-local save after confirmation without
 affecting the current mission or exported files.
 Export mission downloads a JSON backup; Import mission restores a compatible
 backup after validation and confirmation. Mission files are limited to 1 MB.
+The `dump` command also starts a JSON export in the browser; it does not write
+the original Trek save format.
 Imports reject Klingon power values inconsistent with the mission difficulty.
 They also reject energy above the current ship's capacity.
 Active missions reject event or repair dates earlier than the current stardate;

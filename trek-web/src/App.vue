@@ -196,7 +196,7 @@ function download(content: string, type: string, name: string) {
 }
 
 function exportMission() {
-  if (!game.value) return
+  if (!game.value) return 'No mission to export.'
   try {
     download(serializeMission(game.value), 'application/json', 'trek-mission.json')
     storageNotice.value = 'Mission export started.'
@@ -204,6 +204,7 @@ function exportMission() {
     if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
     storageNotice.value = `Unable to export mission: ${error.message}`
   }
+  return storageNotice.value
 }
 
 function exportLog() {
@@ -243,7 +244,8 @@ async function importMission(event: Event) {
 function run(value: string) {
   if (!game.value) return
   const previousWarp = game.value.warp
-  log.value.push(`> ${value}`, command(game.value, value))
+  const result = value.trim().toLowerCase() === 'dump' ? exportMission() : command(game.value, value)
+  log.value.push(`> ${value}`, result)
   if (game.value.warp !== previousWarp) warpFactor.value = game.value.warp
 }
 
