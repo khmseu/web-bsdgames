@@ -108,3 +108,12 @@ test('older missions migrate without changing gameplay and damaged devices round
   command(game, 'destruct yes')
   assert.deepEqual(parseMission(serializeMission(game)), game)
 })
+
+test('collision and galactic barrier defeats can be saved', () => {
+  for (const reason of ['crew', 'barrier'] as const) {
+    const game = newGame('short', 'novice', seeded(7))
+    game.lost = reason
+    if (reason === 'crew') game.crew = 0
+    assert.deepEqual(parseMission(serializeMission(game)), game)
+  }
+})

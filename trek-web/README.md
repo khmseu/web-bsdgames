@@ -95,12 +95,14 @@ burst finishes or its tubes are damaged. Bursts use three torpedoes and an angle
 or fall back to a single shot when fewer than three torpedoes remain.
 Warp travel above factor 6 risks engine damage and a shortened trip. Above warp 9,
 time portals, hull implosion, and extensive device damage can occur. Crossing the galactic barrier causes a
-space warp to a random quadrant and delays repairs. Entering a supernova quadrant
+space warp to a random quadrant and delays repairs, unless the computer is
+damaged, in which case the ship is destroyed. Entering a supernova quadrant
 triggers an emergency warp attempt; damaged engines or failure to escape can
 destroy the ship. Enemy attacks during emergency escape are not yet implemented.
-The `ram` command can collide with stars, destroy the final Klingon, or enter a
-black hole. Ramming a base or a non-final Klingon is rejected until the resulting
-casualties and device damage are implemented.
+The `ram` command collides with objects rather than stopping; a damaged computer
+also prevents automatic collision avoidance. Colliding with a base or a
+non-final Klingon causes casualties and device damage. Collisions with stars
+are fatal, while black holes cause a space warp.
 
 The original C sources and documentation are in `../debian-source/bsdgames-2.17/trek/`.
 The code derived from Trek is subject to [LICENSE.trek](./public/LICENSE.trek).

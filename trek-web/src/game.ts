@@ -85,7 +85,7 @@ export interface Game {
   won: boolean
   selfDestructed: boolean
   promotion: string | null
-  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | 'destruct' | 'lifeSupport' | null
+  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | 'star' | 'destruct' | 'lifeSupport' | 'crew' | 'barrier' | null
   warp: number
   showScanStatus: boolean
 }
@@ -436,23 +436,41 @@ function delayRepairs(game: Game, delay: number): void {
   }
 }
 
+const damageOrder: (Device | 'warpRepairAt' | 'torpedoRepairAt' | null)[] = [
+  'warpRepairAt', 'shortScan', 'longScan', 'phasers', 'torpedoRepairAt',
+  'impulse', 'shields', 'computer', 'radio', 'lifeSupport', 'navigation',
+  'cloak', 'transporter', 'shuttle', null, null,
+]
+
+function damageDevice(game: Game, device: typeof damageOrder[number], duration: number): void {
+  if (device === null) return
+  if (device === 'warpRepairAt' || device === 'torpedoRepairAt') {
+    game[device] = (game[device] ?? game.stardate) + duration
+  } else {
+    game.deviceRepairs[device] = (game.deviceRepairs[device] ?? game.stardate) + duration
+  }
+}
+
 function damageAllDevices(game: Game, random: () => number): void {
-  const devices: (Device | 'warpRepairAt' | 'torpedoRepairAt' | null)[] = [
-    'warpRepairAt', 'shortScan', 'longScan', 'phasers', 'torpedoRepairAt',
-    'impulse', 'shields', 'computer', 'radio', 'lifeSupport', 'navigation',
-    'cloak', 'transporter', 'shuttle', null, null,
-  ]
   const factor = Math.log(skills.indexOf(game.skill) + 1.5)
-  for (const device of devices) {
+  for (const device of damageOrder) {
     const duration = (3 * (randomValue(random) + randomValue(random)) + 1) * factor
-    if (device === null) continue
-    if (device === 'warpRepairAt' || device === 'torpedoRepairAt') {
-      game[device] = (game[device] ?? game.stardate) + duration
-    } else {
-      game.deviceRepairs[device] = (game.deviceRepairs[device] ?? game.stardate) + duration
-    }
+    damageDevice(game, device, duration)
   }
   game.shieldsUp = false
+}
+
+function collisionDamage(game: Game, random: () => number): string {
+  const casualties = 10 + randomInt(random, 20 * (skills.indexOf(game.skill) + 1))
+  game.casualties += casualties
+  game.crew = Math.max(0, game.crew - casualties)
+  const factor = Math.log(skills.indexOf(game.skill) + 1.5)
+  for (const device of damageOrder) {
+    if (randomInt(random, 100) < 20) continue
+    damageDevice(game, device, (2.5 * (randomValue(random) + randomValue(random)) + 1) * factor)
+  }
+  game.shieldsUp = false
+  return `Enterprise heavily damaged; ${casualties} casualties. Shields knocked down.`
 }
 
 function damageReport(game: Game): string {
@@ -500,6 +518,7 @@ export function lossDescription(reason: NonNullable<Game['lost']>): string {
   if (reason === 'star') return 'destroyed in a star collision'
   if (reason === 'destruct') return 'self-destruct sequence completed'
   if (reason === 'lifeSupport') return 'life support reserves exhausted'
+  if (reason === 'barrier') return 'destroyed crossing the galactic barrier'
   if (reason === 'nova' || reason === 'supernova') return `destroyed by a ${reason}`
   return `ran out of ${reason}`
 }
@@ -1023,6 +1042,8 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     distance *= fraction
     warpDamage = (fraction + 1) * game.warp * (randomValue(random) + 0.25) * 0.2
   }
+  if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
+  const messages = warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []
   let angle = course * 0.0174532925
   if (game.deviceRepairs.navigation !== null) angle += 0.75 * (randomValue(random) - 0.5)
   else if (game.navigationUncalibrated) angle += 1.5 * (randomValue(random) - 0.5)
@@ -1050,6 +1071,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
       const absoluteX = targetX < 0 ? -1 : Math.floor(targetX + 0.5)
       const absoluteY = targetY < 0 ? -1 : Math.floor(targetY + 0.5)
       if (absoluteX < 0 || absoluteX >= 80 || absoluteY < 0 || absoluteY >= 80) {
+        if (game.deviceRepairs.computer !== null) return [...messages, lose(game, 'barrier')].join('\n')
         quadrant = [randomInt(random, 8), randomInt(random, 8)]
         sector = [randomInt(random, 10), randomInt(random, 10)]
         spaceWarpDelay = 1.5 * randomValue(random)
@@ -1064,25 +1086,28 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     const iy = Math.trunc(y)
     const cell = game.sectors[ix]![iy]
     if (cell !== '.' && (ix !== startX || iy !== startY)) {
-      if (!ram && game.deviceRepairs.computer !== null) return 'Collision with a damaged computer is not yet implemented; no travel occurred.'
-      if (ram && (cell === '*' || cell === '@')) {
-        if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
-        return [...(warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []), lose(game, 'star')].join('\n')
-      }
-      if (ram && cell === 'K') {
+      const colliding = ram || game.deviceRepairs.computer !== null
+      if (colliding && (cell === '*' || cell === '@')) return [...messages, lose(game, 'star')].join('\n')
+      if (colliding && cell === 'K') {
         const index = game.enemies.findIndex(enemy => enemy.x === ix && enemy.y === iy)
         if (index < 0) throw new Error('Rammed Klingon is absent from the enemy list.')
-        if (game.klingons !== 1) return 'Ramming a Klingon before the last one is not yet implemented; no travel occurred.'
-        if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
-        return [...(warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []), `Enterprise rams Klingon at ${ix},${iy}.`, ...destroyKlingon(game, index)].join('\n')
+        messages.push(`Enterprise rams Klingon at ${ix},${iy}.`, ...destroyKlingon(game, index))
+        if (game.won) return messages.join('\n')
       }
-      if (ram && cell === '#') return 'Ramming a starbase is not yet implemented; no travel occurred.'
-      if (ram && cell === ' ') {
+      if (colliding && cell === '#') {
+        messages.push(destroyBase(game, ix, iy, game.deviceRepairs.navigation === null))
+      }
+      if (colliding && cell === ' ') {
         quadrant = [randomInt(random, 8), randomInt(random, 8)]
         sector = [randomInt(random, 10), randomInt(random, 10)]
         spaceWarpDelay = 1.5 * randomValue(random)
         throughHole = true
         crossed = true
+        break
+      }
+      if (colliding) {
+        messages.push(collisionDamage(game, random))
+        sector = [ix, iy]
         break
       }
       sector = [Math.trunc(x - dx), Math.trunc(y - dy)]
@@ -1113,8 +1138,6 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   }
   game.sector = sector
   sortEnemies(game.enemies, sector)
-  if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
-  const messages = warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []
   if (spaceWarpDelay !== null) {
     messages.push(throughHole ? 'Enterprise falls into a black hole; space warp entered.' : 'Galactic barrier avoided; space warp entered.')
     delayRepairs(game, spaceWarpDelay)
@@ -1151,6 +1174,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   if (outOfTime) messages.push(lose(game, 'time'))
   else if (game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
   else if (game.energy <= 0) messages.push(lose(game, 'energy'))
+  else if (game.crew <= 0) messages.push(lose(game, 'crew'))
   else if (!emergency && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
     messages.push(emergencyOverride(game, random))
   }

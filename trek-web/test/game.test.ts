@@ -369,20 +369,57 @@ test('ramming a star loses immediately and ramming the last Klingon wins', () =>
   assert.equal(game.klingons, 0)
 })
 
-test('ramming a black hole causes a space warp; unsupported rams do not move', () => {
+test('ramming a black hole causes a space warp', () => {
   const game = openSector()
   game.sectors[4]![6] = ' '
   Object.assign(game.galaxy[2]![2]!, { stars: 0, klingons: 0, bases: 0, system: null, holes: 0 })
   assert.match(command(game, 'ram 90 0.2', values(0.25, 0.25, 0.4, 0.5, 0.4)), /falls into a black hole[\s\S]*arrived/)
   assert.deepEqual(game.quadrant, [2, 2])
   assert.deepEqual(game.sector, [4, 5])
-  for (const cell of ['K', '#'] as const) {
-    const blocked = combatSector()
-    if (cell === '#') blocked.sectors[4]![6] = '#'
-    const before = structuredClone(blocked)
-    assert.match(command(blocked, 'ram 90 0.2'), /not yet implemented; no travel occurred/)
-    assert.deepEqual(blocked, before)
+})
+
+test('ramming a non-final Klingon causes casualties and damage before movement completes', () => {
+  const game = combatSector()
+  const start = game.stardate
+  const result = command(game, 'ram 90 0.2', values(0.5, 0.5, 0.5, 0.5, ...Array(15).fill(0)))
+  assert.match(result, /rams Klingon[\s\S]*20 casualties[\s\S]*arrived/)
+  assert.equal(game.klingons, 1)
+  assert.equal(game.crew, 367)
+  assert.equal(game.casualties, 20)
+  assert.equal(game.shieldsUp, false)
+  assert.deepEqual(game.sector, [4, 6])
+  assert.ok(Math.abs(game.stardate - start - 0.04) < 1e-9)
+  assert.ok(Math.abs(game.warpRepairAt! - start - 3.5 * Math.log(1.5)) < 1e-9)
+})
+
+test('ramming a base penalizes the captain unless navigation is damaged', () => {
+  for (const damaged of [false, true]) {
+    const game = openSector()
+    addCurrentBase(game)
+    game.sectors[4]![6] = '#'
+    if (damaged) game.deviceRepairs.navigation = game.stardate + 2
+    const rolls = [...(damaged ? [0.5] : []), 0, ...Array(16).fill(0)]
+    assert.match(command(game, 'ram 90 0.1', values(...rolls)), /Starbase.*destroyed[\s\S]*10 casualties/)
+    assert.equal(game.basesDestroyed, damaged ? 0 : 1)
+    assert.equal(game.galaxy[3]![3]!.bases, 0)
+    assert.deepEqual(game.sector, [4, 6])
   }
+})
+
+test('collision casualties can exhaust the crew', () => {
+  const game = combatSector()
+  game.crew = 5
+  assert.match(command(game, 'ram 90 0.1', values(0, ...Array(16).fill(0))), /ran out of crew/)
+  assert.equal(game.crew, 0)
+  assert.equal(game.lost, 'crew')
+})
+
+test('collision damage extends warp damage incurred earlier in the same move', () => {
+  const game = combatSector()
+  game.warp = 7
+  const start = game.stardate
+  command(game, 'ram 90 0.3', values(0, 0.5, 0.5, 0, 0.5, 0.5, 0.5, ...Array(15).fill(0)))
+  assert.ok(Math.abs(game.warpRepairAt! - start - 1.575 - 3.5 * Math.log(1.5)) < 1e-9)
 })
 
 test('navigation rejects invalid actions without changing game state', () => {
@@ -474,13 +511,26 @@ test('extreme warp can implode the ship or damage its devices', () => {
   assert.match(command(damaged, 'computer chart'), /damaged/)
 })
 
-test('navigation reports unsupported collisions when the computer is damaged', () => {
+test('a damaged computer causes unavoidable collisions and barrier destruction', () => {
   const game = openSector()
   game.deviceRepairs.computer = game.stardate + 1
   game.sectors[4]![6] = '*'
-  const before = structuredClone(game)
-  assert.match(command(game, 'move 90 0.1'), /damaged computer.*no travel occurred/)
-  assert.deepEqual(game, before)
+  assert.match(command(game, 'move 90 0.1'), /destroyed in a star collision/)
+  assert.equal(game.lost, 'star')
+
+  const enemy = combatSector()
+  enemy.deviceRepairs.computer = enemy.stardate + 2
+  assert.match(command(enemy, 'move 90 0.1', values(0, ...Array(16).fill(0))), /rams Klingon[\s\S]*10 casualties/)
+  assert.deepEqual(enemy.sector, [4, 6])
+
+  const barrier = openSector()
+  barrier.quadrant = [3, 7]
+  barrier.sectors[4]![5] = '.'
+  barrier.sector = [4, 9]
+  barrier.sectors[4]![9] = 'E'
+  barrier.deviceRepairs.computer = barrier.stardate + 1
+  assert.match(command(barrier, 'move 90 0.3'), /destroyed crossing the galactic barrier/)
+  assert.equal(barrier.lost, 'barrier')
 })
 
 test('navigation warnings honor the rounded 85 percent threshold', () => {
