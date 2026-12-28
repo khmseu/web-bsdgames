@@ -105,6 +105,7 @@ function consistent(game: Game): boolean {
       : q.klingons + q.bases + q.holes + q.stars + 1 > 100 || q.system !== null && q.stars === 0,
   )) return false
   if (game.docked && (game.shieldsUp || game.cloaked)) return false
+  if (game.shieldsUp && game.deviceRepairs.shields !== null) return false
   if (game.docked && !game.sectors.some((row, x) =>
     Math.abs(x - sx) <= 1 && row.some((cell, y) => Math.abs(y - sy) <= 1 && cell === '#'),
   )) return false

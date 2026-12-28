@@ -317,6 +317,16 @@ test('mission imports reject impossible navigation and active mission states', (
   assert.throws(() => parseMission(JSON.stringify(overflowing)), /invalid/)
 })
 
+test('mission imports reject raised shields with damaged controls', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const saved = JSON.parse(serializeMission(game))
+  saved.game.deviceRepairs.shields = game.stardate + 1
+  saved.game.shieldsUp = true
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  saved.game.shieldsUp = false
+  assert.doesNotThrow(() => parseMission(JSON.stringify(saved)))
+})
+
 test('older missions migrate without changing gameplay and damaged devices round-trip', () => {
   const game = newGame('short', 'novice', seeded(7))
   const old = JSON.parse(serializeMission(game))
