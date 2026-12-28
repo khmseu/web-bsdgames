@@ -265,9 +265,9 @@ test('crossing a quadrant initializes its sectors and respects the galactic barr
 
 test('navigation rejects unsupported and invalid actions without changing game state', () => {
   const game = openSector()
-  assert.match(command(game, 'warp 10'), /above warp 9/)
+  assert.match(command(game, 'warp 10'), /Extreme warp events may be unsupported/)
   const before = structuredClone(game)
-  assert.match(command(game, 'move 90 1'), /not yet implemented/)
+  assert.match(command(game, 'move 90 0.1', values(0.99, 0, 0.8)), /not yet implemented/)
   assert.match(command(game, 'impulse 361 1'), /Course must/)
   assert.match(command(game, 'move 90 -1'), /distance must/)
   assert.match(command(game, 'warp 11'), /between 1 and 10/)
@@ -310,6 +310,41 @@ test('warp repairs reschedule at bases and respect mission time defeat', () => {
   assert.match(result, /torpedo tube repairs complete[\s\S]*ran out of time/)
   assert.doesNotMatch(result, /warp engine repairs complete/)
   assert.notEqual(game.warpRepairAt, null)
+})
+
+test('warp above nine can travel normally or enter a positive time portal', () => {
+  const normal = openSector()
+  normal.warp = 10
+  assert.match(command(normal, 'move 90 0.1', values(0.99, 0.1)), /equilibrium restored[\s\S]*arrived/)
+  assert.deepEqual(normal.sector, [4, 6])
+
+  const portal = openSector()
+  portal.warp = 10
+  portal.torpedoRepairAt = portal.stardate + 1
+  const date = portal.stardate
+  const time = portal.timeLeft
+  const result = command(portal, 'move 90 0.2', values(0.99, 0, 0.69, 0.5))
+  assert.match(result, /Positive time portal entered/)
+  assert.ok(Math.abs(portal.stardate - date - 0.62) < 1e-9)
+  assert.ok(Math.abs(portal.timeLeft - time + 0.02) < 1e-9)
+  assert.ok(Math.abs(portal.torpedoRepairAt! - date - 1.6) < 1e-9)
+})
+
+test('extreme warp implosion ends the mission but unimplemented damage rolls back travel', () => {
+  const fatal = openSector()
+  fatal.warp = 10
+  const date = fatal.stardate
+  const result = command(fatal, 'move 90 0.2', values(0.99, 0, 0.70))
+  assert.match(result, /hull imploded[\s\S]*Penalty for getting killed/)
+  assert.deepEqual(fatal.sector, [4, 7])
+  assert.equal(fatal.stardate, date)
+  assert.equal(fatal.lost, 'warp')
+
+  const unsupported = openSector()
+  unsupported.warp = 10
+  const before = structuredClone(unsupported)
+  assert.match(command(unsupported, 'move 90 0.4', values(0, 0.5, 0.5, 0, 0.8)), /no travel occurred/)
+  assert.deepEqual(unsupported, before)
 })
 
 test('navigation warnings honor the rounded 85 percent threshold', () => {
@@ -653,7 +688,7 @@ test('computer moves validate coordinates and honor navigation warnings and canc
   assert.match(command(docked, 'c move /4,7'), /docked/)
   docked.docked = false
   docked.warp = 10
-  assert.match(command(docked, 'c move /4,7'), /above factor 9/)
+  assert.match(command(docked, 'c move /4,7', values(0.99, 0, 0.8)), /not yet implemented/)
 })
 
 test('computer moves can cross into a target quadrant', () => {

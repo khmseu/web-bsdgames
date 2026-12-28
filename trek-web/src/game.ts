@@ -56,7 +56,7 @@ export interface Game {
   captivesDelivered: number
   won: boolean
   promotion: string | null
-  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | null
+  lost: 'energy' | 'time' | 'nova' | 'supernova' | 'rematerialization' | 'warp' | null
   warp: number
   showScanStatus: boolean
 }
@@ -425,6 +425,7 @@ function lose(game: Game, reason: NonNullable<Game['lost']>): string {
 
 export function lossDescription(reason: NonNullable<Game['lost']>): string {
   if (reason === 'rematerialization') return 'could not be rematerialized'
+  if (reason === 'warp') return 'ship hull imploded at high warp'
   if (reason === 'nova' || reason === 'supernova') return `destroyed by a ${reason}`
   return `ran out of ${reason}`
 }
@@ -874,13 +875,40 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
   return messages.join('\n')
 }
 
+const unsupportedWarpDamage = Symbol('unsupported warp damage')
+
 function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number): string {
+  if (engine !== 'warp' || game.warp <= 9) {
+    const result = navigateResolved(game, engine, course, distance, confirmed, random)
+    if (result === unsupportedWarpDamage) throw new Error('Unexpected extreme-warp outcome.')
+    return result
+  }
+  const preview: Game = {
+    ...game,
+    galaxy: game.galaxy.map(row => row.map(q => ({ ...q }))),
+    baseLocations: game.baseLocations.map(location => [...location]),
+    sectors: game.sectors.map(row => [...row]),
+    enemies: game.enemies.map(enemy => ({ ...enemy })),
+  }
+  const rolls: number[] = []
+  const outcome = navigateResolved(preview, engine, course, distance, confirmed, () => {
+    const value = randomValue(random)
+    rolls.push(value)
+    return value
+  })
+  if (outcome === unsupportedWarpDamage) return 'Extreme warp damage is not yet implemented; no travel occurred.'
+  let index = 0
+  const result = navigateResolved(game, engine, course, distance, confirmed, () => rolls[index++]!)
+  if (result === unsupportedWarpDamage || index !== rolls.length) throw new Error('Warp replay did not match its preview.')
+  return result
+}
+
+function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number, distance: number, confirmed: boolean, random: () => number): string | typeof unsupportedWarpDamage {
   if (game.docked) return 'Enterprise is docked. Undock before moving.'
   if (!Number.isInteger(course) || course < 0 || course > 360 || !Number.isFinite(distance) || distance <= 0 || distance > 15) {
     return 'Course must be an integer from 0 to 360; distance must be greater than 0 and at most 15 quadrants.'
   }
   if (engine === 'warp' && game.warpRepairAt !== null) return 'Warp engines are damaged.'
-  if (engine === 'warp' && game.warp > 9) return 'Warp travel above factor 9 is not yet implemented.'
   const speed = engine === 'warp' ? game.warp ** 2 / 10 : 0.095
   const estimatedPower = engine === 'warp' ? (distance + 0.05) * game.warp ** 3 : Math.trunc(20 + 100 * distance)
   const energyPercent = Math.floor(100 * estimatedPower / game.energy + 0.5)
@@ -961,12 +989,28 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
   game.energy = energy
   if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
   const prefix = stopped ? 'Computer reports navigation error; Enterprise stopped' : 'Enterprise arrived'
+  const messages = warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []
+  if (engine === 'warp' && game.warp > 9) {
+    if (randomInt(random, 100) >= 100 * traveled) {
+      messages.push('High-warp equilibrium restored.')
+    } else {
+      const event = randomInt(random, 100)
+      if (event < 70) {
+        const jump = (game.warp - 8) * traveled * (randomValue(random) + 1)
+        game.stardate += jump
+        if (game.torpedoRepairAt !== null) game.torpedoRepairAt += jump
+        if (game.warpRepairAt !== null) game.warpRepairAt += jump
+        messages.push(`Positive time portal entered; stardate ${game.stardate.toFixed(2)}.`)
+      } else if (event < 80) {
+        messages.push(lose(game, 'warp'))
+        return messages.join('\n')
+      } else {
+        return unsupportedWarpDamage
+      }
+    }
+  }
   const { outOfTime, repaired } = advanceTime(game, elapsed)
-  const messages = [
-    ...(warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []),
-    `${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`,
-    ...repaired,
-  ]
+  messages.push(`${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`, ...repaired)
   if (outOfTime) messages.push(lose(game, 'time'))
   else if (game.energy <= 0) messages.push(lose(game, 'energy'))
   return messages.join('\n')
@@ -1044,7 +1088,7 @@ export function command(game: Game, input: string, random = Math.random): string
     const factor = Number(args[0])
     if (factor < 1 || factor > 10) return 'Warp factor must be between 1 and 10.'
     game.warp = factor
-    return `Warp factor set to ${factor.toFixed(1)}.${factor > 9 ? ' Travel above warp 9 is not yet implemented.' : ''}`
+    return `Warp factor set to ${factor.toFixed(1)}.${factor > 9 ? ' Extreme warp events may be unsupported.' : ''}`
   }
   if (matches('m', 'move') || matches('i', 'impulse')) {
     if (args.length < 2 || args.length > 3 || args.slice(0, 2).some(arg => arg === '' || !Number.isFinite(Number(arg))) ||
