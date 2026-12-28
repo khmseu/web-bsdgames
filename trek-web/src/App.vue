@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { chartCell, command, condition, knownBaseAttacks, lossDescription, newGame, shortScan } from './game'
+import { chartCell, command, condition, knownBaseAttacks, knownSystemDistresses, lossDescription, newGame, shortScan } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
@@ -8,6 +8,7 @@ const length = ref<Length>('short')
 const skill = ref<Skill>('novice')
 const game = ref<Game | null>(null)
 const distressCalls = computed(() => game.value ? knownBaseAttacks(game.value) : [])
+const systemCalls = computed(() => game.value ? knownSystemDistresses(game.value) : [])
 const input = ref('')
 const commandHistory = ref<string[]>([])
 const historyIndex = ref<number | null>(null)
@@ -325,9 +326,12 @@ function destruct() {
         <h2 id="distress-title">Distress calls</h2>
         <p v-if="game.deviceRepairs.computer !== null" class="notice">Computer is damaged; distress calls are unavailable.</p>
         <template v-else>
-          <ul v-if="distressCalls.length">
+          <ul v-if="distressCalls.length || systemCalls.length">
             <li v-for="attack in distressCalls" :key="attack.quadrant.join(',')">
               Starbase under attack in quadrant {{ attack.quadrant.join(',') }}
+            </li>
+            <li v-for="call in systemCalls" :key="`system-${call.quadrant.join(',')}`">
+              Starsystem {{ call.system }} in quadrant {{ call.quadrant.join(',') }} is distressed
             </li>
           </ul>
           <p v-else>No known distress calls are active.</p>

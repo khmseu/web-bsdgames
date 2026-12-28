@@ -91,7 +91,7 @@ corresponding checkbox to stop when a new starbase distress call arrives or
 radio repairs reveal an active call. The distress panel shows known calls and
 can log them through the computer; it is unavailable while the computer is damaged.
 Inhabited systems can also come under attack and lose contact if Klingons remain;
-known system calls appear in the computer distress list. Hidden calls are
+known system calls appear in the computer distress list and dashboard. Hidden calls are
 delivered on docking or radio repair; distress cancellations caused by remote
 supernovas are also queued while the radio is damaged. Occupied systems can produce additional
 Klingons, reducing the time remaining for the mission.
