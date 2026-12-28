@@ -248,21 +248,24 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
       }
     }),
   )
-  const pickQuadrant = () => galaxy[randomInt(random, 8)]![randomInt(random, 8)]!
+  function pickQuadrant(accept: (quadrant: Quadrant) => boolean): [number, number] {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const x = randomInt(random, 8)
+      const y = randomInt(random, 8)
+      if (accept(galaxy[x]![y]!)) return [x, y]
+    }
+    const x = galaxy.findIndex(row => row.some(accept))
+    if (x < 0) throw new Error('No suitable quadrant is available.')
+    return [x, galaxy[x]!.findIndex(accept)]
+  }
   for (const system of systems) {
-    let q = pickQuadrant()
-    while (q.system !== null) q = pickQuadrant()
-    q.system = system
+    const [x, y] = pickQuadrant(q => q.system === null)
+    galaxy[x]![y]!.system = system
   }
   let quadrant: [number, number] = [0, 0]
   const baseLocations: [number, number][] = []
   for (let i = 0; i < baseCount; i++) {
-    let x = randomInt(random, 8)
-    let y = randomInt(random, 8)
-    while (galaxy[x]![y]!.bases) {
-      x = randomInt(random, 8)
-      y = randomInt(random, 8)
-    }
+    const [x, y] = pickQuadrant(q => q.bases === 0)
     const q = galaxy[x]![y]!
     q.bases = 1
     q.scanned = 1001
@@ -272,9 +275,8 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   let remaining = klingons
   while (remaining > 0) {
     const group = Math.min(randomInt(random, 4) + 1, remaining)
-    let q = pickQuadrant()
-    while (q.klingons + group > 9) q = pickQuadrant()
-    q.klingons += group
+    const [x, y] = pickQuadrant(q => q.klingons + group <= 9)
+    galaxy[x]![y]!.klingons += group
     remaining -= group
   }
   const current = galaxy[quadrant[0]]![quadrant[1]]!

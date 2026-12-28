@@ -34,6 +34,13 @@ test('a saved mission round-trips and remains playable', () => {
   assert.ok(loaded.stardate > game.stardate)
 })
 
+test('mission setup completes and saves with repeated random choices', () => {
+  const game = newGame('long', 'impossible', () => 0)
+  assert.equal(game.galaxy.flat().filter(q => q.system !== null).length, 31)
+  assert.equal(game.galaxy.flat().reduce((sum, q) => sum + q.klingons, 0), game.klingons)
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+})
+
 test('termination persists and older missions remain active', () => {
   const game = newGame('short', 'novice', seeded(7))
   const previous = JSON.parse(serializeMission(game))
