@@ -547,11 +547,12 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
     const dy = game.sector[1] - y
     if (dx * dx + dy * dy <= 2) return { supported: true, messages: [`Supernova at ${x},${y}.`, lose(game, 'supernova')] }
     const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
-    if (q.klingons !== game.klingons || game.klingons <= 0) return { supported: false, messages: [] }
     const messages = [`Supernova at ${x},${y}.`]
     q.scanned = 1000
     game.starsDestroyed += q.stars
     game.klingonsKilled += q.klingons
+    const previousKlingons = game.klingons
+    game.klingons -= q.klingons
     if (q.bases) {
       const baseX = game.sectors.findIndex(row => row.includes('#'))
       const baseY = baseX < 0 ? -1 : game.sectors[baseX]!.indexOf('#')
@@ -562,12 +563,12 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
     q.klingons = 0
     q.holes = 0
     q.system = null
-    game.klingons = 0
     game.enemies = []
     for (const row of game.sectors) {
       for (let i = 0; i < row.length; i++) if (row[i] !== 'E') row[i] = '.'
     }
-    messages.push(...win(game))
+    if (game.klingons === 0) messages.push(...win(game))
+    else game.timeLeft *= previousKlingons / game.klingons
     return { supported: true, messages }
   }
   const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
@@ -599,7 +600,7 @@ function resolveNova(game: Game, x: number, y: number, random: () => number): { 
         if (!next.supported) return next
         messages.push(...next.messages)
       }
-      if (game.won || game.lost) return { supported: true, messages }
+      if (game.won || game.lost || q.stars < 0) return { supported: true, messages }
     }
   }
   return { supported: true, messages }
@@ -880,8 +881,14 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
     return 'Torpedo burst angle must be an integer from 1 to 15.'
   }
   if (game.torpedoes <= 0) return 'All photon torpedoes expended.'
-  if (spread === null) return fireTorpedo(game, course, random).text
-  if (game.torpedoes < 3) return `No-burst mode selected: fewer than three torpedoes available.\n${fireTorpedo(game, course, random).text}`
+  function finish(messages: string[]): string {
+    if (!game.won && !game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
+      messages.push(emergencyOverride(game, random))
+    }
+    return messages.join('\n')
+  }
+  if (spread === null) return finish([fireTorpedo(game, course, random).text])
+  if (game.torpedoes < 3) return finish(['No-burst mode selected: fewer than three torpedoes available.', fireTorpedo(game, course, random).text])
 
   const messages: string[] = []
   for (let i = 0; i < 3; i++) {
@@ -892,12 +899,16 @@ function fireTorpedoes(game: Game, course: number, spread: number | null, random
       break
     }
     if (game.won || game.lost) break
+    if (game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) {
+      messages.push('Burst stopped: emergency escape required.')
+      break
+    }
     if (game.torpedoRepairAt !== null) {
       messages.push('Burst stopped: torpedo tubes damaged.')
       break
     }
   }
-  return messages.join('\n')
+  return finish(messages)
 }
 
 const unsupportedWarpDamage = Symbol('unsupported warp damage')

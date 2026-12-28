@@ -1209,12 +1209,8 @@ test('raised shields increase the random torpedo course deviation', () => {
   assert.equal(shieldsDown.enemies.length, 0)
 })
 
-test('torpedoes reject unimplemented effects without changing game state', () => {
+test('torpedoes reject malformed input without changing game state', () => {
   const game = openSector()
-  game.sectors[4]![7] = '*'
-  const beforeCollision = structuredClone(game)
-  assert.match(command(game, 't 90 no', values(0.5, 0.5, 0.15, 0)), /collision.*not yet implemented/)
-  assert.deepEqual(game, beforeCollision)
   const before = structuredClone(game)
   assert.match(command(game, 't 90 yes'), /Usage/)
   assert.match(command(game, 't 361 no'), /course.*integer/)
@@ -1282,7 +1278,7 @@ test('damaging misfire and base destruction reschedule repair when forced to und
   assert.ok(Math.abs(game.torpedoRepairAt! - game.stardate - 3.8) < 1e-9)
 })
 
-test('tube repair events honor time defeat and unsupported star collisions', () => {
+test('tube repair events honor time defeat and supernova collisions', () => {
   const beforeDeadline = openSector()
   beforeDeadline.torpedoRepairAt = beforeDeadline.stardate + 0.5
   beforeDeadline.timeLeft = 1
@@ -1297,10 +1293,13 @@ test('tube repair events honor time defeat and unsupported star collisions', () 
 
   const collision = openSector()
   collision.shieldsUp = false
+  Object.assign(collision.galaxy[3]![3]!, { stars: 1, system: null, klingons: 0, bases: 0, holes: 0 })
+  Object.assign(collision.galaxy[3]![4]!, { stars: 0, system: null, klingons: 0, bases: 0, holes: 0 })
   collision.sectors[6]![7] = '*'
-  const before = structuredClone(collision)
-  assert.match(command(collision, 't 90', values(0.99, 0.99, 0.5, 0, 0.5, 0.15, 0)), /collision.*not yet implemented/)
-  assert.deepEqual(collision, before)
+  const result = command(collision, 't 90', values(0.99, 0.99, 0.5, 0, 0.5, 0.15, 0, 0.5, 0.25, 0.99))
+  assert.match(result, /tubes damaged[\s\S]*Supernova[\s\S]*emergency override/)
+  assert.notEqual(collision.torpedoRepairAt, null)
+  assert.equal(collision.torpedoes, 9)
 })
 
 test('non-damaging torpedo misfires amplify positive and negative course deviations', () => {
@@ -1445,15 +1444,17 @@ test('novas can trigger neighboring stars in sector order', () => {
   assert.equal(game.sectors[4]![7], '.')
 })
 
-test('an unsupported supernova in a chain leaves the entire shot unchanged', () => {
+test('a supernova in a nova chain triggers emergency escape', () => {
   const game = openSector()
-  Object.assign(game.galaxy[3]![3]!, { stars: 2, system: null })
+  Object.assign(game.galaxy[3]![3]!, { stars: 2, system: null, klingons: 0, bases: 0, holes: 0 })
+  Object.assign(game.galaxy[3]![4]!, { stars: 0, system: null, klingons: 0, bases: 0, holes: 0 })
   game.sectors[4]![7] = '*'
   game.sectors[3]![7] = '*'
-  const before = structuredClone(game)
-  const result = command(game, 't 90', values(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0))
-  assert.match(result, /supernova effects are not yet implemented/)
-  assert.deepEqual(game, before)
+  const result = command(game, 't 90', values(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0, 0.5, 0.25, 0.99))
+  assert.match(result, /went nova[\s\S]*Supernova[\s\S]*emergency override[\s\S]*arrived/)
+  assert.deepEqual(game.quadrant, [3, 4])
+  assert.equal(game.galaxy[3]![3]!.stars, -1)
+  assert.equal(game.torpedoes, 9)
 })
 
 test('an adjacent supernova immediately destroys the ship before clearing the quadrant', () => {
@@ -1498,6 +1499,23 @@ test('a distant supernova can win by destroying the last Klingons', () => {
   assert.equal(game.sectors.flat().filter(cell => cell !== '.').join(''), 'E')
   shortScan(game)
   assert.equal(q.scanned, 1000)
+})
+
+test('a distant supernova counts local kills and escapes while remote Klingons remain', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[3]![3]!, { stars: 1, system: null, klingons: 1, bases: 0, holes: 0 })
+  Object.assign(game.galaxy[3]![4]!, { stars: 0, system: null, klingons: 0, bases: 0, holes: 0 })
+  game.klingons = 2
+  game.enemies = [{ x: 2, y: 1, power: 250 }]
+  game.sectors[2]![1] = 'K'
+  game.sectors[4]![7] = '*'
+  const result = command(game, 't 90', values(0.5, 0.5, 0.5, 0, 0.5, 0.25, 0.99))
+  assert.match(result, /Supernova[\s\S]*emergency override[\s\S]*arrived/)
+  assert.equal(game.klingons, 1)
+  assert.equal(game.klingonsKilled, 1)
+  assert.ok(game.timeLeft > 15)
+  assert.deepEqual(game.quadrant, [3, 4])
+  assert.equal(game.galaxy[3]![3]!.stars, -1)
 })
 
 test('nova destruction of a docked base undocks before hitting the ship', () => {
@@ -1612,19 +1630,17 @@ test('burst courses fan out around the requested bearing', () => {
   assert.equal(north.torpedoes, 7)
 })
 
-test('torpedo bursts retain earlier shots when an unsupported shot stops the burst', () => {
-  const first = openSector()
-  first.sectors[4]![7] = '*'
-  const before = structuredClone(first)
-  assert.match(command(first, 't 90 5', values(0.5, 0.5, 0.15, 0)), /Burst stopped; no shots fired/)
-  assert.deepEqual(first, before)
-
+test('torpedo bursts stop for emergency escape after earlier shots', () => {
   const collision = openSector()
   collision.shieldsUp = false
+  Object.assign(collision.galaxy[3]![3]!, { stars: 1, system: null, klingons: 0, bases: 0, holes: 0 })
+  Object.assign(collision.galaxy[3]![4]!, { stars: 0, system: null, klingons: 0, bases: 0, holes: 0 })
   collision.sectors[4]![7] = '*'
-  assert.match(command(collision, 't 90 15', values(0.5, 0.5, 0.5, 0.5, 0.15, 0)), /Torpedo 2:[\s\S]*collision[\s\S]*Burst stopped/)
-  assert.equal(collision.torpedoes, 9)
-  assert.equal(collision.sectors[4]![7], '*')
+  const result = command(collision, 't 90 15', values(0.5, 0.5, 0.5, 0.5, 0.15, 0, 0.5, 0.25, 0.99))
+  assert.match(result, /Torpedo 2:[\s\S]*Supernova[\s\S]*Burst stopped[\s\S]*emergency override/)
+  assert.doesNotMatch(result, /Torpedo 3:/)
+  assert.equal(collision.torpedoes, 8)
+  assert.equal(collision.galaxy[3]![3]!.stars, -1)
 })
 
 test('bursts validate angle and fall back to a single shot when ammunition is low', () => {
