@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { chartCell, command, condition, exchangeCaptivesRequired, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, newGame, score, shipName, shortScan } from './game'
+import { chartCell, command, condition, damageReport, exchangeCaptivesRequired, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, newGame, score, shipName, shortScan } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
@@ -11,6 +11,7 @@ const distressCalls = computed(() => game.value ? knownBaseAttacks(game.value) :
 const systemCalls = computed(() => game.value ? knownSystemDistresses(game.value) : [])
 const localSystem = computed(() => game.value ? localSystemStatus(game.value) : null)
 const scoreText = computed(() => game.value && game.value.deviceRepairs.computer === null ? score(game.value) : null)
+const damageText = computed(() => game.value ? damageReport(game.value) : '')
 const missionEnded = computed(() => !!game.value && (game.value.won || game.value.lost !== null || game.value.terminated))
 const input = ref('')
 const commandHistory = ref<string[]>([])
@@ -369,6 +370,12 @@ function destruct() {
         <h2 id="score-title">Mission score</h2>
         <pre v-if="scoreText">{{ scoreText }}</pre>
         <p v-else class="notice">Computer is damaged; the score report is unavailable.</p>
+      </section>
+
+      <section class="panel chart" aria-labelledby="damage-title">
+        <p class="eyebrow">ENGINEERING</p>
+        <h2 id="damage-title">Damage control</h2>
+        <pre>{{ damageText }}</pre>
       </section>
 
       <section class="panel navigation" aria-labelledby="navigation-title">

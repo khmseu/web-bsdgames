@@ -680,7 +680,7 @@ function collisionDamage(game: Game, random: () => number): string {
   return `${shipName(game)} heavily damaged; ${casualties} casualties. Shields knocked down.`
 }
 
-function damageReport(game: Game): string {
+export function damageReport(game: Game): string {
   const devices: [string, number | null][] = [
     ['Torpedo tubes', game.torpedoRepairAt],
     ['Warp engines', game.warpRepairAt],

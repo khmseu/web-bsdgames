@@ -116,6 +116,7 @@ Short-range scans identify a distressed local system even when its radio call
 was not received. Clearing a quadrant of Klingons nullifies known local
 starbase and inhabited-system distress calls after the action.
 Device repair schedules progress on timed actions and take half as long while docked.
+The damage-control panel shows repair estimates both in flight and while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and
 torpedo misfires can damage warp engines and torpedo tubes respectively.
 Damaged scanners, phasers, impulse engines, shield and cloak controls, computer,
