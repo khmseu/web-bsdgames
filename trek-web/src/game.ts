@@ -618,8 +618,10 @@ function destroyBase(game: Game, x: number, y: number, penalize = true): string 
   if (index < game.baseLocations.length) game.baseLocations[index] = last
   game.sectors[x]![y] = '.'
   q.bases = 0
-  if (q.scanned !== null && q.scanned < 1000) q.scanned -= 10
-  else if (q.scanned !== null && q.scanned > 1000) q.scanned = null
+  if (game.deviceRepairs.radio === null) {
+    if (q.scanned !== null && q.scanned < 1000) q.scanned = q.scanned >= 10 ? q.scanned - 10 : null
+    else if (q.scanned !== null && q.scanned > 1000) q.scanned = null
+  }
   if (penalize) game.basesDestroyed++
   setDocked(game, false)
   return `Starbase at ${x},${y} destroyed.`

@@ -1964,6 +1964,17 @@ test('destroying a known but unscanned starbase removes it from the chart', () =
   assert.equal(chartCell(game, 3, 3), '...')
 })
 
+test('a damaged radio leaves the starbase chart unchanged after destruction', () => {
+  const game = openSector()
+  addCurrentBase(game)
+  game.galaxy[3]![3]!.scanned = 1001
+  game.sectors[4]![6] = '#'
+  game.deviceRepairs.radio = game.stardate + 2
+  assert.match(command(game, 'torpedo 90', values(0.5, 0.5)), /Starbase.*destroyed/)
+  assert.equal(game.galaxy[3]![3]!.bases, 0)
+  assert.equal(game.galaxy[3]![3]!.scanned, 1001)
+})
+
 test('torpedo bursts fire three independently deviated shots and stop on victory', () => {
   const game = combatSector()
   game.shieldsUp = false

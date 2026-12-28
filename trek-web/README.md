@@ -88,7 +88,8 @@ causes course errors; repair in flight requires recalibration at a starbase.
 Other device effects and
 docked radio messages are not implemented. Torpedoes can destroy starbases and
 inhabited systems, with score penalties; destroying the base while docked undocks
-the ship. Torpedo misfires increase course deviation and may damage the tubes,
+the ship. A damaged radio prevents starbase destruction from updating the chart.
+Torpedo misfires increase course deviation and may damage the tubes,
 stopping a burst after the affected shot. A torpedo striking an isolated star can
 cause a nova, possibly leaving a black hole and incurring a score penalty. An
 adjacent nova can damage or destroy the Enterprise and destroy Klingons,
