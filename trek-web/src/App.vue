@@ -18,6 +18,7 @@ const targetSectorY = ref(0)
 const phaserUnits = ref(250)
 const manualBanks = ref([{ units: 250, course: 90, spread: 0 }])
 const torpedoCourse = ref(90)
+const torpedoSpread = ref(5)
 const log = ref<string[]>([])
 const logElement = ref<HTMLElement | null>(null)
 const labels: Record<Sector, string> = {
@@ -63,7 +64,7 @@ function travel(engine: 'move' | 'impulse') {
     </header>
 
     <p class="notice">
-      Early implementation: phasers and single torpedoes are available
+      Early implementation: phasers and torpedoes are available
       with limitations; enemy attacks, events, and other defeat causes are not yet implemented.
     </p>
 
@@ -217,12 +218,21 @@ function travel(engine: 'move' | 'impulse') {
             <button type="submit">Fire manual phasers</button>
           </div>
         </form>
-        <p class="hint torpedo-hint">Single torpedoes only. Misfires and some collisions are not yet implemented.</p>
+        <p class="hint torpedo-hint">Misfires and some collisions are not yet implemented; a burst stops before an unsupported shot.</p>
         <form class="navigation-form" @submit.prevent="run(`torpedo ${torpedoCourse} no`)">
           <label>Torpedo course
             <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required />
           </label>
           <button type="submit">Fire torpedo</button>
+        </form>
+        <form class="navigation-form" @submit.prevent="run(`torpedo ${torpedoCourse} ${torpedoSpread}`)">
+          <label>Burst course
+            <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required />
+          </label>
+          <label>Burst angle
+            <input v-model.number="torpedoSpread" type="number" min="1" max="15" step="1" required />
+          </label>
+          <button type="submit">Fire torpedo burst</button>
         </form>
       </section>
 

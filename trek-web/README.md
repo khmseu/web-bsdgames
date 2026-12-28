@@ -14,12 +14,12 @@ for a production build. Game state currently lives in the browser and resets on 
 Implemented: mission setup, sector display, scans and galaxy chart, computer course
 and Klingon trajectory calculations, status and score reports,
 shield control, starbase docking, initial warp and impulse navigation,
-automatic and manual phasers, single torpedoes, surrender requests, and defeat from time or energy depletion. Use
+automatic and manual phasers, single torpedoes and bursts, surrender requests, and defeat from time or energy depletion. Use
 the controls or enter `srscan [yes|no]`, `lrscan`, `status`, `computer chart`,
 `computer trajectory`, `computer score`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `capture`, `shield up|down`, `dock`, `undock`, `warp factor`, `move course distance [yes|no]`,
 `impulse course distance [yes|no]`, `phasers automatic units`,
-`phasers manual units course spread [units course spread ...]`, `torpedo course [no]`, or `?`
+`phasers manual units course spread [units course spread ...]`, `torpedo course [no|burst-angle]`, or `?`
 in the command field. Commands accept the original
 abbreviations. Courses are degrees (0 north, 90 east); distances are in quadrants.
 Manual phasers accept one to six banks, each with a positive integer energy
@@ -29,7 +29,7 @@ Use `yes` (or the navigation checkbox) to confirm both warnings, or `no` to canc
 The checkbox resets after each travel attempt.
 Courses that deplete energy or time end the mission.
 
-This is not yet a complete port: enemy attacks, torpedo bursts, events,
+This is not yet a complete port: enemy attacks, events,
 damage and repairs, rank promotions, saving, and other original commands are not implemented.
 Enemy power is tracked within a quadrant and, as in the original, resets on re-entry.
 Scores cover the mechanics implemented so far and are shown on victory or defeat.
@@ -38,7 +38,10 @@ the last Klingon surrenders. Captives score only after delivery to a starbase.
 Commands do not trigger enemy attacks or events, and docking does not yet
 reschedule repairs or deliver radio messages. Torpedo misfires and collisions with
 stars, inhabited systems, or starbases are rejected without firing until their
-effects are implemented. Travel above warp 6, crossing
+effects are implemented. A burst stops before an unsupported shot; earlier shots
+remain in effect. Bursts use three torpedoes and an angle from 1 to 15 degrees,
+or fall back to a single shot when fewer than three torpedoes remain.
+Travel above warp 6, crossing
 the galactic barrier, and entering supernova quadrants are explicitly rejected
 until their related systems are implemented.
 

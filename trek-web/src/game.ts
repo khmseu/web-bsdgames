@@ -450,11 +450,9 @@ function fireManualPhasers(game: Game, args: string[], random: () => number): st
   return firePhasers(game, 'manual', banks.reduce((total, bank) => total + bank.units, 0), banks, random)
 }
 
-function fireTorpedo(game: Game, course: number, random: () => number): string {
-  if (!Number.isInteger(course) || course < 0 || course > 360) return 'Torpedo course must be an integer from 0 to 360.'
-  if (game.torpedoes <= 0) return 'All photon torpedoes expended.'
+function fireTorpedo(game: Game, course: number, random: () => number): { text: string; fired: boolean } {
   let deviation = Math.trunc((randomValue(random) + randomValue(random) - 1) * 20)
-  if (Math.abs(deviation) > 12) return 'Torpedo misfire effects are not yet implemented; no torpedo fired.'
+  if (Math.abs(deviation) > 12) return { text: 'Torpedo misfire effects are not yet implemented; no torpedo fired.', fired: false }
   if (game.shieldsUp || game.docked) {
     deviation = Math.trunc(deviation * (game.docked ? 2 : 1 + game.shields / 1500))
   }
@@ -484,7 +482,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): string {
     }
   }
   if (hit === '*' || hit === '@' || hit === '#') {
-    return `Torpedo collision with ${hit} at ${hitX},${hitY} is not yet implemented; no torpedo fired.`
+    return { text: `Torpedo collision with ${hit} at ${hitX},${hitY} is not yet implemented; no torpedo fired.`, fired: false }
   }
   const enemyIndex = hit === 'K' ? game.enemies.findIndex(enemy => enemy.x === hitX && enemy.y === hitY) : -1
   if (hit === 'K' && enemyIndex < 0) throw new Error('Torpedo hit a Klingon absent from the enemy list.')
@@ -503,6 +501,28 @@ function fireTorpedo(game: Game, course: number, random: () => number): string {
     enemy.power -= damage
     if (enemy.power > 0) messages.push(`Hit on Klingon at ${hitX},${hitY}: extensive damage.`)
     else messages.push(...destroyKlingon(game, enemyIndex))
+  }
+  return { text: messages.join('\n'), fired: true }
+}
+
+function fireTorpedoes(game: Game, course: number, spread: number | null, random: () => number): string {
+  if (!Number.isInteger(course) || course < 0 || course > 360) return 'Torpedo course must be an integer from 0 to 360.'
+  if (spread !== null && (!Number.isInteger(spread) || spread < 1 || spread > 15)) {
+    return 'Torpedo burst angle must be an integer from 1 to 15.'
+  }
+  if (game.torpedoes <= 0) return 'All photon torpedoes expended.'
+  if (spread === null) return fireTorpedo(game, course, random).text
+  if (game.torpedoes < 3) return `No-burst mode selected: fewer than three torpedoes available.\n${fireTorpedo(game, course, random).text}`
+
+  const messages: string[] = []
+  for (let i = 0; i < 3; i++) {
+    const shot = fireTorpedo(game, course + (i - 1) * spread, random)
+    messages.push(`Torpedo ${i + 1}:\n${shot.text}`)
+    if (!shot.fired) {
+      messages.push(i === 0 ? 'Burst stopped; no shots fired.' : 'Burst stopped; earlier shots remain in effect.')
+      break
+    }
+    if (game.won) break
   }
   return messages.join('\n')
 }
@@ -595,7 +615,7 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course|score, capture, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course|score, capture, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
@@ -607,9 +627,15 @@ export function command(game: Game, input: string, random = Math.random): string
     return firePhasers(game, 'automatic', Number(args[1]), [], random)
   }
   if (matches('t', 'torpedo')) {
-    if (args.length < 1 || args.length > 2 || !args[0]) return 'Usage: torpedo course [no] (burst mode not yet implemented)'
-    if (args[1] && args[1] !== 'n' && args[1] !== 'no') return 'Torpedo bursts are not yet implemented.'
-    return fireTorpedo(game, Number(args[0]), random)
+    if (args.length < 1 || args.length > 3 || !args[0]) return 'Usage: torpedo course [no | [yes] burst-angle]'
+    const mode = args[1]
+    if (!mode || mode === 'n' || mode === 'no') {
+      if (args.length > 2) return 'Usage: torpedo course [no | [yes] burst-angle]'
+      return fireTorpedoes(game, Number(args[0]), null, random)
+    }
+    const spread = mode === 'y' || mode === 'yes' ? args[2] : mode
+    if (!spread || (mode !== 'y' && mode !== 'yes' && args.length > 2)) return 'Usage: torpedo course [no | [yes] burst-angle]'
+    return fireTorpedoes(game, Number(args[0]), Number(spread), random)
   }
   if (matches('do', 'dock')) return args.length ? 'Usage: dock' : dock(game)
   if (matches('u', 'undock')) {

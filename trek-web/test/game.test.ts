@@ -621,11 +621,76 @@ test('torpedoes reject unimplemented effects without changing game state', () =>
   }
   const before = structuredClone(game)
   assert.match(command(game, 't 90 no', values(0.99, 0.99)), /misfire.*not yet implemented/)
-  assert.match(command(game, 't 90 yes'), /bursts.*not yet implemented/)
+  assert.match(command(game, 't 90 yes'), /Usage/)
   assert.match(command(game, 't 361 no'), /course.*integer/)
   assert.deepEqual(game, before)
   game.torpedoes = 0
   assert.match(command(game, 't 90 no'), /expended/)
+})
+
+test('torpedo bursts fire three independently deviated shots and stop on victory', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  game.enemies[0]!.power = 1600
+  const output = command(game, 'torpedo 90 yes 5', values(0.5, 0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0))
+  assert.match(output, /Torpedo 1:[\s\S]*Torpedo 2:[\s\S]*Torpedo 3:/)
+  assert.equal(game.torpedoes, 7)
+  assert.equal(game.enemies[0]!.power, 100)
+
+  const final = combatSector()
+  final.klingons = 1
+  assert.match(command(final, 't 90 5', values(0.5, 0.5, 0)), /Mission accomplished/)
+  assert.equal(final.torpedoes, 9)
+  assert.equal(final.won, true)
+})
+
+test('burst courses fan out around the requested bearing', () => {
+  const game = openSector()
+  game.shieldsUp = false
+  for (const x of [3, 4, 5]) game.sectors[x]![7] = ' '
+  const output = command(game, 't 90 15', values(0.5, 0.5, 0.5, 0.5, 0.5, 0.5))
+  assert.equal((output.match(/black hole/g) ?? []).length, 3)
+  assert.equal(game.torpedoes, 7)
+  const north = openSector()
+  assert.match(command(north, 't 0 15', values(0.5, 0.5, 0.5, 0.5, 0.5, 0.5)), /Torpedo 3:/)
+  assert.equal(north.torpedoes, 7)
+})
+
+test('torpedo bursts retain earlier shots when an unsupported shot stops the burst', () => {
+  const first = openSector()
+  const before = structuredClone(first)
+  assert.match(command(first, 't 90 5', values(0.99, 0.99)), /Burst stopped; no shots fired/)
+  assert.deepEqual(first, before)
+
+  const misfire = openSector()
+  const result = command(misfire, 't 90 5', values(0.5, 0.5, 0.99, 0.99))
+  assert.match(result, /Torpedo 1:[\s\S]*missed[\s\S]*Torpedo 2:[\s\S]*misfire[\s\S]*Burst stopped/)
+  assert.equal(misfire.torpedoes, 9)
+
+  const collision = openSector()
+  collision.shieldsUp = false
+  collision.sectors[4]![7] = '*'
+  assert.match(command(collision, 't 90 15', values(0.5, 0.5, 0.5, 0.5)), /Torpedo 2:[\s\S]*collision[\s\S]*Burst stopped/)
+  assert.equal(collision.torpedoes, 9)
+  assert.equal(collision.sectors[4]![7], '*')
+})
+
+test('bursts validate angle and fall back to a single shot when ammunition is low', () => {
+  const game = openSector()
+  for (const input of ['t 90 0', 't 90 16', 't 90 1.5', 't 90 yes nope', 't 90 no 5']) {
+    const before = structuredClone(game)
+    assert.match(command(game, input), /Usage|burst angle/, input)
+    assert.deepEqual(game, before)
+  }
+  game.torpedoes = 2
+  assert.match(command(game, 't 90 5', values(0.5, 0.5)), /No-burst mode selected[\s\S]*missed/)
+  assert.equal(game.torpedoes, 1)
+  game.docked = true
+  assert.match(command(game, 't 90 5', values(0.5, 0.5)), /No-burst mode selected/)
+  assert.equal(game.torpedoes, 1)
+  game.torpedoes = 3
+  assert.match(command(game, 't 90 5', values(0.5, 0.5, 0.5, 0.5, 0.5, 0.5)), /Torpedo 3:/)
+  assert.equal(game.torpedoes, 3)
 })
 
 test('destroying the last Klingon with a torpedo ends the mission', () => {
