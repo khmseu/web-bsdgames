@@ -74,6 +74,7 @@ export interface Game {
   warpRepairAt: number | null
   deviceRepairs: Record<Device, number | null>
   lifeSupportReserves: number
+  navigationUncalibrated: boolean
   shields: number
   shieldsUp: boolean
   cloaked: boolean
@@ -203,7 +204,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     length, skill, galaxy, baseLocations, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
     klingonPower,
-    energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: (6 - skillValue) * 2, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
+    energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: (6 - skillValue) * 2, navigationUncalibrated: false, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
     crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, selfDestructed: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
   }
 }
@@ -354,6 +355,7 @@ function dock(game: Game): string {
   game.shields = 1500
   game.crew = 387
   game.lifeSupportReserves = (5 - skills.indexOf(game.skill)) * 2
+  game.navigationUncalibrated = false
   game.captivesDelivered += 400 - game.brigSpace
   game.brigSpace = 400
   game.shieldsUp = false
@@ -674,6 +676,10 @@ function advanceTime(game: Game, elapsed: number, spaceWarp = false): { outOfTim
       repaired.push({ date, message: `${deviceNames[device]} repairs complete.` })
       game.deviceRepairs[device] = null
       if (device === 'lifeSupport') game.lifeSupportReserves = (5 - skills.indexOf(game.skill)) * 2
+      if (device === 'navigation' && !game.docked) {
+        game.navigationUncalibrated = true
+        repaired.push({ date, message: 'Navigation requires recalibration at a starbase.' })
+      }
     }
   }
   game.stardate += elapsed
@@ -1023,7 +1029,9 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     distance *= fraction
     warpDamage = (fraction + 1) * game.warp * (randomValue(random) + 0.25) * 0.2
   }
-  const angle = course * 0.0174532925
+  let angle = course * 0.0174532925
+  if (game.deviceRepairs.navigation !== null) angle += 0.75 * (randomValue(random) - 0.5)
+  else if (game.navigationUncalibrated) angle += 1.5 * (randomValue(random) - 0.5)
   let dx = -Math.cos(angle)
   let dy = Math.sin(angle)
   const bigger = Math.max(Math.abs(dx), Math.abs(dy))

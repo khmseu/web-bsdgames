@@ -1336,6 +1336,30 @@ test('repairing life support or docking replenishes reserves', () => {
   assert.equal(docked.lifeSupportReserves, 10)
 })
 
+test('damaged navigation drifts and flight repairs require starbase calibration', () => {
+  const game = openSector()
+  game.deviceRepairs.navigation = game.stardate + 0.01
+  assert.match(command(game, 'move 90 0.3', values(0.99)), /Navigation requires recalibration/)
+  assert.deepEqual(game.sector, [5, 8])
+  assert.equal(game.navigationUncalibrated, true)
+  const calibrated = structuredClone(game)
+  calibrated.navigationUncalibrated = false
+  command(game, 'move 270 0.2', values(0.99))
+  command(calibrated, 'move 270 0.2', values())
+  assert.notDeepEqual(game.sector, calibrated.sector)
+
+  const docked = openSector()
+  addCurrentBase(docked)
+  docked.sectors[4]![6] = '#'
+  docked.navigationUncalibrated = true
+  docked.deviceRepairs.navigation = docked.stardate + 1
+  command(docked, 'dock')
+  assert.equal(docked.navigationUncalibrated, false)
+  assert.doesNotMatch(command(docked, 'rest 0.6'), /requires recalibration/)
+  assert.equal(docked.deviceRepairs.navigation, null)
+  assert.equal(docked.navigationUncalibrated, false)
+})
+
 test('tube repairs complete during warp travel', () => {
   const game = openSector()
   game.torpedoRepairAt = game.stardate + 0.05

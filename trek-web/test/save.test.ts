@@ -98,6 +98,11 @@ test('older missions migrate without changing gameplay and damaged devices round
   version3.version = 3
   delete version3.game.lifeSupportReserves
   assert.deepEqual(parseMission(JSON.stringify(version3)), game)
+  const version4 = JSON.parse(serializeMission(game))
+  version4.version = 4
+  version4.game.lifeSupportReserves = 0.25
+  delete version4.game.navigationUncalibrated
+  assert.equal(parseMission(JSON.stringify(version4)).lifeSupportReserves, 0.25)
   game.deviceRepairs.phasers = game.stardate + 2
   assert.deepEqual(parseMission(serializeMission(game)), game)
   command(game, 'destruct yes')
