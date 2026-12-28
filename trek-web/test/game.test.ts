@@ -338,6 +338,29 @@ test('rest can stop when radio repairs reveal an active distress call', () => {
   assert.equal(game.baseAttacks[0]!.reported, true)
 })
 
+test('repairing the radio reveals hidden system distress and can interrupt rest', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1 })
+  game.deviceRepairs.radio = game.stardate + 0.25
+  game.systemDistresses.push({ quadrant: [2, 2], system: 'Talos IV', nextAt: null, occupied: true, reported: false })
+  const start = game.stardate
+  assert.match(command(game, 'rest 1 stop', values()), /Rested for 0.25[\s\S]*radio repairs complete[\s\S]*Talos IV in quadrant 2,2 is distressed/i)
+  assert.ok(Math.abs(game.stardate - start - 0.25) < 1e-9)
+  assert.match(command(game, 'computer distresslist'), /Talos IV/)
+})
+
+test('docking delivers hidden inhabited-system distress reports once', () => {
+  const game = openSector()
+  addCurrentBase(game)
+  game.sectors[4]![6] = '#'
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1 })
+  game.systemDistresses.push({ quadrant: [2, 2], system: 'Talos IV', nextAt: game.stardate + 5, occupied: false, reported: false })
+  game.deviceRepairs.radio = game.stardate + 5
+  assert.match(command(game, 'dock'), /Talos IV in quadrant 2,2 is distressed/)
+  assert.match(command(game, 'computer distresslist'), /Talos IV/)
+  assert.doesNotMatch(command(game, 'rest 0.1', values()), /Talos IV/)
+})
+
 test('a delayed base-loss report alone does not interrupt rest', () => {
   const game = openSector()
   game.deviceRepairs.radio = game.stardate + 0.25

@@ -434,6 +434,11 @@ function receiveDistressReports(game: Game): string[] {
     attack.reported = true
     reports.push(`Starbase in quadrant ${attack.quadrant.join(',')} is under Klingon attack.`)
   }
+  for (const call of game.systemDistresses) {
+    if (call.reported) continue
+    call.reported = true
+    reports.push(`Starsystem ${call.system} in quadrant ${call.quadrant.join(',')} is distressed.`)
+  }
   return reports
 }
 
@@ -1011,7 +1016,8 @@ function advanceTime(game: Game, elapsed: number, random: () => number, spaceWar
       call.nextAt !== null && (!earliest || call.nextAt < earliest.nextAt!) ? call : earliest, undefined)
     const destruction = game.baseAttacks.reduce<BaseAttack | undefined>((earliest, attack) =>
       !earliest || attack.destroyAt < earliest.destroyAt ? attack : earliest, undefined)
-    const radioRepair = stopOnDistress && game.baseAttacks.some(attack => !attack.reported)
+    const radioRepair = stopOnDistress && (game.baseAttacks.some(attack => !attack.reported) ||
+      game.systemDistresses.some(call => !call.reported))
       ? game.deviceRepairs.radio ?? Infinity : Infinity
     const next = Math.min(supernova, tractor, baseAttack, systemIssue, radioRepair, destruction?.destroyAt ?? Infinity, occupation?.nextAt ?? Infinity)
     if (next >= target || next >= game.stardate + game.timeLeft) break
