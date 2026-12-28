@@ -713,11 +713,13 @@ test('victory promotions require the original score and collateral thresholds', 
     })
     const result = command(game, 't 90', values(0.5, 0.5, 0.5))
     assert.equal(result.includes('Promoted from novice to fair.'), promoted)
+    assert.equal(game.promotion, promoted ? 'Promoted from novice to fair.' : null)
     if (captives === 166) assert.match(result, new RegExp(`TOTAL: ${promoted ? 1000 : 999}`))
   }
   const game = combatSector()
   Object.assign(game, { skill: 'impossible', klingons: 1, captivesDelivered: 300 })
   assert.match(command(game, 't 90', values(0.5, 0.5, 0.5)), /Promoted to Commodore Emeritus/)
+  assert.equal(game.promotion, 'Promoted to Commodore Emeritus.')
 })
 
 test('phasers reject invalid or unsafe actions without changing game state', () => {

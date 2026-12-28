@@ -52,6 +52,7 @@ export interface Game {
   brigSpace: number
   captivesDelivered: number
   won: boolean
+  promotion: string | null
   lost: 'energy' | 'time' | 'nova' | 'supernova' | null
   warp: number
   showScanStatus: boolean
@@ -170,7 +171,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, torpedoRepairAt: null, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
-    crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, lost: null, warp: 5, showScanStatus: true,
+    crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
   }
 }
 
@@ -391,9 +392,10 @@ function win(game: Game): string[] {
   const messages = ['Mission accomplished: all Klingons destroyed.', report.text]
   if (game.basesDestroyed === 0 && game.systemsDestroyed === 0 && 5 * game.starsDestroyed < 100 && report.total >= 1000) {
     const index = skills.indexOf(game.skill)
-    messages.push(index === skills.length - 1
+    game.promotion = index === skills.length - 1
       ? 'Promoted to Commodore Emeritus.'
-      : `Promoted from ${skills[index]} to ${skills[index + 1]}.`)
+      : `Promoted from ${skills[index]} to ${skills[index + 1]}.`
+    messages.push(game.promotion)
   }
   return messages
 }

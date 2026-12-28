@@ -101,7 +101,7 @@ function rest() {
     </section>
 
     <template v-if="game">
-      <p v-if="game.won" class="notice" role="status">Mission complete. Start a new mission to play again.</p>
+      <p v-if="game.won" class="notice" role="status">Mission complete. <template v-if="game.promotion">{{ game.promotion }} </template>Start a new mission to play again.</p>
       <p v-if="game.lost" class="notice" role="status">Mission failed: {{ game.lost === 'nova' || game.lost === 'supernova' ? `destroyed by a ${game.lost}` : `ran out of ${game.lost}` }}. Start a new mission to play again.</p>
       <div class="dashboard">
         <section class="panel" aria-labelledby="scan-title">
