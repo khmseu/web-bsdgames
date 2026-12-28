@@ -258,7 +258,10 @@ function destruct() {
             <div><dt>Warp engines</dt><dd>{{ game.warpRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
             <div><dt>Warp factor</dt><dd>{{ game.warp.toFixed(1) }}</dd></div>
             <div><dt>Klingons left</dt><dd>{{ game.klingons }}</dd></div>
+            <div><dt>Crew</dt><dd>{{ game.crew }}</dd></div>
+            <div><dt>Casualties</dt><dd>{{ game.casualties }}</dd></div>
             <div><dt>Brig space</dt><dd>{{ game.brigSpace }}</dd></div>
+            <div><dt>Captives delivered</dt><dd>{{ game.captivesDelivered }}</dd></div>
             <div><dt>Time left</dt><dd>{{ game.timeLeft.toFixed(2) }}</dd></div>
           </dl>
           <div class="actions">
