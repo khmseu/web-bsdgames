@@ -57,6 +57,18 @@ test('pending remote starbase loss reports survive saving and reject duplicates'
   assert.throws(() => serializeMission(game), SaveError)
 })
 
+test('active starbase attacks survive save migration and reject malformed entries', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  game.baseAttacks.push({ quadrant: game.baseLocations[0]!, destroyAt: game.stardate + 2, reported: false })
+  const saved = JSON.parse(serializeMission(game))
+  assert.deepEqual(parseMission(JSON.stringify(saved)), game)
+  saved.version = 10
+  delete saved.game.pendingBaseLosses
+  assert.deepEqual(parseMission(JSON.stringify(saved)), game)
+  saved.game.baseAttacks[0].destroyAt = null
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+})
+
 test('loading reports missing, corrupt, incompatible, and inconsistent saves', () => {
   const storage = new MemoryStorage()
   assert.throws(() => loadMission(storage), SaveError)

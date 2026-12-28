@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { chartCell, command, condition, lossDescription, newGame, shortScan } from './game'
+import { computed, ref, watch } from 'vue'
+import { chartCell, command, condition, knownBaseAttacks, lossDescription, newGame, shortScan } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
 const length = ref<Length>('short')
 const skill = ref<Skill>('novice')
 const game = ref<Game | null>(null)
+const distressCalls = computed(() => game.value ? knownBaseAttacks(game.value) : [])
 const input = ref('')
 const commandHistory = ref<string[]>([])
 const historyIndex = ref<number | null>(null)
@@ -317,6 +318,21 @@ function destruct() {
         </div>
         <p v-else class="notice">Computer is damaged; the galaxy chart is unavailable.</p>
         <button @click="run('computer chart')">Log chart</button>
+      </section>
+
+      <section class="panel" aria-labelledby="distress-title">
+        <p class="eyebrow">ONBOARD COMPUTER</p>
+        <h2 id="distress-title">Distress calls</h2>
+        <p v-if="game.deviceRepairs.computer !== null" class="notice">Computer is damaged; distress calls are unavailable.</p>
+        <template v-else>
+          <ul v-if="distressCalls.length">
+            <li v-for="attack in distressCalls" :key="attack.quadrant.join(',')">
+              Starbase under attack in quadrant {{ attack.quadrant.join(',') }}
+            </li>
+          </ul>
+          <p v-else>No known distress calls are active.</p>
+          <button @click="run('computer distresslist')">Log distress calls</button>
+        </template>
       </section>
 
       <section class="panel navigation" aria-labelledby="navigation-title">

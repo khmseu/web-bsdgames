@@ -88,7 +88,8 @@ reports attacks when operational, and the computer distress list shows known
 attacks. Hidden attack and remote base-loss reports are delivered when the radio
 is repaired or the ship docks. Add `stop` to a rest command or select the
 corresponding checkbox to stop when a new starbase distress call arrives or
-radio repairs reveal an active call.
+radio repairs reveal an active call. The distress panel shows known calls and
+can log them through the computer; it is unavailable while the computer is damaged.
 Device repair schedules progress on timed actions and take half as long while docked.
 Extreme warp incidents can damage all devices; ordinary high-warp mishaps and
 torpedo misfires can damage warp engines and torpedo tubes respectively.

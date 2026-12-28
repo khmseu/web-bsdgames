@@ -54,6 +54,10 @@ export interface BaseAttack {
   reported: boolean
 }
 
+export function knownBaseAttacks(game: Game): BaseAttack[] {
+  return game.baseAttacks.filter(attack => attack.reported)
+}
+
 export interface Game {
   length: Length
   skill: Skill
@@ -1769,7 +1773,7 @@ export function command(game: Game, input: string, random = Math.random): string
     if (args[0] && 'warpcost'.startsWith(args[0])) return computerEstimate(game, 'warpcost', args.slice(1))
     if (args[0] && 'impcost'.startsWith(args[0])) return computerEstimate(game, 'impcost', args.slice(1))
     if (args.length === 1 && args[0] && 'distresslist'.startsWith(args[0])) {
-      const reports = game.baseAttacks.filter(attack => attack.reported)
+      const reports = knownBaseAttacks(game)
         .map(attack => `Klingons are attacking the starbase in quadrant ${attack.quadrant.join(',')}.`)
       return reports.length ? reports.join('\n') : 'No known distress calls are active.'
     }
