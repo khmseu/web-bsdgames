@@ -65,7 +65,8 @@ Append `raise` to a torpedo command to request shields during emergency escape
 from a supernova caused by that shot. The weapons panel offers the same
 one-shot choice for single torpedoes and bursts.
 If the beam interrupts a space warp, shields raised there also affect the
-subsequent warp energy charge.
+subsequent warp energy charge; ordinary travel time and regeneration are still
+applied after the interruption.
 The rest controls offer a matching checkbox, which clears after each attempt.
 The visual scan and surrender controls also offer one-shot checkboxes.
 The navigation panel offers the same option and clears it after each travel

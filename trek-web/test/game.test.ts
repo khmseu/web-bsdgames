@@ -1328,9 +1328,11 @@ test('shields raised by a tractor beam during a space warp affect the travel cha
   Object.assign(game.galaxy[1]![1]!, { stars: 0, klingons: 1, bases: 0, system: null, holes: 0 })
   game.klingons = 1
   game.tractorAt = game.stardate + 0.1
+  const date = game.stardate
   const output = command(game, 'ram 90 0.2 raise', values(0.25, 0.25, 0.4, 0.5, 0.4, 0.5, 0, 0.4, 0.5, 0.8, 0.8))
   assert.match(output, /black hole[\s\S]*tractor beam[\s\S]*Shields raised on quadrant entry/)
-  assert.equal(game.energy, 4910)
+  assert.equal(game.energy, 4832)
+  assert.ok(Math.abs(game.stardate - date - 0.18) < 1e-9)
   assert.deepEqual(game.quadrant, [1, 1])
 })
 

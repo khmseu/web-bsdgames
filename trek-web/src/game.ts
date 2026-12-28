@@ -1949,10 +1949,8 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
       return messages.join('\n')
     }
     if (outcome.transported) {
-      game.energy = energy
-      messages.push(...klingonAttack(game, random, shieldsChanging, undefined, true))
-      if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
-      return messages.join('\n')
+      quadrant = game.quadrant
+      sector = game.sector
     }
   }
   game.energy = energy
