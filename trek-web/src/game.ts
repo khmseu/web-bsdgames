@@ -1433,7 +1433,7 @@ function klingonAttack(game: Game, random: () => number, shieldsChanging = false
     }
   }
   messages.push(...moveKlingons(game, random, 'after', mode, ship, distances))
-  if (game.crew <= 0 && game.lifeSupportReserves >= 0 && game.energy > 0) messages.push(lose(game, 'crew'))
+  if (!resting && game.crew <= 0 && game.lifeSupportReserves >= 0 && game.energy > 0) messages.push(lose(game, 'crew'))
   return messages
 }
 
@@ -1479,6 +1479,7 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
     messages.push(...klingonAttack(game, random, false, undefined, transported || ('transported' in outcome && outcome.transported)))
     if (!game.lost && game.lifeSupportReserves < 0) messages.push(lose(game, 'lifeSupport'))
     else if (!game.lost && game.energy <= 0) messages.push(lose(game, 'energy'))
+    else if (!game.lost && game.crew <= 0) messages.push(lose(game, 'crew'))
     else if (!game.lost && game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) messages.push(emergencyOverride(game, random))
   }
   return messages.join('\n')

@@ -804,6 +804,20 @@ test('long rest ends with retaliation before checking exhausted life support', (
   assert.equal(game.lost, 'lifeSupport')
 })
 
+test('crew loss during long rest is checked after the final attack', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  game.crew = 1
+  game.enemies[0]!.power = 5000
+  const output = command(game, 'rest 0.6', values(
+    0.99, 0, 0.5, 0, 0, 0, 0.99, 0.99,
+    0.99, 0, 0.5, 0, 0, 0, 0.99, 0.99,
+  ))
+  assert.equal((output.match(/Klingon attack/g) ?? []).length, 2)
+  assert.match(output, /Klingon attack[\s\S]*Klingon attack[\s\S]*ran out of crew/)
+  assert.equal(game.lost, 'crew')
+})
+
 test('Klingons maneuver around occupied sectors before attacking', () => {
   const game = combatSector()
   game.sectors[4]![6] = '.'
