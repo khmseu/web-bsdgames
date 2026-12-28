@@ -53,6 +53,7 @@ and shield control. Raising costs 40 energy; the arrival attack gets partial
 shield protection, and warp travel is charged with shields up.
 The same choice applies if a tractor beam interrupts travel; append `raise` to
 rest commands to make this choice for an interrupted rest.
+The rest controls offer a matching checkbox, which clears after each attempt.
 The navigation panel offers the same option and clears it after each travel
 attempt, just like the risk confirmation checkbox.
 Computer-directed moves use the same warp checks and obstacle handling as manual

@@ -36,6 +36,7 @@ const raiseOnEntry = ref(false)
 const restDuration = ref(0.5)
 const confirmRest = ref(false)
 const stopOnDistress = ref(false)
+const raiseOnRest = ref(false)
 const targetQuadrantX = ref(0)
 const targetQuadrantY = ref(0)
 const targetSectorX = ref(0)
@@ -62,6 +63,7 @@ function resetControls(mission: Game) {
   raiseOnEntry.value = false
   confirmRest.value = false
   stopOnDistress.value = false
+  raiseOnRest.value = false
   targetQuadrantX.value = mission.quadrant[0]
   targetQuadrantY.value = mission.quadrant[1]
   targetSectorX.value = mission.sector[0]
@@ -206,8 +208,9 @@ function computerTravel() {
 }
 
 function rest() {
-  run(`rest ${restDuration.value}${confirmRest.value ? ' yes' : ''}${stopOnDistress.value ? ' stop' : ''}`)
+  run(`rest ${restDuration.value}${confirmRest.value ? ' yes' : ''}${stopOnDistress.value ? ' stop' : ''}${raiseOnRest.value ? ' raise' : ''}`)
   confirmRest.value = false
+  raiseOnRest.value = false
 }
 
 function destruct() {
@@ -338,6 +341,7 @@ function destruct() {
               </label>
               <label class="risk-confirm"><input v-model="confirmRest" type="checkbox" /> Confirm time warning</label>
               <label class="risk-confirm"><input v-model="stopOnDistress" type="checkbox" /> Stop for new distress calls</label>
+              <label class="risk-confirm"><input v-model="raiseOnRest" type="checkbox" /> Raise shields if pulled into battle</label>
               <button type="submit">Rest</button>
             </form>
           </fieldset>
