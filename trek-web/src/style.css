@@ -50,6 +50,7 @@ dt { color: #a7b5ca; } dd { margin: 0; font-variant-numeric: tabular-nums; }
 .navigation-form input { width: 9rem; }
 .weapons { margin-top: 1rem; }
 .weapons .hint { margin: 0; font-size: .85rem; }
+.weapons .torpedo-hint { margin-top: 1.25rem; }
 .console { margin-top: 1rem; }
 .log { background: #09121f; border: 1px solid #293b53; border-radius: .35rem; height: 18rem; overflow: auto; padding: .75rem; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #bed4e8; font: .85rem/1.5 ui-monospace, monospace; margin: 0 0 .7rem; }

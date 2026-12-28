@@ -11,6 +11,7 @@ const course = ref(90)
 const distance = ref(0.1)
 const warpFactor = ref(5)
 const phaserUnits = ref(250)
+const torpedoCourse = ref(90)
 const log = ref<string[]>([])
 const logElement = ref<HTMLElement | null>(null)
 const labels: Record<Sector, string> = {
@@ -46,8 +47,8 @@ function run(value: string) {
     </header>
 
     <p class="notice">
-      Early implementation: automatic phasers are available, but enemy attacks,
-      events, manual phasers, scoring, and defeat are not yet implemented.
+      Early implementation: automatic phasers and single torpedoes are available
+      with limitations; enemy attacks, events, scoring, and defeat are not yet implemented.
     </p>
 
     <section class="setup panel" aria-labelledby="setup-title">
@@ -150,13 +151,20 @@ function run(value: string) {
 
       <section class="panel weapons" aria-labelledby="weapons-title">
         <p class="eyebrow">TACTICAL CONTROL</p>
-        <h2 id="weapons-title">Automatic phasers</h2>
-        <p class="hint">Lower shields before firing. Enemy retaliation is not yet implemented.</p>
+        <h2 id="weapons-title">Weapons</h2>
+        <p class="hint">Phasers require shields down. Enemy retaliation is not yet implemented.</p>
         <form class="navigation-form" @submit.prevent="run(`phasers automatic ${phaserUnits}`)">
           <label>Energy units
             <input v-model.number="phaserUnits" type="number" min="1" step="1" required />
           </label>
           <button type="submit">Fire phasers</button>
+        </form>
+        <p class="hint torpedo-hint">Single torpedoes only. Misfires and some collisions are not yet implemented.</p>
+        <form class="navigation-form" @submit.prevent="run(`torpedo ${torpedoCourse} no`)">
+          <label>Torpedo course
+            <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required />
+          </label>
+          <button type="submit">Fire torpedo</button>
         </form>
       </section>
 

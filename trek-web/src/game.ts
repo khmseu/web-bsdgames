@@ -1,6 +1,6 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
-// compkl.c, and kill.c.
+// compkl.c, kill.c, and torped.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -257,6 +257,24 @@ function setShields(game: Game, up: boolean): string {
   return `Shields ${up ? 'raised' : 'lowered'}.`
 }
 
+function destroyKlingon(game: Game, index: number): string[] {
+  const enemy = game.enemies[index]!
+  game.sectors[enemy.x]![enemy.y] = '.'
+  game.enemies.splice(index, 1)
+  const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
+  q.klingons--
+  if (q.scanned !== null && q.scanned < 1000) q.scanned -= 100
+  game.klingons--
+  const messages = [`Klingon at ${enemy.x},${enemy.y} destroyed.`]
+  if (game.klingons === 0) {
+    game.won = true
+    messages.push('Mission accomplished: all Klingons destroyed. Scoring is not yet implemented.')
+  } else {
+    game.timeLeft *= (game.klingons + 1) / game.klingons
+  }
+  return messages
+}
+
 function firePhasers(game: Game, units: number, random: () => number): string {
   if (game.docked) return 'Phasers cannot fire through starbase shields.'
   if (game.shieldsUp) return 'Phasers cannot fire through raised shields.'
@@ -306,19 +324,8 @@ function firePhasers(game: Game, units: number, random: () => number): string {
       remaining -= hit
       messages.push(`${hit} unit hit on Klingon at ${enemy.x},${enemy.y}.`)
       if (enemy.power <= 0) {
-        game.sectors[enemy.x]![enemy.y] = '.'
-        game.enemies.splice(j, 1)
-        const q = game.galaxy[game.quadrant[0]]![game.quadrant[1]]!
-        q.klingons--
-        if (q.scanned !== null && q.scanned < 1000) q.scanned -= 100
-        game.klingons--
-        messages.push(`Klingon at ${enemy.x},${enemy.y} destroyed.`)
-        if (game.klingons === 0) {
-          game.won = true
-          messages.push('Mission accomplished: all Klingons destroyed. Scoring is not yet implemented.')
-          return messages.join('\n')
-        }
-        game.timeLeft *= (game.klingons + 1) / game.klingons
+        messages.push(...destroyKlingon(game, j))
+        if (game.won) return messages.join('\n')
       } else {
         j++
       }
@@ -326,6 +333,63 @@ function firePhasers(game: Game, units: number, random: () => number): string {
     extra += remaining
   }
   if (extra > 0) messages.push(`${extra} units expended on empty space.`)
+  return messages.join('\n')
+}
+
+function fireTorpedo(game: Game, course: number, random: () => number): string {
+  if (!Number.isInteger(course) || course < 0 || course > 360) return 'Torpedo course must be an integer from 0 to 360.'
+  if (game.torpedoes <= 0) return 'All photon torpedoes expended.'
+  let deviation = Math.trunc((randomValue(random) + randomValue(random) - 1) * 20)
+  if (Math.abs(deviation) > 12) return 'Torpedo misfire effects are not yet implemented; no torpedo fired.'
+  if (game.shieldsUp || game.docked) {
+    deviation = Math.trunc(deviation * (game.docked ? 2 : 1 + game.shields / 1500))
+  }
+  const angle = (course + deviation) * 0.0174532925
+  let dx = -Math.cos(angle)
+  let dy = Math.sin(angle)
+  const bigger = Math.max(Math.abs(dx), Math.abs(dy))
+  dx /= bigger
+  dy /= bigger
+  let x = game.sector[0] + 0.5
+  let y = game.sector[1] + 0.5
+  const track = [`${x.toFixed(1)},${y.toFixed(1)}`]
+  let hit: Sector | null = null
+  let hitX = 0
+  let hitY = 0
+  while (true) {
+    x += dx
+    y += dy
+    if (x < 0 || x >= 10 || y < 0 || y >= 10) break
+    track.push(`${x.toFixed(1)},${y.toFixed(1)}`)
+    hitX = Math.trunc(x)
+    hitY = Math.trunc(y)
+    const cell = game.sectors[hitX]![hitY]!
+    if (cell !== '.') {
+      hit = cell
+      break
+    }
+  }
+  if (hit === '*' || hit === '@' || hit === '#') {
+    return `Torpedo collision with ${hit} at ${hitX},${hitY} is not yet implemented; no torpedo fired.`
+  }
+  const enemyIndex = hit === 'K' ? game.enemies.findIndex(enemy => enemy.x === hitX && enemy.y === hitY) : -1
+  if (hit === 'K' && enemyIndex < 0) throw new Error('Torpedo hit a Klingon absent from the enemy list.')
+  if (hit !== null && hit !== 'K' && hit !== ' ') {
+    throw new Error(`Unexpected torpedo collision with ${hit} at ${hitX},${hitY}.`)
+  }
+  const damage = enemyIndex >= 0 ? 500 + randomInt(random, 501) : 0
+  if (!game.docked) game.torpedoes--
+  const messages = [`Torpedo track: ${track.join(' -> ')}`]
+  if (hit === null) {
+    messages.push('Torpedo missed.')
+  } else if (hit === ' ') {
+    messages.push('Torpedo disappears into a black hole.')
+  } else {
+    const enemy = game.enemies[enemyIndex]!
+    enemy.power -= damage
+    if (enemy.power > 0) messages.push(`Hit on Klingon at ${hitX},${hitY}: extensive damage.`)
+    else messages.push(...destroyKlingon(game, enemyIndex))
+  }
   return messages.join('\n')
 }
 
@@ -414,12 +478,17 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart, shield up|down, dock, undock, warp factor, move course distance, impulse course distance, phasers automatic units. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart, shield up|down, dock, undock, warp factor, move course distance, impulse course distance, phasers automatic units, torpedo course [no]. See the notice for limitations.'
   if (game.won) return 'Mission complete. Start a new mission to continue.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('p', 'phasers')) {
     if (args.length !== 2 || !args[0] || !'automatic'.startsWith(args[0]) || !args[1]) return 'Usage: phasers automatic units (manual mode not yet implemented)'
     return firePhasers(game, Number(args[1]), random)
+  }
+  if (matches('t', 'torpedo')) {
+    if (args.length < 1 || args.length > 2 || !args[0]) return 'Usage: torpedo course [no] (burst mode not yet implemented)'
+    if (args[1] && args[1] !== 'n' && args[1] !== 'no') return 'Torpedo bursts are not yet implemented.'
+    return fireTorpedo(game, Number(args[0]), random)
   }
   if (matches('do', 'dock')) return args.length ? 'Usage: dock' : dock(game)
   if (matches('u', 'undock')) {

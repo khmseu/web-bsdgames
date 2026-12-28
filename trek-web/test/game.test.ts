@@ -228,6 +228,15 @@ function combatSector(): Game {
   return game
 }
 
+function values(...numbers: number[]): () => number {
+  let index = 0
+  return () => {
+    const value = numbers[index++]
+    assert.notEqual(value, undefined, 'Unexpected random draw')
+    return value
+  }
+}
+
 test('automatic phasers preserve damage and update counts and remaining time after a kill', () => {
   const game = combatSector()
   assert.match(command(game, 'p a 300'), /raised shields/)
@@ -303,6 +312,74 @@ test('enemy power is reinitialized when a quadrant is re-entered', () => {
   assert.deepEqual(game.quadrant, [3, 3])
   assert.equal(game.enemies.length, 1)
   assert.equal(game.enemies[0]!.power, game.klingonPower)
+})
+
+test('single torpedoes damage and destroy Klingons with shared kill accounting', () => {
+  const game = combatSector()
+  game.enemies[0]!.power = 800
+  assert.match(command(game, 't 90 no', values(0.5, 0.5, 0)), /extensive damage/)
+  assert.equal(game.enemies[0]!.power, 300)
+  assert.equal(game.torpedoes, 9)
+  assert.match(command(game, 'torpedo 90 n', values(0.5, 0.5, 0)), /destroyed/)
+  assert.equal(game.torpedoes, 8)
+  assert.equal(game.sectors[4]![6], '.')
+  assert.equal(game.enemies.length, 0)
+  assert.equal(game.klingons, 1)
+  assert.equal(game.galaxy[3]![3]!.scanned, 1)
+  assert.equal(game.timeLeft, 16)
+})
+
+test('torpedoes miss or disappear into black holes, and are not expended while docked', () => {
+  const game = openSector()
+  assert.match(command(game, 't 90', values(0.5, 0.5)), /missed/)
+  assert.equal(game.torpedoes, 9)
+  game.sectors[4]![7] = ' '
+  assert.match(command(game, 'torpedo 90 no', values(0.5, 0.5)), /black hole/)
+  assert.equal(game.sectors[4]![7], ' ')
+  assert.equal(game.torpedoes, 8)
+  game.docked = true
+  assert.match(command(game, 't 270 no', values(0.5, 0.5)), /missed/)
+  assert.equal(game.torpedoes, 8)
+})
+
+test('raised shields increase the random torpedo course deviation', () => {
+  const game = combatSector()
+  game.sectors[4]![6] = '.'
+  game.sectors[4]![9] = 'K'
+  game.enemies[0]!.y = 9
+  const shieldsDown = structuredClone(game)
+  shieldsDown.shieldsUp = false
+  assert.match(command(game, 't 90 no', values(0.75, 0.5)), /missed/)
+  assert.equal(game.enemies.length, 1)
+  assert.match(command(shieldsDown, 't 90 no', values(0.75, 0.5, 0)), /destroyed/)
+  assert.equal(shieldsDown.enemies.length, 0)
+})
+
+test('torpedoes reject unimplemented effects without changing game state', () => {
+  const game = openSector()
+  for (const cell of ['*', '@', '#'] as const) {
+    game.sectors[4]![7] = cell
+    const before = structuredClone(game)
+    assert.match(command(game, 't 90 no', values(0.5, 0.5)), /collision.*not yet implemented/)
+    assert.deepEqual(game, before)
+  }
+  const before = structuredClone(game)
+  assert.match(command(game, 't 90 no', values(0.99, 0.99)), /misfire.*not yet implemented/)
+  assert.match(command(game, 't 90 yes'), /bursts.*not yet implemented/)
+  assert.match(command(game, 't 361 no'), /course.*integer/)
+  assert.deepEqual(game, before)
+  game.torpedoes = 0
+  assert.match(command(game, 't 90 no'), /expended/)
+})
+
+test('destroying the last Klingon with a torpedo ends the mission', () => {
+  const game = combatSector()
+  game.klingons = 1
+  assert.match(command(game, 't 90 no', values(0.5, 0.5, 0)), /Mission accomplished/)
+  assert.equal(game.won, true)
+  assert.equal(game.klingons, 0)
+  assert.equal(game.torpedoes, 9)
+  assert.match(command(game, 't 90 no'), /Mission complete/)
 })
 
 test('invalid mission settings and random values are rejected', () => {
