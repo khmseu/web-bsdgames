@@ -212,10 +212,43 @@ test('galaxy chart reveals only previously scanned data and known bases', () => 
   assert.equal(chartCell(game, 0, 3), '...')
   assert.equal(chartCell(game, 3, 3), '$$$')
   assert.match(command(game, 'c ch'), /Computer record of galaxy/)
-  assert.match(command(game, 'computer trajectory'), /not implemented|Only computer chart/)
+  assert.match(command(game, 'computer trajectory'), /No Klingons/)
   longScan(game)
   assert.notEqual(chartCell(game, 2, 2), '...')
   assert.equal(chartCell(game, 7, 7), '...')
+})
+
+test('computer calculates courses to local and distant sectors without moving', () => {
+  const game = openSector()
+  const before = structuredClone(game)
+  for (const [target, course, distance] of [
+    ['/2,5', 0, '0.200'], ['/4,7', 90, '0.200'],
+    ['/6,5', 180, '0.200'], ['/4,3', 270, '0.200'],
+    ['/3,6', 45, '0.141'], ['/4,5', 0, '0.000'],
+    ['4,4/4,5', 135, '1.414'], ['4 4 4 5', 135, '1.414'],
+  ] as const) {
+    assert.ok(command(game, `c c ${target}`).endsWith(`course ${course}  dist ${distance}`), target)
+  }
+  assert.deepEqual(game, before)
+})
+
+test('computer trajectory reports local Klingons and rejects malformed coordinates', () => {
+  const game = openSector()
+  assert.match(command(game, 'c t'), /No Klingons/)
+  game.enemies = [{ x: 4, y: 6, power: 250 }, { x: 6, y: 5, power: 250 }]
+  const before = structuredClone(game)
+  assert.equal(command(game, 'computer trajectory'), [
+    'Klingon at 4,6: course 90  dist 0.100',
+    'Klingon at 6,5: course 180  dist 0.200',
+  ].join('\n'))
+  for (const input of [
+    'c course', 'c course /-1,2', 'c course /1.5,2',
+    'c course /10,2', 'c course 8,0/1,2', 'c course 0,0/1,10',
+    'c trajectory extra',
+  ]) {
+    assert.match(command(game, input), /Usage|must be/, input)
+  }
+  assert.deepEqual(game, before)
 })
 
 function combatSector(): Game {

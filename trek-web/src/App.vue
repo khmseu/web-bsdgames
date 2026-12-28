@@ -10,6 +10,10 @@ const input = ref('')
 const course = ref(90)
 const distance = ref(0.1)
 const warpFactor = ref(5)
+const targetQuadrantX = ref(0)
+const targetQuadrantY = ref(0)
+const targetSectorX = ref(0)
+const targetSectorY = ref(0)
 const phaserUnits = ref(250)
 const manualBanks = ref([{ units: 250, course: 90, spread: 0 }])
 const torpedoCourse = ref(90)
@@ -26,6 +30,10 @@ watch(log, () => {
 function start() {
   game.value = newGame(length.value, skill.value)
   warpFactor.value = game.value.warp
+  targetQuadrantX.value = game.value.quadrant[0]
+  targetQuadrantY.value = game.value.quadrant[1]
+  targetSectorX.value = game.value.sector[0]
+  targetSectorY.value = game.value.sector[1]
   log.value = [`Mission initialized. ${game.value.klingons} Klingons remain.`, shortScan(game.value)]
 }
 
@@ -148,12 +156,28 @@ function run(value: string) {
           <button type="submit">Warp travel</button>
           <button type="button" @click="run(`impulse ${course} ${distance}`)">Impulse</button>
         </form>
+        <form class="navigation-form" @submit.prevent="run(`computer course ${targetQuadrantX},${targetQuadrantY}/${targetSectorX},${targetSectorY}`)">
+          <label>Target quadrant X
+            <input v-model.number="targetQuadrantX" type="number" min="0" max="7" step="1" required />
+          </label>
+          <label>Target quadrant Y
+            <input v-model.number="targetQuadrantY" type="number" min="0" max="7" step="1" required />
+          </label>
+          <label>Target sector X
+            <input v-model.number="targetSectorX" type="number" min="0" max="9" step="1" required />
+          </label>
+          <label>Target sector Y
+            <input v-model.number="targetSectorY" type="number" min="0" max="9" step="1" required />
+          </label>
+          <button type="submit">Calculate course</button>
+        </form>
       </section>
 
       <section class="panel weapons" aria-labelledby="weapons-title">
         <p class="eyebrow">TACTICAL CONTROL</p>
         <h2 id="weapons-title">Weapons</h2>
         <p class="hint">Phasers require shields down. Enemy retaliation is not yet implemented.</p>
+        <div class="actions"><button @click="run('computer trajectory')">Klingon trajectories</button></div>
         <form class="navigation-form" @submit.prevent="run(`phasers automatic ${phaserUnits}`)">
           <label>Energy units
             <input v-model.number="phaserUnits" type="number" min="1" step="1" required />

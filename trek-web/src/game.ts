@@ -230,6 +230,34 @@ export function chart(game: Game): string {
   return ['Computer record of galaxy', header, ...rows, header].join('\n')
 }
 
+function courseTo(game: Game, quadrant: [number, number], sector: [number, number]): string {
+  const dx = game.quadrant[0] + game.sector[0] / 10 - (quadrant[0] + sector[0] / 10)
+  const dy = quadrant[1] + sector[1] / 10 - (game.quadrant[1] + game.sector[1] / 10)
+  let angle = Math.atan2(dy, dx)
+  if (angle < 0) angle += 6.283185307
+  const course = Math.floor(angle * 57.29577951 + 0.5)
+  return `course ${course}  dist ${Math.hypot(dx, dy).toFixed(3)}`
+}
+
+function trajectory(game: Game): string {
+  if (game.enemies.length === 0) return 'No Klingons in this quadrant.'
+  return game.enemies.map(enemy =>
+    `Klingon at ${enemy.x},${enemy.y}: ${courseTo(game, game.quadrant, [enemy.x, enemy.y])}`,
+  ).join('\n')
+}
+
+function computerCourse(game: Game, input: string): string {
+  const current = /^\/\s*(\d+)(?:\s*,\s*|\s+)(\d+)$/.exec(input)
+  const full = /^(\d+)(?:\s*,\s*|\s+)(\d+)(?:\s*\/\s*|\s+)(\d+)(?:\s*,\s*|\s+)(\d+)$/.exec(input)
+  if (!current && !full) return 'Usage: computer course qx,qy/sx,sy | /sx,sy'
+  const quadrant: [number, number] = current ? game.quadrant : [Number(full![1]), Number(full![2])]
+  const sector: [number, number] = current ? [Number(current[1]), Number(current[2])] : [Number(full![3]), Number(full![4])]
+  if (quadrant.some(value => value >= 8) || sector.some(value => value >= 10)) {
+    return 'Quadrants must be 0 to 7 and sectors must be 0 to 9.'
+  }
+  return `${game.quadrant.join(',')}/${game.sector.join(',')} to ${quadrant.join(',')}/${sector.join(',')}: ${courseTo(game, quadrant, sector)}`
+}
+
 function dock(game: Game): string {
   if (game.docked) return 'Enterprise is already docked.'
   const [x, y] = game.sector
@@ -510,7 +538,7 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart, shield up|down, dock, undock, warp factor, move course distance, impulse course distance, phasers automatic units, phasers manual units course spread [...], torpedo course [no]. See the notice for limitations.'
+  if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course, shield up|down, dock, undock, warp factor, move course distance, impulse course distance, phasers automatic units, phasers manual units course spread [...], torpedo course [no]. See the notice for limitations.'
   if (game.won) return 'Mission complete. Start a new mission to continue.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('p', 'phasers')) {
@@ -536,7 +564,9 @@ export function command(game: Game, input: string, random = Math.random): string
   }
   if (matches('c', 'computer')) {
     if (args.length === 1 && args[0] && args[0].length >= 2 && 'chart'.startsWith(args[0])) return chart(game)
-    return 'Only computer chart is implemented.'
+    if (args.length === 1 && args[0] && 'trajectory'.startsWith(args[0])) return trajectory(game)
+    if (args[0] && 'course'.startsWith(args[0])) return computerCourse(game, args.slice(1).join(' '))
+    return 'Usage: computer chart | trajectory | course qx,qy/sx,sy | course /sx,sy'
   }
   if (matches('w', 'warp')) {
     if (args.length !== 1 || !args[0] || !Number.isFinite(Number(args[0]))) return 'Usage: warp factor (1 to 10)'

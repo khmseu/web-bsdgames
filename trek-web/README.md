@@ -11,10 +11,12 @@ npm run dev
 Open the URL printed by Vite. Run `npm test` for engine tests and `npm run build`
 for a production build. Game state currently lives in the browser and resets on reload.
 
-Implemented: mission setup, sector display, scans and galaxy chart, status reports,
+Implemented: mission setup, sector display, scans and galaxy chart, computer course
+and Klingon trajectory calculations, status reports,
 shield control, starbase docking, initial warp and impulse navigation,
 automatic and manual phasers, and single torpedoes. Use
 the controls or enter `srscan [yes|no]`, `lrscan`, `status`, `computer chart`,
+`computer trajectory`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `shield up|down`, `dock`, `undock`, `warp factor`, `move course distance`,
 `impulse course distance`, `phasers automatic units`,
 `phasers manual units course spread [units course spread ...]`, `torpedo course [no]`, or `?`
