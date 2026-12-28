@@ -50,14 +50,21 @@ test('high generated enemy counts follow the original signed-char fallback', () 
     if (first) { first = false; return 0.99 }
     return next()
   })
+  assert.equal(game.klingons, 120)
+})
 
-  test('new missions schedule the first supernova from the original exponential delay', () => {
+test('new missions schedule supernovas and tractor beams with the original exponential delays', () => {
     const next = seeded(7)
+    let previous = 0
     let last = 0
     const game = newGame('short', 'novice', () => {
+      previous = last
       last = next()
       return last
     })
+    assert.ok(Math.abs(game.supernovaAt! - game.stardate + 4 * Math.log(previous)) < 1e-9)
+    assert.ok(Math.abs(game.tractorAt! - game.stardate + 200 * Math.log(last) / game.klingons) < 1e-9)
+})
 
     test('scheduled distant supernovas destroy local contents without captain penalties', () => {
       const game = openSector()
@@ -128,11 +135,6 @@ test('high generated enemy counts follow the original signed-char fallback', () 
       assert.doesNotMatch(command(game, 'visual 0', values()), /supernova/)
       assert.match(command(game, 'visual 0', values(0.25, 0.25, 0.5)), /supernova/)
     })
-    assert.ok(Math.abs(game.supernovaAt! - game.stardate + 4 * Math.log(last)) < 1e-9)
-  })
-  assert.equal(game.klingons, 120)
-})
-
 test('long scan updates only the current and adjacent quadrants, including edges', () => {
   const game = newGame('short', 'novice', seeded(42))
   game.quadrant = [0, 0]

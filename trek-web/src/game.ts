@@ -61,6 +61,7 @@ export interface Game {
   startDate: number
   timeLeft: number
   supernovaAt: number | null
+  tractorAt: number | null
   klingons: number
   klingonsKilled: number
   basesDestroyed: number
@@ -118,6 +119,12 @@ function randomInt(random: () => number, max: number): number {
 function scheduleSupernova(stardate: number, length: Length, random: () => number): number {
   const sample = Math.max(randomValue(random), Number.MIN_VALUE)
   const delay = -0.5 * (6 * lengths[length] + 2) * Math.log(sample)
+  return stardate + Math.max(delay, Math.abs(stardate) * Number.EPSILON)
+}
+
+function scheduleTractor(stardate: number, length: Length, klingons: number, random: () => number): number {
+  const sample = Math.max(randomValue(random), Number.MIN_VALUE)
+  const delay = -25 * (6 * lengths[length] + 2) * Math.log(sample) / klingons
   return stardate + Math.max(delay, Math.abs(stardate) * Number.EPSILON)
 }
 
@@ -215,6 +222,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
   return {
     length, skill, galaxy, baseLocations, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
     supernovaAt: scheduleSupernova(stardate, length, random),
+    tractorAt: scheduleTractor(stardate, length, klingons, random),
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: (6 - skillValue) * 2, navigationUncalibrated: false, shields: 1500, shieldsUp: true, cloaked: false, cloakReady: true, docked: false,
