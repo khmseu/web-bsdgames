@@ -9,6 +9,30 @@ export type Length = 'short' | 'medium' | 'long'
 export type Skill = 'novice' | 'fair' | 'good' | 'expert' | 'commodore' | 'impossible'
 export type Sector = '.' | 'E' | 'K' | '#' | '@' | '*' | ' '
 
+export const deviceNames = {
+  shortScan: 'Short-range scanners',
+  longScan: 'Long-range scanners',
+  phasers: 'Phasers',
+  impulse: 'Impulse engines',
+  shields: 'Shield control',
+  computer: 'Computer',
+  radio: 'Subspace radio',
+  lifeSupport: 'Life support',
+  navigation: 'Navigation system',
+  cloak: 'Cloaking device',
+  transporter: 'Transporter',
+  shuttle: 'Shuttlecraft',
+} as const
+export type Device = keyof typeof deviceNames
+
+export function newDeviceRepairs(): Record<Device, number | null> {
+  return {
+    shortScan: null, longScan: null, phasers: null, impulse: null,
+    shields: null, computer: null, radio: null, lifeSupport: null,
+    navigation: null, cloak: null, transporter: null, shuttle: null,
+  }
+}
+
 export interface Quadrant {
   stars: number
   holes: number
@@ -48,6 +72,7 @@ export interface Game {
   torpedoes: number
   torpedoRepairAt: number | null
   warpRepairAt: number | null
+  deviceRepairs: Record<Device, number | null>
   shields: number
   shieldsUp: boolean
   cloaked: boolean
@@ -177,7 +202,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     length, skill, galaxy, baseLocations, sectors, enemies, quadrant, sector, stardate, startDate: stardate,
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
     klingonPower,
-    energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, shields: 1500, shieldsUp: true, cloaked: false, docked: false,
+    energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), shields: 1500, shieldsUp: true, cloaked: false, docked: false,
     crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, selfDestructed: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
   }
 }
@@ -386,14 +411,28 @@ function setDocked(game: Game, docked: boolean): void {
     const date = game[device]
     if (date !== null) game[device] = game.stardate + (date - game.stardate) * (docked ? 0.5 : 2)
   }
+  for (const device of Object.keys(deviceNames) as Device[]) {
+    const date = game.deviceRepairs[device]
+    if (date !== null) game.deviceRepairs[device] = game.stardate + (date - game.stardate) * (docked ? 0.5 : 2)
+  }
   game.docked = docked
 }
 
+function delayRepairs(game: Game, delay: number): void {
+  if (game.torpedoRepairAt !== null) game.torpedoRepairAt += delay
+  if (game.warpRepairAt !== null) game.warpRepairAt += delay
+  for (const device of Object.keys(deviceNames) as Device[]) {
+    const date = game.deviceRepairs[device]
+    if (date !== null) game.deviceRepairs[device] = date + delay
+  }
+}
+
 function damageReport(game: Game): string {
-  const devices = [
+  const devices: [string, number | null][] = [
     ['Torpedo tubes', game.torpedoRepairAt],
     ['Warp engines', game.warpRepairAt],
-  ] as const
+    ...(Object.keys(deviceNames) as Device[]).map(device => [deviceNames[device], game.deviceRepairs[device]] as [string, number | null]),
+  ]
   const reports = devices.flatMap(([name, date]) => {
     if (date === null) return []
     const remaining = Math.max(0, date - game.stardate)
@@ -618,6 +657,13 @@ function advanceTime(game: Game, elapsed: number, spaceWarp = false): { outOfTim
       repaired.push({ date, message })
       game[device] = null
     }
+    for (const device of Object.keys(deviceNames) as Device[]) {
+      const date = game.deviceRepairs[device]
+      if (elapsed > 0 && date !== null && date < game.stardate + elapsed && date < game.stardate + game.timeLeft) {
+        repaired.push({ date, message: `${deviceNames[device]} repairs complete.` })
+        game.deviceRepairs[device] = null
+      }
+    }
   }
   game.stardate += elapsed
   game.timeLeft -= elapsed
@@ -824,6 +870,7 @@ function fireTorpedo(game: Game, course: number, random: () => number): { text: 
       baseLocations: game.baseLocations.map(location => [...location]),
       sectors: game.sectors.map(row => [...row]),
       enemies: game.enemies.map(enemy => ({ ...enemy })),
+      deviceRepairs: { ...game.deviceRepairs },
     }
     if (repairDuration > 0) preview.torpedoRepairAt = preview.stardate + repairDuration
     if (!preview.docked) preview.torpedoes--
@@ -921,6 +968,7 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
     baseLocations: game.baseLocations.map(location => [...location]),
     sectors: game.sectors.map(row => [...row]),
     enemies: game.enemies.map(enemy => ({ ...enemy })),
+    deviceRepairs: { ...game.deviceRepairs },
   }
   const rolls: number[] = []
   const outcome = navigateResolved(preview, engine, course, distance, confirmed, () => {
@@ -1050,8 +1098,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   const messages = warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []
   if (spaceWarpDelay !== null) {
     messages.push(throughHole ? 'Enterprise falls into a black hole; space warp entered.' : 'Galactic barrier avoided; space warp entered.')
-    if (game.torpedoRepairAt !== null) game.torpedoRepairAt += spaceWarpDelay
-    if (game.warpRepairAt !== null) game.warpRepairAt += spaceWarpDelay
+    delayRepairs(game, spaceWarpDelay)
     const outcome = advanceTime(game, spaceWarpDelay, true)
     messages.push(...outcome.repaired)
     if (outcome.outOfTime) {
@@ -1069,8 +1116,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
       if (event < 70) {
         const jump = (game.warp - 8) * traveled * (randomValue(random) + 1)
         game.stardate += jump
-        if (game.torpedoRepairAt !== null) game.torpedoRepairAt += jump
-        if (game.warpRepairAt !== null) game.warpRepairAt += jump
+        delayRepairs(game, jump)
         messages.push(`Positive time portal entered; stardate ${game.stardate.toFixed(2)}.`)
       } else if (event < 80) {
         messages.push(lose(game, 'warp'))

@@ -83,13 +83,19 @@ test('mission imports reject impossible navigation and active mission states', (
   assert.throws(() => parseMission(JSON.stringify(overflowing)), /invalid/)
 })
 
-test('version 1 missions migrate without changing gameplay and self-destruct outcomes round-trip', () => {
+test('older missions migrate without changing gameplay and damaged devices round-trip', () => {
   const game = newGame('short', 'novice', seeded(7))
   const old = JSON.parse(serializeMission(game))
   old.version = 1
   delete old.game.casualties
   delete old.game.selfDestructed
   assert.deepEqual(parseMission(JSON.stringify(old)), game)
+  const version2 = JSON.parse(serializeMission(game))
+  version2.version = 2
+  delete version2.game.deviceRepairs
+  assert.deepEqual(parseMission(JSON.stringify(version2)), game)
+  game.deviceRepairs.phasers = game.stardate + 2
+  assert.deepEqual(parseMission(serializeMission(game)), game)
   command(game, 'destruct yes')
   assert.deepEqual(parseMission(serializeMission(game)), game)
 })

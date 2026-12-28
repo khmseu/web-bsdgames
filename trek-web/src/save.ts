@@ -1,3 +1,4 @@
+import { deviceNames, newDeviceRepairs } from './game.ts'
 import type { Game } from './game'
 
 const key = 'trek-web:mission'
@@ -48,6 +49,10 @@ function isGame(value: unknown): value is Game {
       !(value.promotion === null || typeof value.promotion === 'string') ||
       !(value.lost === null || typeof value.lost === 'string' && ['energy', 'time', 'nova', 'supernova', 'rematerialization', 'warp', 'star', 'destruct'].includes(value.lost)) ||
       !finite(value.warp) || value.warp < 1 || value.warp > 10) return false
+  if (!object(value.deviceRepairs) || !Object.keys(deviceNames).every(device =>
+    value.deviceRepairs && object(value.deviceRepairs) &&
+    (value.deviceRepairs[device] === null || finite(value.deviceRepairs[device])),
+  )) return false
   return true
 }
 
@@ -90,7 +95,7 @@ function consistent(game: Game): boolean {
 
 export function serializeMission(game: Game): string {
   if (!isGame(game) || !consistent(game)) throw new SaveError('Current mission state is invalid and was not saved.')
-  return JSON.stringify({ version: 2, game })
+  return JSON.stringify({ version: 3, game })
 }
 
 export function saveMission(storage: Storage, game: Game): void {
@@ -115,11 +120,11 @@ export function parseMission(saved: string): Game {
     if (!(error instanceof SyntaxError)) throw error
     throw new SaveError('Saved mission is not valid JSON.')
   }
-  if (!object(value) || value.version !== 1 && value.version !== 2) {
+  if (!object(value) || value.version !== 1 && value.version !== 2 && value.version !== 3) {
     throw new SaveError('Saved mission is invalid or uses an unsupported version.')
   }
-  const game = value.version === 1 && object(value.game)
-    ? { ...value.game, casualties: 0, selfDestructed: false }
+  const game = value.version !== 3 && object(value.game)
+    ? { ...value.game, ...(value.version === 1 ? { casualties: 0, selfDestructed: false } : {}), deviceRepairs: newDeviceRepairs() }
     : value.game
   if (!isGame(game) || !consistent(game)) throw new SaveError('Saved mission is invalid or uses an unsupported version.')
   return game

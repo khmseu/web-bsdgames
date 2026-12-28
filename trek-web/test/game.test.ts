@@ -1258,6 +1258,20 @@ test('tube repairs reschedule on docking and undocking and complete on timed act
   assert.match(command(game, 'damages'), /All tracked devices functional/)
 })
 
+test('tracked device repairs reschedule at bases and complete on timed actions', () => {
+  const game = openSector()
+  addCurrentBase(game)
+  game.sectors[4]![6] = '#'
+  game.deviceRepairs.phasers = game.stardate + 2
+  assert.match(command(game, 'dock'), /docked/)
+  assert.match(command(game, 'damages'), /Phasers; repair time 2\.00 stardates in flight, 1\.00 docked/)
+  command(game, 'rest 0.5')
+  command(game, 'undock')
+  assert.match(command(game, 'damages'), /Phasers; repair time 1\.00 stardates in flight, 0\.50 docked/)
+  assert.match(command(game, 'rest 1.1'), /Phasers repairs complete/)
+  assert.equal(game.deviceRepairs.phasers, null)
+})
+
 test('tube repairs complete during warp travel', () => {
   const game = openSector()
   game.torpedoRepairAt = game.stardate + 0.05

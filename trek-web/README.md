@@ -73,8 +73,9 @@ Surrender requests choose a local Klingon at random and take 0.05 stardates unle
 the last Klingon surrenders. Captives score only after delivery to a starbase.
 Commands do not trigger enemy attacks, tractor beams, or other random events.
 The distress list reports no active calls; distress events are not implemented.
-Torpedo tube and warp engine repairs progress on timed actions and take half as long while docked;
-other device repairs and docked radio messages are not implemented. Torpedoes can destroy starbases and
+Device repair schedules progress on timed actions and take half as long while docked.
+Only torpedo tubes and warp engines can currently be damaged by gameplay;
+other device effects and docked radio messages are not implemented. Torpedoes can destroy starbases and
 inhabited systems, with score penalties; destroying the base while docked undocks
 the ship. Torpedo misfires increase course deviation and may damage the tubes,
 stopping a burst after the affected shot. A torpedo striking an isolated star can
