@@ -1307,7 +1307,7 @@ function rest(game: Game, duration: number, confirmed: boolean, random: () => nu
   const percent = Math.floor(100 * duration / game.timeLeft + 0.5)
   if (!Number.isFinite(percent) || !Number.isFinite(game.stardate + duration)) return 'Rest duration is too large.'
   if (!confirmed && percent >= 70) return `Warning: resting would take ${percent}% of remaining time. Add yes to confirm or no to cancel.`
-  if (game.enemies.length === 0 || game.cloaked || duration <= 0.5) {
+  if (game.cloaked || duration <= 0.5) {
     return finishTimedAction(game, elapsed => `Rested for ${elapsed.toFixed(2)} stardates.`, duration, random, stopOnDistress)
   }
   const messages: string[] = []

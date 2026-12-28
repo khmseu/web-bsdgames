@@ -76,7 +76,8 @@ Visual scans, surrender requests, shield and cloak changes, weapons fire, travel
 undocking, and rest can trigger Klingon attacks. Klingons can move before and
 after attacking, including escaping to adjacent quadrants. During a long rest,
 attacks occur every half stardate and at the end. Enemies can also fire as the
-ship leaves a quadrant. Most other random events are not implemented.
+ship leaves a quadrant, including enemies that arrive while the ship is resting.
+Most other random events are not implemented.
 Supernovas also occur at randomly scheduled stardates during timed actions.
 They can destroy starbases and Klingons without affecting the captain's score;
 the subspace radio reports distant supernovas when operational.

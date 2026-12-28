@@ -281,6 +281,23 @@ test('occupied systems do not spawn when the global Klingon limit is reached', (
   assert.equal(game.galaxy[2]![2]!.klingons, 1)
 })
 
+test('Klingons arriving during rest attack at subsequent half-stardate intervals', () => {
+  const game = openSector()
+  for (let x = 1; x <= 3; x++) {
+    for (let y = 1; y <= 3; y++) {
+      Object.assign(game.galaxy[x]![y]!, { stars: -1, system: null, klingons: 0, bases: 0, holes: 0 })
+    }
+  }
+  Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 9 })
+  Object.assign(game.galaxy[3]![3]!, { stars: 0, system: null, klingons: 0 })
+  game.klingons = 10
+  game.systemDistresses.push({ quadrant: [2, 2], system: 'Talos IV', nextAt: game.stardate + 0.25, occupied: true, reported: true })
+  const output = command(game, 'rest 1', values(0.5, 0.8, 0.8, 0.99, 0, 0.5, 0, 0.99, 0.99, 0, 0.5, 0, 0.99))
+  assert.equal((output.match(/Klingon attack/g) ?? []).length, 2)
+  assert.equal(game.galaxy[3]![3]!.klingons, 1)
+  assert.equal(game.enemies.length, 1)
+})
+
 test('older occupied-system states schedule their first reinforcement on time advancement', () => {
   const game = openSector()
   Object.assign(game.galaxy[2]![2]!, { stars: 1, system: 'Talos IV', klingons: 1 })
