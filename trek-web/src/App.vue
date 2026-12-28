@@ -56,13 +56,25 @@ const log = ref<string[]>([])
 const logNotice = ref('')
 const storageNotice = ref('')
 const logElement = ref<HTMLElement | null>(null)
+const followLog = ref(true)
 const labels: Record<Sector, string> = {
   '.': 'Empty sector', E: 'Enterprise', K: 'Klingon', '#': 'Starbase',
   '@': 'Inhabited system', '*': 'Star', ' ': 'Black hole',
 }
 watch(log, () => {
-  if (logElement.value) logElement.value.scrollTop = logElement.value.scrollHeight
+  if (logElement.value && followLog.value) logElement.value.scrollTop = logElement.value.scrollHeight
 }, { deep: true, flush: 'post' })
+
+function updateLogFollow() {
+  const element = logElement.value
+  if (element) followLog.value = element.scrollTop + element.clientHeight >= element.scrollHeight - 16
+}
+
+function showLatestLog() {
+  if (!logElement.value) return
+  followLog.value = true
+  logElement.value.scrollTop = logElement.value.scrollHeight
+}
 
 function resetControls(mission: Game) {
   warpFactor.value = mission.warp
@@ -105,6 +117,7 @@ function generateSeed() {
 function installMission(mission: ReturnType<typeof startMission>) {
   game.value = mission.game
   resetControls(game.value)
+  followLog.value = true
   log.value = [mission.briefing, mission.scan, ...mission.openingReport]
   logNotice.value = ''
   setupNotice.value = ''
@@ -141,6 +154,7 @@ function restore(mission: Game): void {
   missionSeed.value = mission.missionSeed === null ? '' : String(mission.missionSeed)
   openingAttack.value = mission.seedOpeningAttack ?? false
   resetControls(mission)
+  followLog.value = true
   log.value = ['Saved mission loaded.']
   logNotice.value = ''
   storageNotice.value = 'Saved mission loaded.'
@@ -204,6 +218,7 @@ function exportLog() {
 
 function clearLog() {
   if (!window.confirm('Clear the displayed command log? Command history will be kept.')) return
+  followLog.value = true
   log.value = []
   logNotice.value = 'Command log cleared; command history is unchanged.'
 }
@@ -612,8 +627,9 @@ function destruct() {
 
       <section class="panel console" aria-labelledby="console-title">
         <div class="section-heading"><div><p class="eyebrow">BRIDGE COMMUNICATIONS</p><h2 id="console-title">Command log</h2></div><span class="hint">Enter ? for commands; use up/down arrows for history</span></div>
-        <div ref="logElement" class="log" role="log" aria-live="polite"><pre v-for="(entry, index) in log" :key="index">{{ entry }}</pre></div>
+        <div ref="logElement" class="log" role="log" aria-live="polite" @scroll="updateLogFollow"><pre v-for="(entry, index) in log" :key="index">{{ entry }}</pre></div>
         <div class="actions">
+          <button v-if="!followLog" type="button" @click="showLatestLog">Jump to latest</button>
           <button type="button" @click="exportLog">Export command log</button>
           <button type="button" :disabled="!log.length" @click="clearLog">Clear command log</button>
         </div>
