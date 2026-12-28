@@ -212,6 +212,16 @@ test('Klingon fire respects cloak and docking and can critically damage devices'
   assert.ok(game.casualties >= 2)
 })
 
+test('shield and cloak transitions expose the ship to retaliation', () => {
+  const game = combatSector()
+  assert.match(command(game, 'shield down', values(0.5, 0, 0.5, 0)), /shields absorb 56, effective hit 56/)
+  assert.equal(game.energy, 4944)
+  assert.equal(game.shields, 1444)
+  assert.match(command(game, 'cloak up', values()), /raised/)
+  assert.match(command(game, 'cloak down', values(0, 0.5, 0)), /Klingon attack/)
+  assert.ok(game.energy < 4944)
+})
+
 test('timed actions regenerate energy and shields at the difficulty-dependent rate', () => {
   const game = openSector()
   game.energy = 1000
@@ -1036,7 +1046,7 @@ test('automatic phasers preserve damage and update counts and remaining time aft
   const game = combatSector()
   assert.match(command(game, 'p a 300'), /raised shields/)
   assert.equal(game.energy, 5000)
-  command(game, 'sh down')
+  game.shieldsUp = false
   assert.match(command(game, 'p a 300', () => 0.5), /211 unit hit[\s\S]*Klingon attack/)
   assert.equal(game.energy, 4683)
   assert.ok(Math.abs(game.enemies[0]!.power - 31.2) < 1e-9)

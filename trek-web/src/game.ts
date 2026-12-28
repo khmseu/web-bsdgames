@@ -489,22 +489,22 @@ function damageReport(game: Game): string {
   return `Damage control report: ${reports.length ? reports.join('\n') : 'All tracked devices functional.'}`
 }
 
-function setShields(game: Game, up: boolean): string {
+function setShields(game: Game, up: boolean, random: () => number): string {
   if (game.deviceRepairs.shields !== null) return 'Shield control is damaged.'
   if (game.docked) return 'Shields are down while docked.'
   if (game.shieldsUp === up) return `Shields are already ${up ? 'up' : 'down'}.`
   if (up) game.energy -= 40
   game.shieldsUp = up
   const message = `Shields ${up ? 'raised' : 'lowered'}.`
-  return game.energy <= 0 ? `${message}\n${lose(game, 'energy')}` : message
+  return game.energy <= 0 ? `${message}\n${lose(game, 'energy')}` : [message, ...klingonAttack(game, random, true)].join('\n')
 }
 
-function setCloak(game: Game, up: boolean): string {
+function setCloak(game: Game, up: boolean, random: () => number): string {
   if (game.deviceRepairs.cloak !== null) return 'Cloaking device is damaged.'
   if (game.docked) return 'Cloaking device is down while docked.'
   if (game.cloaked === up) return `Cloaking device is already ${up ? 'up' : 'down'}.`
   game.cloaked = up
-  return `Cloaking device ${up ? 'raised' : 'lowered'}.`
+  return [`Cloaking device ${up ? 'raised' : 'lowered'}.`, ...klingonAttack(game, random)].join('\n')
 }
 
 function lose(game: Game, reason: NonNullable<Game['lost']>): string {
@@ -744,9 +744,10 @@ function finishTimedAction(game: Game, message: string, elapsed: number): string
   return messages.join('\n')
 }
 
-function klingonAttack(game: Game, random: () => number): string[] {
+function klingonAttack(game: Game, random: () => number, shieldsChanging = false): string[] {
   if (game.enemies.length === 0 || game.cloaked || game.galaxy[game.quadrant[0]]![game.quadrant[1]]!.stars < 0) return []
   if (game.docked) return ['Starbase shields protect the Enterprise.']
+  const shieldFactor = shieldsChanging ? 0.25 + 0.5 * randomValue(random) : 1
   const messages: string[] = []
   let total = 0
   let maximum = 0
@@ -755,7 +756,7 @@ function klingonAttack(game: Game, random: () => number): string[] {
     const distance = Math.hypot(game.sector[0] - enemy.x, game.sector[1] - enemy.y)
     const hit = Math.trunc(enemy.power * (0.9 + 0.01 * randomValue(random)) ** distance * 0.5)
     enemy.power *= 0.8 * (0.9 + 0.2 * randomValue(random))
-    const absorbed = game.shieldsUp ? Math.min(game.shields, Math.trunc(game.shields / 1500 * hit)) : 0
+    const absorbed = game.shieldsUp || shieldsChanging ? Math.min(game.shields, Math.trunc(game.shields / 1500 * shieldFactor * hit)) : 0
     game.shields -= absorbed
     const effective = hit - absorbed
     if (messages.length === 0) messages.push(`Stardate ${game.stardate.toFixed(2)}: Klingon attack.`)
@@ -773,7 +774,10 @@ function klingonAttack(game: Game, random: () => number): string[] {
       damageDevice(game, device, effective * Math.log(skills.indexOf(game.skill) + 1.5) / (75 + randomInt(random, 25)) + 0.5)
       const name = device === 'warpRepairAt' ? 'Warp engines' : device === 'torpedoRepairAt' ? 'Torpedo tubes' : deviceNames[device]
       messages.push(`Critical hit: ${name} damaged.`)
-      if (game.deviceRepairs.shields !== null) game.shieldsUp = false
+      if (game.deviceRepairs.shields !== null) {
+        game.shieldsUp = false
+        shieldsChanging = false
+      }
     }
     if (game.energy <= 0) {
       messages.push(lose(game, 'attack'))
@@ -1322,7 +1326,7 @@ export function command(game: Game, input: string, random = Math.random): string
   if (matches('sh', 'shields') || matches('cl', 'cloak')) {
     const cloak = word.startsWith('cl')
     if (args.length !== 1 || !args[0] || !['u', 'up', 'd', 'do', 'dow', 'down'].includes(args[0])) return `Usage: ${cloak ? 'cloak' : 'shield'} up|down`
-    return cloak ? setCloak(game, args[0].startsWith('u')) : setShields(game, args[0].startsWith('u'))
+    return cloak ? setCloak(game, args[0].startsWith('u'), random) : setShields(game, args[0].startsWith('u'), random)
   }
   if (matches('r', 'rest')) {
     if (args.length < 1 || args.length > 2 || !args[0] || (args[1] !== undefined && !['y', 'yes', 'n', 'no'].includes(args[1]))) {
