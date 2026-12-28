@@ -351,11 +351,15 @@ export function condition(game: Game): 'GREEN' | 'YELLOW' | 'RED' | 'DOCKED' {
   return game.energy < 1000 ? 'YELLOW' : 'GREEN'
 }
 
+export function formatWarpFactor(factor: number): string {
+  return Number.isInteger(factor) ? `${factor}.0` : String(factor)
+}
+
 export function status(game: Game): string {
   const limits = shipLimits(game)
   return [
     `Stardate ${game.stardate.toFixed(2)}   Condition ${condition(game)}`,
-    `Position ${game.quadrant.join(',')}/${game.sector.join(',')}   Warp ${game.warp.toFixed(1)}`,
+    `Position ${game.quadrant.join(',')}/${game.sector.join(',')}   Warp ${formatWarpFactor(game.warp)}`,
     `Energy ${game.energy}   Torpedoes ${game.torpedoes}   Shields ${game.deviceRepairs.shields !== null ? 'damaged' : game.shieldsUp ? 'up' : 'down'}, ${Math.floor(100 * game.shields / limits.shields)}%`,
     `Cloaking device ${game.ship === 'fairie' ? 'unavailable' : game.cloaked ? 'up' : 'down'}`,
     `Life support ${game.deviceRepairs.lifeSupport === null ? 'active' : `damaged, reserves ${game.lifeSupportReserves.toFixed(2)}`}`,
@@ -2252,7 +2256,7 @@ function executeCommand(game: Game, input: string, random: () => number): string
     const factor = Number(args[0])
     if (factor < 1 || factor > 10) return 'Warp factor must be between 1 and 10.'
     game.warp = factor
-    return `Warp factor set to ${factor.toFixed(1)}.${factor > 6 ? '\nWarning: warp engine damage may occur above warp 6.' : ''}`
+    return `Warp factor set to ${formatWarpFactor(factor)}.${factor > 6 ? '\nWarning: warp engine damage may occur above warp 6.' : ''}`
   }
   if (matches('m', 'move') || matches('i', 'impulse') || word === 'ram') {
     const raiseOnEntry = args.at(-1) === 'raise'

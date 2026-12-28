@@ -1590,6 +1590,13 @@ test('setting high warp warns of possible engine damage', () => {
   assert.match(command(game, 'warp 10'), /Warning/)
 })
 
+test('fractional warp factors are reported without rounding', () => {
+  const game = openSector()
+  assert.match(command(game, 'warp 6.01'), /set to 6\.01\./)
+  assert.match(command(game, 'status'), /Warp 6\.01(?:\s|$)/)
+  assert.equal(game.warp, 6.01)
+})
+
 test('warp repairs reschedule at bases and respect mission time defeat', () => {
   const game = openSector()
   game.warpRepairAt = game.stardate + 2
