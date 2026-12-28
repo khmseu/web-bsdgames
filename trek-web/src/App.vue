@@ -64,7 +64,7 @@ function travel(engine: 'move' | 'impulse') {
 
     <p class="notice">
       Early implementation: phasers and single torpedoes are available
-      with limitations; enemy attacks, events, scoring, and defeat are not yet implemented.
+      with limitations; enemy attacks, events, scoring, and other defeat causes are not yet implemented.
     </p>
 
     <section class="setup panel" aria-labelledby="setup-title">
@@ -86,6 +86,7 @@ function travel(engine: 'move' | 'impulse') {
 
     <template v-if="game">
       <p v-if="game.won" class="notice" role="status">Mission complete. Start a new mission to play again.</p>
+      <p v-if="game.lost" class="notice" role="status">Mission failed: ran out of {{ game.lost }}. Start a new mission to play again.</p>
       <div class="dashboard">
         <section class="panel" aria-labelledby="scan-title">
           <div class="section-heading">

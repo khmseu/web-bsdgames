@@ -1,6 +1,6 @@
 // Derived from BSD Trek's setup.c, initquad.c, srscan.c, lrscan.c, move.c,
 // warp.c, impulse.c, setwarp.c, dock.c, shield.c, computer.c, phaser.c,
-// compkl.c, kill.c, and torped.c.
+// compkl.c, kill.c, torped.c, events.c, checkcond.c, and lose.c.
 // Copyright (c) 1980, 1993 The Regents of the University of California.
 // See public/LICENSE.trek for the redistribution conditions and disclaimer.
 
@@ -44,6 +44,7 @@ export interface Game {
   brigSpace: number
   captivesDelivered: number
   won: boolean
+  lost: 'energy' | 'time' | null
   warp: number
   showScanStatus: boolean
 }
@@ -161,7 +162,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     timeLeft: 6 * lengthValue + 2, klingons,
     klingonPower,
     energy: 5000, torpedoes: 10, shields: 1500, shieldsUp: true, docked: false,
-    crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, warp: 5, showScanStatus: true,
+    crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, lost: null, warp: 5, showScanStatus: true,
   }
 }
 
@@ -279,10 +280,15 @@ function dock(game: Game): string {
 function setShields(game: Game, up: boolean): string {
   if (game.docked) return 'Shields are down while docked.'
   if (game.shieldsUp === up) return `Shields are already ${up ? 'up' : 'down'}.`
-  if (up && game.energy <= 40) return 'Mission-ending energy depletion is not yet implemented; shields remain down.'
   if (up) game.energy -= 40
   game.shieldsUp = up
-  return `Shields ${up ? 'raised' : 'lowered'}.`
+  const message = `Shields ${up ? 'raised' : 'lowered'}.`
+  return game.energy <= 0 ? `${message}\n${lose(game, 'energy')}` : message
+}
+
+function lose(game: Game, reason: 'energy' | 'time'): string {
+  game.lost = reason
+  return `Mission failed: ran out of ${reason}. Scoring is not yet implemented.`
 }
 
 function destroyKlingon(game: Game, index: number): string[] {
@@ -315,7 +321,6 @@ function firePhasers(game: Game, mode: 'automatic' | 'manual', units: number, ba
   if (mode === 'automatic' && game.enemies.length === 0) return 'There are no Klingons in this quadrant.'
   if (!Number.isSafeInteger(units) || units <= 0) return 'Phaser units must be a positive integer.'
   if (units > game.energy) return 'Available energy exceeded.'
-  if (units === game.energy) return 'Mission-ending energy depletion is not yet implemented; phasers not fired.'
 
   const distance = (enemy: Klingon) => Math.hypot(game.sector[0] - enemy.x, game.sector[1] - enemy.y)
   sortEnemies(game.enemies, game.sector)
@@ -376,6 +381,7 @@ function firePhasers(game: Game, mode: 'automatic' | 'manual', units: number, ba
     extra += remaining
   }
   if (extra > 0) messages.push(`${extra} units expended on empty space.`)
+  if (game.energy <= 0) messages.push(lose(game, 'energy'))
   return messages.join('\n')
 }
 
@@ -517,10 +523,6 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
   energy = engine === 'warp'
     ? Math.trunc(energy - traveled * game.warp ** 3 * (game.shieldsUp ? 2 : 1))
     : Math.trunc(energy - (20 + 100 * traveled))
-  if (energy <= 0 || elapsed >= game.timeLeft) {
-    return 'Mission-ending energy or time depletion is not yet implemented; course cancelled.'
-  }
-
   if (crossed) {
     const destination = game.galaxy[quadrant[0]]![quadrant[1]]!
     if (destination.stars < 0) return 'Entering a supernova quadrant is not yet implemented.'
@@ -536,15 +538,20 @@ function navigate(game: Game, engine: 'warp' | 'impulse', course: number, distan
   sortEnemies(game.enemies, sector)
   game.energy = energy
   game.stardate += elapsed
+  const outOfTime = elapsed > 0 && elapsed >= game.timeLeft
   game.timeLeft -= elapsed
   const prefix = stopped ? 'Computer reports navigation error; Enterprise stopped' : 'Enterprise arrived'
-  return `${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`
+  const message = `${prefix} at ${quadrant.join(',')}/${sector.join(',')}. Stardate ${game.stardate.toFixed(2)}.`
+  if (outOfTime) return `${message}\n${lose(game, 'time')}`
+  if (game.energy <= 0) return `${message}\n${lose(game, 'energy')}`
+  return message
 }
 
 export function command(game: Game, input: string, random = Math.random): string {
   const [word = '', ...args] = input.trim().toLowerCase().split(/\s+/)
   if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, status, computer chart|trajectory|course, shield up|down, dock, undock, warp factor, move course distance [yes|no], impulse course distance [yes|no], phasers automatic units, phasers manual units course spread [...], torpedo course [no]. See the notice for limitations.'
   if (game.won) return 'Mission complete. Start a new mission to continue.'
+  if (game.lost) return 'Mission failed. Start a new mission to continue.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (matches('p', 'phasers')) {
     if (args[0] && 'manual'.startsWith(args[0])) return fireManualPhasers(game, args.slice(1), random)

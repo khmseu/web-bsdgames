@@ -164,7 +164,7 @@ test('navigation warnings honor the rounded 85 percent threshold', () => {
   assert.ok(warning.timeLeft > 0)
 })
 
-test('a single confirmation covers both impulse warnings but cannot allow depletion', () => {
+test('a single confirmation covers both impulse warnings', () => {
   const game = openSector()
   game.energy = 35
   game.timeLeft = 1.24
@@ -175,22 +175,33 @@ test('a single confirmation covers both impulse warnings but cannot allow deplet
   assert.match(command(game, 'i 90 0.1 y'), /arrived/)
   assert.equal(game.energy, 5)
   assert.ok(game.timeLeft > 0)
+})
 
+test('travel ends the mission on energy or time depletion, unless stopped first', () => {
   const fatal = openSector()
   fatal.energy = 30
-  const fatalBefore = structuredClone(fatal)
-  assert.match(command(fatal, 'i 90 0.1 yes'), /depletion.*cancelled/)
-  assert.deepEqual(fatal, fatalBefore)
+  assert.match(command(fatal, 'i 90 0.1 yes'), /Mission failed: ran out of energy/)
+  assert.deepEqual(fatal.sector, [4, 6])
+  assert.equal(fatal.energy, 0)
+  assert.equal(fatal.lost, 'energy')
+  const after = structuredClone(fatal)
+  assert.match(command(fatal, 'status'), /Mission failed/)
+  assert.deepEqual(fatal, after)
 
   const outOfTime = openSector()
-  outOfTime.timeLeft = 1
-  const timeBefore = structuredClone(outOfTime)
-  assert.match(command(outOfTime, 'i 90 0.1 yes'), /depletion.*cancelled/)
-  assert.deepEqual(outOfTime, timeBefore)
+  outOfTime.timeLeft = 0.1 / 0.095
+  outOfTime.energy = 30
+  assert.match(command(outOfTime, 'i 90 0.1 yes'), /Mission failed: ran out of time/)
+  assert.equal(outOfTime.lost, 'time')
+  assert.equal(outOfTime.energy, 0)
+  assert.ok(outOfTime.timeLeft <= 0)
 
-  outOfTime.sectors[4]![6] = '*'
-  assert.match(command(outOfTime, 'i 90 0.1 yes'), /navigation error/)
-  assert.equal(outOfTime.timeLeft, 1)
+  const stopped = openSector()
+  stopped.timeLeft = 1
+  stopped.sectors[4]![6] = '*'
+  assert.match(command(stopped, 'i 90 0.1 yes'), /navigation error/)
+  assert.equal(stopped.timeLeft, 1)
+  assert.equal(stopped.lost, null)
 })
 
 test('docking requires an adjacent base, restores supplies, and prevents travel', () => {
@@ -240,9 +251,10 @@ test('shields consume energy only when raised and affect warp energy use', () =>
   assert.match(command(game, 'shield maybe'), /Usage/)
   game.shieldsUp = false
   game.energy = 40
-  assert.match(command(game, 'shield up'), /not yet implemented/)
-  assert.equal(game.energy, 40)
-  assert.equal(game.shieldsUp, false)
+  assert.match(command(game, 'shield up'), /Mission failed: ran out of energy/)
+  assert.equal(game.energy, 0)
+  assert.equal(game.shieldsUp, true)
+  assert.equal(game.lost, 'energy')
 })
 
 test('galaxy chart reveals only previously scanned data and known bases', () => {
@@ -363,13 +375,40 @@ test('phasers reject invalid or unsafe actions without changing game state', () 
   assert.match(command(game, 'p a 0'), /positive integer/)
   assert.match(command(game, 'p a 1.5'), /positive integer/)
   assert.match(command(game, 'p a 5001'), /energy exceeded/)
-  assert.match(command(game, 'p a 5000'), /not yet implemented/)
   assert.deepEqual(game, before)
   game.docked = true
   assert.match(command(game, 'p a 1'), /starbase shields/)
   game.docked = false
   game.enemies = []
   assert.match(command(game, 'p a 1'), /no Klingons/)
+})
+
+test('phaser energy depletion loses unless the final shot wins first', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  game.energy = 100
+  game.enemies[0]!.power = 50
+  const output = command(game, 'p a 100', () => 0.5)
+  assert.match(output, /destroyed/)
+  assert.match(output, /Mission failed: ran out of energy/)
+  assert.equal(game.lost, 'energy')
+  assert.equal(game.won, false)
+
+  const finalShot = combatSector()
+  finalShot.shieldsUp = false
+  finalShot.energy = 100
+  finalShot.enemies[0]!.power = 50
+  finalShot.klingons = 1
+  assert.match(command(finalShot, 'p a 100', () => 0.5), /Mission accomplished/)
+  assert.equal(finalShot.energy, 0)
+  assert.equal(finalShot.won, true)
+  assert.equal(finalShot.lost, null)
+
+  const empty = openSector()
+  empty.shieldsUp = false
+  empty.energy = 10
+  assert.match(command(empty, 'p m 10 90 0'), /Mission failed: ran out of energy/)
+  assert.equal(empty.lost, 'energy')
 })
 
 test('manual phaser banks aim independently and share kill accounting', () => {
@@ -399,7 +438,7 @@ test('manual phasers allow empty space and reject invalid banks without firing',
   for (const input of [
     'p m', 'p m 10 90', 'p m 0 90 0', 'p m 1.5 90 0',
     'p m 10 361 0', 'p m 10 90 -0.1', 'p m 10 90 1.1',
-    'p m 3000 90 0 2001 90 0', 'p m 5000 90 0',
+    'p m 3000 90 0 2001 90 0',
     `p m ${Array(7).fill('1 90 0').join(' ')}`,
   ]) {
     command(game, input)

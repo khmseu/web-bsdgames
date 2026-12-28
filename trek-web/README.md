@@ -14,7 +14,7 @@ for a production build. Game state currently lives in the browser and resets on 
 Implemented: mission setup, sector display, scans and galaxy chart, computer course
 and Klingon trajectory calculations, status reports,
 shield control, starbase docking, initial warp and impulse navigation,
-automatic and manual phasers, and single torpedoes. Use
+automatic and manual phasers, single torpedoes, and defeat from time or energy depletion. Use
 the controls or enter `srscan [yes|no]`, `lrscan`, `status`, `computer chart`,
 `computer trajectory`, `computer course qx,qy/sx,sy` (or `computer course /sx,sy` for the current quadrant),
 `shield up|down`, `dock`, `undock`, `warp factor`, `move course distance [yes|no]`,
@@ -27,7 +27,7 @@ allocation, integer course, and spread from 0 to 1.
 Navigation warns when estimated energy or time use reaches 85% of what remains.
 Use `yes` (or the navigation checkbox) to confirm both warnings, or `no` to cancel.
 The checkbox resets after each travel attempt.
-Courses that would deplete energy or time are still rejected without moving.
+Courses that deplete energy or time end the mission.
 
 This is not yet a complete port: enemy attacks, torpedo bursts, events,
 damage and repairs, scoring, saving, and other original commands are not implemented.
@@ -37,9 +37,8 @@ Commands do not trigger enemy attacks or events, and docking does not yet
 reschedule repairs or deliver radio messages. Torpedo misfires and collisions with
 stars, inhabited systems, or starbases are rejected without firing until their
 effects are implemented. Travel above warp 6, crossing
-the galactic barrier, entering supernova quadrants, and
-mission-ending resource depletion are explicitly rejected until their related
-systems are implemented.
+the galactic barrier, and entering supernova quadrants are explicitly rejected
+until their related systems are implemented.
 
 The original C sources and documentation are in `../debian-source/bsdgames-2.17/trek/`.
 The code derived from Trek is subject to [LICENSE.trek](./public/LICENSE.trek).
