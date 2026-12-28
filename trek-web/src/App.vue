@@ -46,9 +46,11 @@ function resetControls(mission: Game) {
 }
 
 function start() {
+  if (game.value && !window.confirm('Start a new mission and discard the current one?')) return
   game.value = newGame(length.value, skill.value)
   resetControls(game.value)
   log.value = [`Mission initialized. ${game.value.klingons} Klingons remain.`, shortScan(game.value)]
+  storageNotice.value = ''
 }
 
 function save() {
