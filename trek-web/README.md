@@ -144,6 +144,8 @@ Long-range tractor beams can interrupt a timed action and pull an undocked ship
 into a quadrant containing Klingons. Docking protects the ship from the beam;
 travel may be shortened before a scheduled encounter. An undocked rest also
 ends near the scheduled beam, even if it selects the ship's current quadrant.
+An imminent beam can also shorten an emergency override, potentially preventing
+escape from a supernova.
 Entering an occupied quadrant by travel or tractor beam announces condition RED.
 Klingons can attack and destroy starbases sharing their quadrant; the radio
 reports attacks when operational, and the computer distress list shows known

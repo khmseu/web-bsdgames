@@ -1832,7 +1832,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   const messages = warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []
   if (!emergency && game.tractorAt === null) game.tractorAt = scheduleTractor(game.stardate, game.length, game.klingons, random)
   let tractorTravelTime: number | null = null
-  if (!emergency && game.tractorAt !== null && game.enemies.length < 3 && distance / speed > game.tractorAt - game.stardate) {
+  if (game.tractorAt !== null && game.enemies.length < 3 && distance / speed > game.tractorAt - game.stardate) {
     tractorTravelTime = Math.max(0, game.tractorAt - game.stardate) + 0.005
     distance = tractorTravelTime * speed
   }

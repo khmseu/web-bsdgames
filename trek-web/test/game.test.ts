@@ -1306,6 +1306,20 @@ test('emergency override can fail to leave the supernova quadrant', () => {
   assert.equal(game.lost, 'supernova')
 })
 
+test('a scheduled tractor beam can shorten an emergency override', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[3]![3]!, { stars: 1, system: null, klingons: 0, bases: 0, holes: 0 })
+  Object.assign(game.galaxy[3]![4]!, { stars: 0, system: null, klingons: 0, bases: 0, holes: 0 })
+  game.sectors[4]![7] = '*'
+  const date = game.stardate
+  game.tractorAt = date + 0.001
+  const output = command(game, 'torpedo 90', values(0.5, 0.5, 0.5, 0, 0.5, 0.25, 0.99))
+  assert.match(output, /Supernova[\s\S]*emergency override[\s\S]*destroyed by a supernova/)
+  assert.equal(game.stardate, date)
+  assert.deepEqual(game.quadrant, [3, 3])
+  assert.equal(game.lost, 'supernova')
+})
+
 test('ramming a star loses immediately and ramming the last Klingon wins', () => {
   for (const cell of ['*', '@'] as const) {
     const game = openSector()
