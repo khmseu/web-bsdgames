@@ -545,7 +545,7 @@ function destruct() {
             <input v-model.number="course" type="number" min="0" max="360" step="1" required />
           </label>
           <label>Distance
-            <input v-model.number="distance" type="number" min="0.01" max="15" step="any" required />
+            <input v-model.number="distance" type="number" min="0" max="15" step="any" required />
           </label>
           <button type="submit">Warp travel</button>
           <button type="button" @click="travel('impulse')">Impulse</button>
