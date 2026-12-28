@@ -283,6 +283,15 @@ test('travel estimates distinguish short nonzero time from zero', () => {
   assert.match(command(game, 'computer impcost 0'), /costs 0\.00 stardates/)
 })
 
+test('status distinguishes small remaining time and life support reserves from zero', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  game.timeLeft = 0.004
+  game.deviceRepairs.lifeSupport = game.stardate + 1
+  game.lifeSupportReserves = 0.004
+  assert.match(command(game, 'status'), /reserves <0\.01/)
+  assert.match(command(game, 'status'), /Time left <0\.01/)
+})
+
 test('computer distress list reports known attacks but not hidden ones', () => {
   const game = newGame('short', 'novice', seeded(7))
   game.baseAttacks = [

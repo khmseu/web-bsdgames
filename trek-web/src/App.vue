@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { chartCell, chartCellDescription, command, condition, damageReport, exchangeCaptivesRequired, formatWarpFactor, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipName, startMission, startSeededMission } from './game'
+import { chartCell, chartCellDescription, command, condition, damageReport, exchangeCaptivesRequired, formatStardates, formatWarpFactor, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipName, startMission, startSeededMission } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { deleteSavedMission, hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
@@ -451,7 +451,7 @@ function destruct() {
             <div><dt>Energy</dt><dd>{{ game.energy }}</dd></div>
             <div><dt>Shields</dt><dd>{{ game.deviceRepairs.shields !== null ? 'Damaged' : game.shieldsUp ? 'Up' : 'Down' }} / {{ game.shields }}</dd></div>
             <div><dt>Cloak</dt><dd>{{ game.ship === 'fairie' ? 'Unavailable' : game.cloaked ? 'Up' : 'Down' }}</dd></div>
-            <div><dt>Life support</dt><dd>{{ game.deviceRepairs.lifeSupport === null ? 'Active' : `Damaged / ${game.lifeSupportReserves.toFixed(2)} stardates` }}</dd></div>
+            <div><dt>Life support</dt><dd>{{ game.deviceRepairs.lifeSupport === null ? 'Active' : `Damaged / ${formatStardates(game.lifeSupportReserves)} stardates` }}</dd></div>
             <div><dt>Torpedoes</dt><dd>{{ game.torpedoes }}</dd></div>
             <div><dt>Torpedo tubes</dt><dd>{{ game.torpedoRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
             <div><dt>Warp engines</dt><dd>{{ game.warpRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
@@ -467,7 +467,7 @@ function destruct() {
               <div><dt>Shuttlecraft</dt><dd>{{ game.deviceRepairs.shuttle === null ? 'Operational' : 'Damaged' }}</dd></div>
               <div><dt>Transporter</dt><dd>{{ game.deviceRepairs.transporter === null ? 'Operational' : 'Damaged' }}</dd></div>
             </template>
-            <div><dt>Time left</dt><dd>{{ game.timeLeft.toFixed(2) }}</dd></div>
+            <div><dt>Time left</dt><dd>{{ formatStardates(game.timeLeft) }}</dd></div>
             <template v-if="game.randomState !== null">
               <div><dt>Mission seed</dt><dd>{{ game.missionSeed ?? 'Unavailable in this older save' }}</dd></div>
               <div><dt>Opening attack</dt><dd>{{ game.seedOpeningAttack === null ? 'Unknown in this older save' : game.seedOpeningAttack ? 'Enabled' : 'Disabled' }}</dd></div>
