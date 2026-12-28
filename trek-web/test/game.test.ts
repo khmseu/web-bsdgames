@@ -1863,6 +1863,16 @@ test('phasers reject invalid or unsafe actions without changing game state', () 
   assert.match(command(game, 'p a 1'), /no Klingons/)
 })
 
+test('a damaged computer prevents automatic targeting but permits manual fire', () => {
+  const game = combatSector()
+  game.shieldsUp = false
+  game.deviceRepairs.computer = game.stardate + 1
+  const before = structuredClone(game)
+  assert.match(command(game, 'phasers automatic 100'), /Computer is damaged; use manual phasers/)
+  assert.deepEqual(game, before)
+  assert.match(command(game, 'phasers manual 100 90 0', values(0.5, 0.99, 0, 0.5, 0, 0.99)), /Phasers fired/)
+})
+
 test('phaser energy depletion loses unless the final shot wins first', () => {
   const game = combatSector()
   game.shieldsUp = false

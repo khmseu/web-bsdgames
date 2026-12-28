@@ -1515,6 +1515,7 @@ function firePhasers(game: Game, mode: 'automatic' | 'manual', units: number, ba
   if (game.shieldsUp) return 'Phasers cannot fire through raised shields.'
   if (game.cloaked) return 'Phasers cannot fire while cloaked.'
   if (game.deviceRepairs.phasers !== null) return 'Phasers are damaged.'
+  if (mode === 'automatic' && game.deviceRepairs.computer !== null) return 'Computer is damaged; use manual phasers.'
   if (mode === 'automatic' && game.enemies.length === 0) return 'There are no Klingons in this quadrant.'
   if (!Number.isSafeInteger(units) || units <= 0) return 'Phaser units must be a positive integer.'
   if (units > game.energy) return 'Available energy exceeded.'
