@@ -499,6 +499,14 @@ test('text status reports navigation damage and calibration separately', () => {
   assert.match(command(game, 'status'), /Navigation damaged, requires calibration/)
 })
 
+test('text status reports warp and torpedo repair states', () => {
+  const game = openSector()
+  assert.match(command(game, 'status'), /Warp engines operational   Torpedo tubes operational/)
+  game.warpRepairAt = game.stardate + 1
+  game.torpedoRepairAt = game.stardate + 2
+  assert.match(command(game, 'status'), /Warp engines damaged   Torpedo tubes damaged/)
+})
+
 test('abandonment requires a shuttle and a prisoner exchange', () => {
   const blocked = openSector()
   blocked.deviceRepairs.shuttle = blocked.stardate + 1

@@ -387,6 +387,7 @@ export function status(game: Game): string {
     `Stardate ${game.stardate.toFixed(2)}   Condition ${condition(game)}`,
     `Ship ${shipName(game)}`,
     `Position ${game.quadrant.join(',')}/${game.sector.join(',')}   Warp ${formatWarpFactor(game.warp)}`,
+    `Warp engines ${game.warpRepairAt === null ? 'operational' : 'damaged'}   Torpedo tubes ${game.torpedoRepairAt === null ? 'operational' : 'damaged'}`,
     `Navigation ${game.deviceRepairs.navigation !== null ? 'damaged' : 'operational'}${game.navigationUncalibrated ? ', requires calibration' : ''}`,
     `Energy ${game.energy}   Torpedoes ${game.torpedoes}   Shields ${game.deviceRepairs.shields !== null ? 'damaged' : game.shieldsUp ? 'up' : 'down'}, ${Math.floor(100 * game.shields / limits.shields)}% (${game.shields}/${limits.shields} units)`,
     `Cloaking device ${game.ship === 'fairie' ? 'unavailable' : `${game.cloaked ? 'up' : 'down'}${game.cloaked && !game.cloakReady ? ', engaging' : ''}${game.deviceRepairs.cloak !== null ? ', damaged' : ''}`}`,
