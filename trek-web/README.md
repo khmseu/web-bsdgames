@@ -116,6 +116,7 @@ Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
 When computer trajectories are available, **Aim bank at Klingon** fills that
 bank's course without firing or changing its energy and spread.
+The aiming buttons show the computed course and distance in quadrants.
 In the original phaser calculation, spread 0 ignores course entirely, and a
 course does not guarantee which Klingon will be hit.
 When the computer and short-range scanners are available, **Aim at Klingon**

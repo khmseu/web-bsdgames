@@ -15,6 +15,15 @@ const game = ref<Game | null>(null)
 const distressCalls = computed(() => game.value ? knownBaseAttacks(game.value) : [])
 const systemCalls = computed(() => game.value ? knownSystemDistresses(game.value) : [])
 const chartBases = computed(() => game.value ? chartedStarbases(game.value) : [])
+const targetableKlingons = computed(() => {
+  const mission = game.value
+  if (!mission || (mission.deviceRepairs.computer !== null || mission.deviceRepairs.shortScan !== null) && !mission.docked) return []
+  return mission.enemies.map(enemy => ({
+    x: enemy.x,
+    y: enemy.y,
+    ...calculateCourse(mission, mission.quadrant, [enemy.x, enemy.y]),
+  }))
+})
 const localSystem = computed(() => game.value ? localSystemStatus(game.value) : null)
 const missionEnded = computed(() => !!game.value && (game.value.won || game.value.lost !== null || game.value.terminated))
 const scoreText = computed(() => game.value && (missionEnded.value || game.value.deviceRepairs.computer === null || game.value.docked) ? score(game.value) : null)
@@ -855,10 +864,10 @@ function destruct() {
               <input v-model.number="bank.spread" type="number" min="0" max="1" step="any" required :aria-label="`Bank ${index} spread`" />
             </label>
             <button v-if="manualBanks.length > 1" type="button" @click="removeManualBank(index)">Remove bank {{ index }}</button>
-            <div v-if="game.enemies.length && (game.deviceRepairs.computer === null || game.docked) && (game.deviceRepairs.shortScan === null || game.docked)" class="actions">
-              <button v-for="enemy in game.enemies" :key="`${enemy.x},${enemy.y}`" type="button"
+            <div v-if="targetableKlingons.length" class="actions">
+              <button v-for="enemy in targetableKlingons" :key="`${enemy.x},${enemy.y}`" type="button"
                 @click="aimPhaserBank(game, index, enemy.x, enemy.y)">
-                Aim bank {{ index }} at Klingon {{ enemy.x }},{{ enemy.y }}
+                Aim bank {{ index }} at Klingon {{ enemy.x }},{{ enemy.y }} ({{ enemy.course }}°, {{ enemy.distance.toFixed(3) }} quadrants)
               </button>
             </div>
           </fieldset>
@@ -869,12 +878,12 @@ function destruct() {
           </div>
         </form>
         <p class="hint torpedo-hint">Misfires can damage torpedo tubes. A supernova stops the burst before emergency escape.</p>
-        <template v-if="game.enemies.length && (game.deviceRepairs.computer === null || game.docked) && (game.deviceRepairs.shortScan === null || game.docked)">
+        <template v-if="targetableKlingons.length">
           <p class="hint">Set a torpedo course from a Klingon trajectory; shots can still deviate.</p>
           <div class="actions">
-            <button v-for="enemy in game.enemies" :key="`${enemy.x},${enemy.y}`" type="button"
+            <button v-for="enemy in targetableKlingons" :key="`${enemy.x},${enemy.y}`" type="button"
               @click="aimTorpedo(game, enemy.x, enemy.y)">
-              Aim at Klingon {{ enemy.x }},{{ enemy.y }}
+              Aim at Klingon {{ enemy.x }},{{ enemy.y }} ({{ enemy.course }}°, {{ enemy.distance.toFixed(3) }} quadrants)
             </button>
           </div>
         </template>
