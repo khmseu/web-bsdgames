@@ -93,7 +93,8 @@ Use **Use current position** to fill the navigation target with the ship's
 current coordinates without moving it.
 Select a galaxy-chart quadrant to fill the target quadrant without changing
 the target sector or moving the ship. Use arrow keys to navigate the chart,
-then Enter or Space to select a quadrant.
+Home and End for the first or last quadrant in a row, and Ctrl+Home or
+Ctrl+End for the corners; then Enter or Space to select a quadrant.
 Known distress calls also offer **Set target**, which selects their quadrant
 without changing the target sector or moving the ship.
 Manual phasers accept one to six banks, each with a positive integer energy

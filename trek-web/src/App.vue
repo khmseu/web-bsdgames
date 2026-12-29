@@ -368,8 +368,7 @@ function computerTravel() {
 }
 
 function targetCurrentPosition(mission: Game) {
-  targetQuadrantX.value = mission.quadrant[0]
-  targetQuadrantY.value = mission.quadrant[1]
+  targetQuadrant(...mission.quadrant)
   targetSectorX.value = mission.sector[0]
   targetSectorY.value = mission.sector[1]
 }
@@ -381,15 +380,21 @@ function targetQuadrant(x: number, y: number) {
 }
 
 async function moveChartFocus(event: KeyboardEvent, x: number, y: number) {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  if (event.altKey || event.metaKey || event.shiftKey) return
   const directions: Record<string, [number, number]> = {
     ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
   }
   const direction = directions[event.key]
-  if (!direction) return
+  let nextX = x
+  let nextY = y
+  if (event.key === 'Home' || event.key === 'End') {
+    nextY = event.key === 'Home' ? 0 : 7
+    if (event.ctrlKey) nextX = nextY
+  } else if (direction && !event.ctrlKey) {
+    nextX = Math.max(0, Math.min(7, x + direction[0]))
+    nextY = Math.max(0, Math.min(7, y + direction[1]))
+  } else return
   event.preventDefault()
-  const nextX = Math.max(0, Math.min(7, x + direction[0]))
-  const nextY = Math.max(0, Math.min(7, y + direction[1]))
   chartFocus.value = nextX * 8 + nextY
   await nextTick()
   chartElement.value?.querySelectorAll<HTMLButtonElement>('button')[chartFocus.value]?.focus()
