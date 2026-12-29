@@ -43,6 +43,7 @@ Starting stardates must match the original mission generator's 2000–3900 range
 in increments of 100.
 Inhabited systems and queued system-loss reports must use recognized names;
 inhabited systems cannot appear twice.
+Supernova quadrants cannot retain inhabited systems or black holes.
 Queued system-loss reports must refer to a destroyed system in a supernova quadrant.
 Destroyed-system counts must be consistent with the number still inhabited.
 Starbase destruction counts must fit the maximum for the chosen skill level.

@@ -249,6 +249,27 @@ test('mission imports reject impossible starting stardates', () => {
   }
 })
 
+test('supernova quadrants in saved missions cannot contain systems or black holes', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const saved = JSON.parse(serializeMission(game))
+  const quadrants = saved.game.galaxy.flat()
+  const target = quadrants.find((q: { bases: number; klingons: number; system: string | null }, index: number) =>
+    q.bases === 0 && q.klingons === 0 && q.system === null && index !== game.quadrant[0] * 8 + game.quadrant[1])
+  assert.ok(target)
+  target.stars = -1
+  target.holes = 0
+  assert.doesNotThrow(() => parseMission(JSON.stringify(saved)))
+  target.holes = 1
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  target.holes = 0
+  const source = quadrants.find((q: { system: string | null }, index: number) =>
+    q.system !== null && index !== game.quadrant[0] * 8 + game.quadrant[1])
+  assert.ok(source)
+  target.system = source.system
+  source.system = null
+  assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+})
+
 test('active missions reject overdue events and repairs but allow boundary dates', () => {
   const game = newGame('short', 'novice', seeded(7))
   const saved = JSON.parse(serializeMission(game))

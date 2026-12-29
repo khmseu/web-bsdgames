@@ -114,7 +114,7 @@ function consistent(game: Game): boolean {
       game.ship === 'fairie' && (game.cloaked || game.deviceRepairs.cloak !== null || game.deviceRepairs.shuttle !== null)) return false
   if (game.galaxy.flat().some(q =>
     q.stars < 0
-      ? q.klingons !== 0 || q.bases !== 0
+      ? q.klingons !== 0 || q.bases !== 0 || q.holes !== 0 || q.system !== null
       : q.klingons + q.bases + q.holes + q.stars + 1 > 100 || q.system !== null && q.stars === 0,
   )) return false
   if (game.docked && (game.shieldsUp || game.cloaked)) return false
