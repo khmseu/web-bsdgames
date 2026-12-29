@@ -233,6 +233,7 @@ Damaged scanners, phasers, impulse engines, shield and cloak controls, computer,
 and subspace radio are unavailable until repaired. Damaged life support consumes
 reserves while undocked; repairs or docking replenish them. Navigation damage
 causes course errors; repair in flight requires recalibration at a starbase.
+Ship status distinguishes a damaged cloak from its current up/down setting.
 Other device effects and some docked radio messages are not implemented. Torpedoes can destroy starbases and
 inhabited systems, with score penalties; destroying the base while docked undocks
 the ship. A damaged radio prevents starbase destruction from updating the chart.

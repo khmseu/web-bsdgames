@@ -472,6 +472,16 @@ test('text status shows exact shield reserves when percentages round down', () =
   assert.match(command(game, 'status'), /Shields up, 0% \(1\/1250 units\)/)
 })
 
+test('status shows whether a damaged cloak is up or down', () => {
+  const game = openSector()
+  game.deviceRepairs.cloak = game.stardate + 1
+  assert.match(command(game, 'status'), /Cloaking device down, damaged/)
+  game.cloaked = true
+  assert.match(command(game, 'status'), /Cloaking device up, damaged/)
+  game.ship = 'fairie'
+  assert.match(command(game, 'status'), /Cloaking device unavailable/)
+})
+
 test('abandonment requires a shuttle and a prisoner exchange', () => {
   const blocked = openSector()
   blocked.deviceRepairs.shuttle = blocked.stardate + 1

@@ -498,7 +498,7 @@ function destruct() {
             <div><dt>Position</dt><dd>{{ game.quadrant.join(',') }} / {{ game.sector.join(',') }}</dd></div>
             <div><dt>Energy</dt><dd>{{ game.energy }}</dd></div>
             <div><dt>Shields</dt><dd>{{ game.deviceRepairs.shields !== null ? 'Damaged' : game.shieldsUp ? 'Up' : 'Down' }} / {{ game.shields }}</dd></div>
-            <div><dt>Cloak</dt><dd>{{ game.ship === 'fairie' ? 'Unavailable' : game.cloaked ? 'Up' : 'Down' }}</dd></div>
+            <div><dt>Cloak</dt><dd>{{ game.ship === 'fairie' ? 'Unavailable' : `${game.cloaked ? 'Up' : 'Down'}${game.deviceRepairs.cloak !== null ? ' (damaged)' : ''}` }}</dd></div>
             <div><dt>Life support</dt><dd>{{ game.deviceRepairs.lifeSupport === null ? 'Active' : `Damaged / ${formatStardates(game.lifeSupportReserves)} stardates` }}</dd></div>
             <div><dt>Torpedoes</dt><dd>{{ game.torpedoes }}</dd></div>
             <div><dt>Torpedo tubes</dt><dd>{{ game.torpedoRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
