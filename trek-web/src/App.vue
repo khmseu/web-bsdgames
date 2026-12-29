@@ -829,7 +829,7 @@ function destruct() {
           <button type="submit" :disabled="game.deviceRepairs.computer !== null">Fire phasers</button>
         </form>
         <form ref="manualPhaserForm" class="manual-phasers" @submit.prevent="run(`phasers manual ${manualBanks.map(bank => `${bank.units} ${bank.course} ${bank.spread}`).join(' ')}`)">
-          <p class="hint">Manual phasers: up to six banks; spread ranges from 0 to 1.</p>
+          <p class="hint">Manual phasers: up to six banks; spread ranges from 0 to 1. At spread 0, course has no effect; a course does not guarantee which Klingon is hit.</p>
           <fieldset v-for="(bank, index) in manualBanks" :key="index" class="navigation-form manual-bank">
             <legend class="visually-hidden">Phaser bank {{ index }}</legend>
             <label>Bank {{ index }} units
