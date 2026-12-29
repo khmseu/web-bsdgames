@@ -46,7 +46,10 @@ dt { color: #a7b5ca; } dd { margin: 0; font-variant-numeric: tabular-nums; }
 .chart .hint { margin: 0 0 1rem; font-size: .85rem; }
 .chart-grid { display: grid; grid-template-columns: 1.5rem repeat(8, 1fr); gap: 2px; max-width: 480px; margin-bottom: 1rem; }
 .chart-heading { color: #a7b5ca; display: grid; place-items: center; font: .8rem ui-monospace, monospace; }
-.chart-cell { background: #0b1525; color: #bed4e8; text-align: center; padding: .5rem .1rem; font: .85rem ui-monospace, monospace; }
+.chart-cell { width: 100%; background: #0b1525; color: #bed4e8; text-align: center; padding: .5rem .1rem; font: .85rem ui-monospace, monospace; }
+.chart-cell:hover { background: #253c58; }
+.chart-cell:disabled, .chart-cell:disabled:hover { opacity: 1; background: #0b1525; }
+[aria-selected="true"] .chart-cell { border-color: #8cc4fa; }
 .navigation { margin-top: 1rem; }
 .navigation .hint { margin: 0; font-size: .85rem; }
 .risk-confirm { display: flex; align-items: center; margin-top: .75rem; }

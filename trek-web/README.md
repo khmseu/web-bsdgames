@@ -91,6 +91,9 @@ Multiple computer requests can be separated by semicolons, for example
 Courses are degrees (0 north, 90 east); distances are in quadrants.
 Use **Use current position** to fill the navigation target with the ship's
 current coordinates without moving it.
+Select a galaxy-chart quadrant to fill the target quadrant without changing
+the target sector or moving the ship. Use arrow keys to navigate the chart,
+then Enter or Space to select a quadrant.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
 Automatic phaser targeting requires a working computer; manual fire remains available.

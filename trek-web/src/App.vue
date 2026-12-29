@@ -48,6 +48,8 @@ const targetQuadrantX = ref(0)
 const targetQuadrantY = ref(0)
 const targetSectorX = ref(0)
 const targetSectorY = ref(0)
+const chartFocus = ref(0)
+const chartElement = ref<HTMLElement | null>(null)
 const phaserUnits = ref(250)
 const phaserRange = ref(0.5)
 const manualBanks = ref([{ units: 250, course: 90, spread: 0 }])
@@ -96,6 +98,7 @@ function resetControls(mission: Game) {
   targetQuadrantY.value = mission.quadrant[1]
   targetSectorX.value = mission.sector[0]
   targetSectorY.value = mission.sector[1]
+  chartFocus.value = mission.quadrant[0] * 8 + mission.quadrant[1]
   input.value = ''
   composingCommand.value = false
   commandHistory.value = []
@@ -371,6 +374,21 @@ function targetCurrentPosition(mission: Game) {
   targetSectorY.value = mission.sector[1]
 }
 
+async function moveChartFocus(event: KeyboardEvent, x: number, y: number) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const directions: Record<string, [number, number]> = {
+    ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
+  }
+  const direction = directions[event.key]
+  if (!direction) return
+  event.preventDefault()
+  const nextX = Math.max(0, Math.min(7, x + direction[0]))
+  const nextY = Math.max(0, Math.min(7, y + direction[1]))
+  chartFocus.value = nextX * 8 + nextY
+  await nextTick()
+  chartElement.value?.querySelectorAll<HTMLButtonElement>('button')[chartFocus.value]?.focus()
+}
+
 function submitComputerCourse(event: SubmitEvent) {
   const action = event.submitter?.getAttribute('value') ?? 'course'
   if (action === 'move') computerTravel()
@@ -573,16 +591,21 @@ function destruct() {
       <section class="panel chart" aria-labelledby="chart-title">
         <p class="eyebrow">ONBOARD COMPUTER</p>
         <h2 id="chart-title">Galaxy chart</h2>
-        <p class="hint">Scans show Klingons, bases, and stars. ... unknown; .1. known base; /// supernova; $$$ current quadrant.</p>
-        <div v-if="game.deviceRepairs.computer === null || game.docked" class="chart-grid" role="table" aria-label="Galaxy chart">
+        <p class="hint">Scans show Klingons, bases, and stars. ... unknown; .1. known base; /// supernova; $$$ current quadrant. Select a quadrant to set the navigation target.</p>
+        <div v-if="game.deviceRepairs.computer === null || game.docked" ref="chartElement" class="chart-grid" role="grid" aria-label="Galaxy chart">
           <div role="row" class="sector-row">
             <span role="columnheader" class="chart-heading" aria-label="Quadrant row"></span>
             <span v-for="(_, y) in game.galaxy" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
           </div>
           <div v-for="(_, x) in game.galaxy" :key="x" role="row" class="sector-row">
             <span role="rowheader" class="chart-heading">{{ x }}</span>
-            <span v-for="(_, y) in game.galaxy[x]" :key="y" role="cell" class="chart-cell"
-              :aria-label="`Quadrant ${x},${y}: ${chartCellDescription(game, x, y)}`">{{ chartCell(game, x, y) }}</span>
+            <span v-for="(_, y) in game.galaxy[x]" :key="y" role="gridcell"
+              :aria-selected="targetQuadrantX === x && targetQuadrantY === y">
+              <button type="button" class="chart-cell" :disabled="missionEnded" :tabindex="chartFocus === x * 8 + y ? 0 : -1"
+                :aria-label="`Select quadrant ${x},${y}: ${chartCellDescription(game, x, y)}`"
+                @focus="chartFocus = x * 8 + y" @keydown="moveChartFocus($event, x, y)"
+                @click="targetQuadrantX = x; targetQuadrantY = y">{{ chartCell(game, x, y) }}</button>
+            </span>
           </div>
         </div>
         <p v-else class="notice">Computer is damaged; the galaxy chart is unavailable.</p>
