@@ -164,6 +164,7 @@ the computer is damaged, unless docked at a starbase. Once a mission ends, its
 final score remains visible even if the computer is damaged. The Score button and
 `computer score` command can also show that final score. The starbase computer
 provides computer commands, the galaxy chart, and distress calls while docked.
+Status and damage reports remain available after a mission ends.
 Docked short and long scans, as well as computer trajectories, can similarly use
 starbase scanners.
 When docked, the starbase also enables torpedo fire despite damaged ship tubes;

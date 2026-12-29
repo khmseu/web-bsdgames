@@ -2850,6 +2850,21 @@ test('final scores remain available with a damaged computer', () => {
   }
 })
 
+test('ended missions allow read-only status and damage reports', () => {
+  for (const ending of ['won', 'lost', 'terminated'] as const) {
+    const game = openSector()
+    game.deviceRepairs.computer = game.stardate + 1
+    if (ending === 'lost') game.lost = 'time'
+    else game[ending] = true
+    const before = structuredClone(game)
+    assert.match(command(game, 'st'), /Stardate.*Condition/, ending)
+    assert.match(command(game, 'da'), /Damage control report:.*Computer/i, ending)
+    assert.match(command(game, 'status extra'), /Usage: status/, ending)
+    assert.match(command(game, 'damages extra'), /Usage: damages/, ending)
+    assert.deepEqual(game, before, ending)
+  }
+})
+
 test('damaged life support consumes reserves and fails only below zero', () => {
   const game = openSector()
   game.lifeSupportReserves = 1

@@ -2166,6 +2166,8 @@ function executeCommand(game: Game, input: string, random: () => number): string
   if (word === '?') return 'Implemented commands: srscan [yes|no], lrscan, visual direction [raise], status, damages, computer chart|trajectory|course|move|score|pheff|warpcost|impcost|distresslist, capture [raise], help, abandon, dump, terminate yes|no, destruct yes|no, shield up|down, cloak up|down, dock, undock, rest duration [yes|no] [stop] [raise], warp factor, move|ram|impulse course distance [yes|no] [raise], phasers automatic units, phasers manual units course spread [...], torpedo course [no|burst-angle] [raise]. See the notice for limitations.'
   const matches = (minimum: string, full: string) => word.length >= minimum.length && word.startsWith(minimum) && full.startsWith(word)
   if (word === 'dump') return args.length ? 'Usage: dump' : 'Use Export mission to download a browser-compatible mission file.'
+  if (matches('st', 'status')) return args.length ? 'Usage: status' : status(game)
+  if (matches('da', 'damages')) return args.length ? 'Usage: damages' : damageReport(game)
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0]) &&
       (game.won || game.lost !== null || game.terminated)) return score(game)
   if (matches('c', 'computer') && game.deviceRepairs.computer !== null && !game.docked) return 'Computer is damaged.'
@@ -2210,7 +2212,6 @@ function executeCommand(game: Game, input: string, random: () => number): string
     return fireTorpedoes(game, Number(options[0]), Number(spread), random, raiseOnEntry)
   }
   if (matches('do', 'dock')) return args.length ? 'Usage: dock' : dock(game)
-  if (matches('da', 'damages')) return args.length ? 'Usage: damages' : damageReport(game)
   if (matches('u', 'undock')) {
     if (args.length) return 'Usage: undock'
     if (!game.docked) return `${shipName(game)} is not docked.`
@@ -2268,7 +2269,6 @@ function executeCommand(game: Game, input: string, random: () => number): string
     if (options[2] === 'n' || options[2] === 'no') return 'Course cancelled.'
     return navigate(game, word.startsWith('i') ? 'impulse' : 'warp', Number(options[0]), Number(options[1]), options[2] === 'y' || options[2] === 'yes', random, word === 'ram', raiseOnEntry)
   }
-  if (matches('st', 'status')) return args.length ? 'Usage: status' : status(game)
   if (matches('v', 'visual')) {
     if (args.length < 1 || args.length > 2 || args.length === 2 && args[1] !== 'raise') return 'Usage: visual direction [raise]'
     return visualScan(game, Number(args[0]), random, args[1] === 'raise')

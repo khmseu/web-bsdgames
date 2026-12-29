@@ -512,8 +512,8 @@ function destruct() {
           <div class="actions">
             <button :disabled="missionEnded" @click="run('srscan')">Short scan</button>
             <button :disabled="missionEnded" @click="run('lrscan')">Long scan</button>
-            <button :disabled="missionEnded" @click="run('status')">Status</button>
-            <button :disabled="missionEnded" @click="run('damages')">Damage report</button>
+            <button @click="run('status')">Status</button>
+            <button @click="run('damages')">Damage report</button>
             <button :disabled="!missionEnded && game.deviceRepairs.computer !== null && !game.docked" @click="run('computer score')">Score</button>
             <button :disabled="missionEnded" @click="run('help')">Call starbase for help</button>
             <button :disabled="game.ship === 'fairie' || game.won || game.lost !== null || game.terminated" @click="abandonShip">Abandon ship</button>
