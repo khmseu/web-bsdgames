@@ -481,7 +481,9 @@ export function chartedStarbases(game: Game): [number, number][] {
       if (cell === '.1.' || /^\s*\d+$/.test(cell) && Math.floor(Number(cell) / 10) % 10 > 0) locations.push([x, y])
     }
   }
-  return locations
+  const [qx, qy] = game.quadrant
+  const distanceSquared = ([x, y]: [number, number]) => (x - qx) ** 2 + (y - qy) ** 2
+  return locations.sort((a, b) => distanceSquared(a) - distanceSquared(b) || a[0] - b[0] || a[1] - b[1])
 }
 
 export function chart(game: Game): string {

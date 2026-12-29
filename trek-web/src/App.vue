@@ -719,7 +719,7 @@ function destruct() {
         </p>
         <template v-if="game.deviceRepairs.computer === null || game.docked">
           <h3>Charted starbases in other quadrants</h3>
-          <p class="hint">Based on the chart; old reports can be out of date.</p>
+          <p class="hint">Nearest quadrants first, based on the chart; old reports can be out of date.</p>
           <ul v-if="chartBases.length">
             <li v-for="base in chartBases" :key="base.join(',')">
               Quadrant {{ base.join(',') }}

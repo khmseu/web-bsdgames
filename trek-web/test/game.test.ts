@@ -2214,8 +2214,17 @@ test('charted starbases use visible chart information rather than current galaxy
   game.galaxy[0]![4]!.bases = 1
   game.galaxy[3]![3]!.scanned = 1001
   const before = structuredClone(game)
-  assert.deepEqual(chartedStarbases(game), [[0, 0], [0, 1]])
+  assert.deepEqual(chartedStarbases(game), [[0, 1], [0, 0]])
   assert.deepEqual(game, before)
+})
+
+test('charted starbases sort by quadrant distance and break ties by coordinates', () => {
+  const game = openSector()
+  for (const q of game.galaxy.flat()) q.scanned = null
+  for (const [x, y] of [[0, 0], [2, 3], [3, 2], [4, 3]] as const) game.galaxy[x]![y]!.scanned = 1001
+  assert.deepEqual(chartedStarbases(game), [[2, 3], [3, 2], [4, 3], [0, 0]])
+  game.quadrant = [0, 1]
+  assert.deepEqual(chartedStarbases(game), [[0, 0], [2, 3], [3, 2], [4, 3]])
 })
 
 test('computer calculates courses to local and distant sectors without moving', () => {
