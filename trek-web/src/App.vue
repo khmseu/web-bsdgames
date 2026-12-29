@@ -374,6 +374,12 @@ function targetCurrentPosition(mission: Game) {
   targetSectorY.value = mission.sector[1]
 }
 
+function targetQuadrant(x: number, y: number) {
+  targetQuadrantX.value = x
+  targetQuadrantY.value = y
+  chartFocus.value = x * 8 + y
+}
+
 async function moveChartFocus(event: KeyboardEvent, x: number, y: number) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const directions: Record<string, [number, number]> = {
@@ -604,7 +610,7 @@ function destruct() {
               <button type="button" class="chart-cell" :disabled="missionEnded" :tabindex="chartFocus === x * 8 + y ? 0 : -1"
                 :aria-label="`Select quadrant ${x},${y}: ${chartCellDescription(game, x, y)}`"
                 @focus="chartFocus = x * 8 + y" @keydown="moveChartFocus($event, x, y)"
-                @click="targetQuadrantX = x; targetQuadrantY = y">{{ chartCell(game, x, y) }}</button>
+                @click="targetQuadrant(x, y)">{{ chartCell(game, x, y) }}</button>
             </span>
           </div>
         </div>
@@ -620,9 +626,15 @@ function destruct() {
           <ul v-if="distressCalls.length || systemCalls.length">
             <li v-for="attack in distressCalls" :key="attack.quadrant.join(',')">
               Starbase under attack in quadrant {{ attack.quadrant.join(',') }}
+              <button type="button" :disabled="missionEnded"
+                :aria-label="`Target starbase distress quadrant ${attack.quadrant.join(',')}`"
+                @click="targetQuadrant(...attack.quadrant)">Set target</button>
             </li>
             <li v-for="call in systemCalls" :key="`system-${call.quadrant.join(',')}`">
               Starsystem {{ call.system }} in quadrant {{ call.quadrant.join(',') }} is distressed
+              <button type="button" :disabled="missionEnded"
+                :aria-label="`Target ${call.system} distress quadrant ${call.quadrant.join(',')}`"
+                @click="targetQuadrant(...call.quadrant)">Set target</button>
             </li>
           </ul>
           <p v-else>No known distress calls are active.</p>

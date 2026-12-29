@@ -94,6 +94,8 @@ current coordinates without moving it.
 Select a galaxy-chart quadrant to fill the target quadrant without changing
 the target sector or moving the ship. Use arrow keys to navigate the chart,
 then Enter or Space to select a quadrant.
+Known distress calls also offer **Set target**, which selects their quadrant
+without changing the target sector or moving the ship.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
 Automatic phaser targeting requires a working computer; manual fire remains available.
