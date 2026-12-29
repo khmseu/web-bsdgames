@@ -511,6 +511,7 @@ function destruct() {
             <div><dt>Navigation</dt><dd>{{ game.deviceRepairs.navigation !== null ? `Damaged${game.navigationUncalibrated ? ' / needs calibration' : ''}` : game.navigationUncalibrated ? 'Needs calibration' : 'Operational' }}</dd></div>
             <div><dt>Warp factor</dt><dd>{{ formatWarpFactor(game.warp) }}</dd></div>
             <div><dt>Klingons left</dt><dd>{{ game.klingons }}</dd></div>
+            <div><dt>Initial Klingon power</dt><dd>{{ game.klingonPower }}</dd></div>
             <div><dt>Crew</dt><dd>{{ game.crew }}</dd></div>
             <div><dt>Casualties</dt><dd>{{ game.casualties }}</dd></div>
             <div><dt>Brig space</dt><dd>{{ game.brigSpace }}</dd></div>
@@ -521,6 +522,8 @@ function destruct() {
               <div><dt>Transporter</dt><dd>{{ game.deviceRepairs.transporter === null ? 'Operational' : 'Damaged' }}</dd></div>
             </template>
             <div><dt>Time left</dt><dd>{{ formatStardates(game.timeLeft) }}</dd></div>
+            <div><dt>Mission length</dt><dd>{{ game.length }}</dd></div>
+            <div><dt>Mission skill</dt><dd>{{ game.skill }}</dd></div>
             <template v-if="game.randomState !== null">
               <div><dt>Mission seed</dt><dd>{{ game.missionSeed ?? 'Unavailable in this older save' }}</dd></div>
               <div><dt>Opening attack</dt><dd>{{ game.seedOpeningAttack === null ? 'Unknown in this older save' : game.seedOpeningAttack ? 'Enabled' : 'Disabled' }}</dd></div>
