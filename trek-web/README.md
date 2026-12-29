@@ -97,6 +97,7 @@ Home and End for the first or last quadrant in a row, and Ctrl+Home or
 Ctrl+End for the corners; then Enter or Space to select a quadrant.
 Known distress calls also offer **Set target**, which selects their quadrant
 without changing the target sector or moving the ship.
+Target selection is announced; editing the coordinates clears that feedback.
 Select a sector in the short-range scan to target that sector in the current
 quadrant. The scan uses the same keyboard controls as the galaxy chart;
 selecting a destination does not move the ship.

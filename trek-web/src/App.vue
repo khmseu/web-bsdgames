@@ -49,6 +49,7 @@ const targetQuadrantX = ref(0)
 const targetQuadrantY = ref(0)
 const targetSectorX = ref(0)
 const targetSectorY = ref(0)
+const targetNotice = ref('')
 const chartFocus = ref(0)
 const chartElement = ref<HTMLElement | null>(null)
 const sectorFocus = ref(0)
@@ -104,6 +105,7 @@ function resetControls(mission: Game) {
   targetQuadrantY.value = mission.quadrant[1]
   targetSectorX.value = mission.sector[0]
   targetSectorY.value = mission.sector[1]
+  targetNotice.value = ''
   chartFocus.value = mission.quadrant[0] * 8 + mission.quadrant[1]
   sectorFocus.value = mission.sector[0] * 10 + mission.sector[1]
   input.value = ''
@@ -392,12 +394,14 @@ function targetCurrentPosition(mission: Game) {
   targetSectorX.value = mission.sector[0]
   targetSectorY.value = mission.sector[1]
   sectorFocus.value = mission.sector[0] * 10 + mission.sector[1]
+  targetNotice.value = `Navigation target set to current position: quadrant ${mission.quadrant.join(',')}, sector ${mission.sector.join(',')}.`
 }
 
 function targetQuadrant(x: number, y: number) {
   targetQuadrantX.value = x
   targetQuadrantY.value = y
   chartFocus.value = x * 8 + y
+  targetNotice.value = `Target quadrant set to ${x},${y}; target sector unchanged.`
 }
 
 function targetLocalSector(mission: Game, x: number, y: number) {
@@ -405,6 +409,7 @@ function targetLocalSector(mission: Game, x: number, y: number) {
   targetSectorX.value = x
   targetSectorY.value = y
   sectorFocus.value = x * 10 + y
+  targetNotice.value = `Navigation target set to quadrant ${mission.quadrant.join(',')}, sector ${x},${y}.`
 }
 
 function syncTargetFocus() {
@@ -746,21 +751,22 @@ function destruct() {
         </form>
         <form class="navigation-form" @submit.prevent="submitComputerCourse">
           <label>Target quadrant X
-            <input v-model.number="targetQuadrantX" type="number" min="0" max="7" step="1" required @change="syncTargetFocus" />
+            <input v-model.number="targetQuadrantX" type="number" min="0" max="7" step="1" required @input="targetNotice = ''" @change="syncTargetFocus" />
           </label>
           <label>Target quadrant Y
-            <input v-model.number="targetQuadrantY" type="number" min="0" max="7" step="1" required @change="syncTargetFocus" />
+            <input v-model.number="targetQuadrantY" type="number" min="0" max="7" step="1" required @input="targetNotice = ''" @change="syncTargetFocus" />
           </label>
           <label>Target sector X
-            <input v-model.number="targetSectorX" type="number" min="0" max="9" step="1" required @change="syncTargetFocus" />
+            <input v-model.number="targetSectorX" type="number" min="0" max="9" step="1" required @input="targetNotice = ''" @change="syncTargetFocus" />
           </label>
           <label>Target sector Y
-            <input v-model.number="targetSectorY" type="number" min="0" max="9" step="1" required @change="syncTargetFocus" />
+            <input v-model.number="targetSectorY" type="number" min="0" max="9" step="1" required @input="targetNotice = ''" @change="syncTargetFocus" />
           </label>
           <button type="button" @click="targetCurrentPosition(game)">Use current position</button>
           <button type="submit" value="course">Calculate course</button>
           <button type="submit" value="move">Warp to target</button>
         </form>
+        <p class="feedback" role="status">{{ targetNotice }}</p>
         </fieldset>
       </section>
 
@@ -817,7 +823,7 @@ function destruct() {
             </button>
           </div>
         </template>
-        <p class="aim-notice" role="status">{{ torpedoAimNotice }}</p>
+        <p class="feedback" role="status">{{ torpedoAimNotice }}</p>
         <label class="risk-confirm"><input v-model="raiseOnTorpedo" type="checkbox" /> Raise shields during a torpedo-triggered emergency escape</label>
         <form class="navigation-form" @submit.prevent="torpedo(false)">
           <label>Torpedo course

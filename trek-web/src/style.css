@@ -73,7 +73,7 @@ dt { color: #a7b5ca; } dd { margin: 0; font-variant-numeric: tabular-nums; }
 .manual-phasers { display: block; margin-top: 1.25rem; }
 .manual-bank { display: flex; gap: .5rem; margin: .75rem 0 0; padding: 0; border: 0; min-width: 0; }
 .weapons .torpedo-hint { margin-top: 1.25rem; }
-.aim-notice:empty { margin: 0; }
+.feedback:empty { margin: 0; }
 .console { margin-top: 1rem; }
 .log { background: #09121f; border: 1px solid #293b53; border-radius: .35rem; height: 18rem; overflow: auto; padding: .75rem; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #bed4e8; font: .85rem/1.5 ui-monospace, monospace; margin: 0 0 .7rem; }
