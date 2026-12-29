@@ -2164,7 +2164,7 @@ function executeCommand(game: Game, input: string, random: () => number): string
     const messages: string[] = []
     for (const request of requests) {
       messages.push(command(game, `computer ${request}`, random))
-      if (game.won || game.lost) break
+      if (game.won || game.lost || game.terminated) break
     }
     return messages.join('\n')
   }

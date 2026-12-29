@@ -1860,7 +1860,8 @@ test('travel ends the mission on energy or time depletion, unless stopped first'
   assert.equal(fatal.energy, 0)
   assert.equal(fatal.lost, 'energy')
   const after = structuredClone(fatal)
-  assert.match(command(fatal, 'status'), /Mission failed/)
+  assert.match(command(fatal, 'status'), /Energy 0/)
+  assert.match(command(fatal, 'move 90 0.1'), /Mission failed/)
   assert.deepEqual(fatal, after)
 
   const regenerated = openSector()
@@ -2860,6 +2861,7 @@ test('final scores remain available with a damaged computer', () => {
     else game[ending] = true
     const before = structuredClone(game)
     assert.match(command(game, 'computer score'), /TOTAL:/, ending)
+    assert.doesNotMatch(command(game, 'computer score; chart'), /Computer record|Computer is damaged|Mission terminated/, ending)
     assert.deepEqual(game, before, ending)
   }
 })
