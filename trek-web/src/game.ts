@@ -391,11 +391,11 @@ export function status(game: Game): string {
     `Cloaking device ${game.ship === 'fairie' ? 'unavailable' : game.cloaked ? 'up' : 'down'}`,
     `Life support ${game.deviceRepairs.lifeSupport === null ? 'active' : `damaged, reserves ${formatStardates(game.lifeSupportReserves)}`}`,
     `Klingons left ${game.klingons}   Time left ${formatStardates(game.timeLeft)}`,
-    `Crew ${game.crew}   Brig space ${game.brigSpace}   Klingon power ${game.klingonPower}`,
+    `Crew ${game.crew}   Casualties ${game.casualties}   Brig space ${game.brigSpace}   Klingon power ${game.klingonPower}`,
     ...(game.ship === 'enterprise' ? [
       `Shuttlecraft ${game.deviceRepairs.shuttle === null ? 'operational' : 'damaged'}   Transporter ${game.deviceRepairs.transporter === null ? 'operational' : 'damaged'}`,
-      `Delivered captives ${game.captivesDelivered} / ${exchangeCaptivesRequired(game)} required for exchange`,
     ] : []),
+    `Delivered captives ${game.captivesDelivered}${game.ship === 'enterprise' ? ` / ${exchangeCaptivesRequired(game)} required for exchange` : ''}`,
     `Length ${game.length}   Skill ${game.skill}`,
     ...(game.randomState !== null ? [
       `Mission seed ${game.missionSeed ?? 'unknown'}   Opening attack ${game.seedOpeningAttack === null ? 'unknown' : game.seedOpeningAttack ? 'enabled' : 'disabled'}`,

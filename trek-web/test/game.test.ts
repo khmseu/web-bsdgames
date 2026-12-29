@@ -453,6 +453,17 @@ test('status identifies the current ship in text reports', () => {
   assert.match(command(game, 'status'), /Ship Fairie Queene/)
 })
 
+test('text status retains casualty and delivered-captive counts after ship exchange', () => {
+  const game = openSector()
+  game.casualties = 12
+  game.captivesDelivered = 20
+  assert.match(command(game, 'status'), /Casualties 12[\s\S]*Delivered captives 20 \/ 20 required/)
+  game.ship = 'fairie'
+  const report = command(game, 'status')
+  assert.match(report, /Casualties 12[\s\S]*Delivered captives 20/)
+  assert.doesNotMatch(report, /required for exchange/)
+})
+
 test('abandonment requires a shuttle and a prisoner exchange', () => {
   const blocked = openSector()
   blocked.deviceRepairs.shuttle = blocked.stardate + 1
