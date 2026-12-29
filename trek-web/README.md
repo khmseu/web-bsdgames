@@ -105,6 +105,10 @@ On narrow screens the maps scroll horizontally; keyboard focus follows the
 selected grid cell as you navigate.
 After editing valid target coordinates, tabbing back to the chart starts at that
 quadrant; the sector map likewise follows targets in the current quadrant.
+**Set manual helm** copies the computer's course and distance for the target
+into the manual travel controls without moving. It requires the computer (or a
+starbase computer while docked) and leaves the controls unchanged if the target
+is the current position. Rounded courses or obstacles may prevent exact arrival.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
 When the computer and short-range scanners are available, **Aim at Klingon**

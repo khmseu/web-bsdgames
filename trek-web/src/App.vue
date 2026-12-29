@@ -38,6 +38,7 @@ const visualDirection = ref(0)
 const raiseOnVisual = ref(false)
 const raiseOnCapture = ref(false)
 const distance = ref(0.1)
+const distanceElement = ref<HTMLInputElement | null>(null)
 const warpFactor = ref(5)
 const confirmRisk = ref(false)
 const raiseOnEntry = ref(false)
@@ -442,6 +443,23 @@ function submitComputerCourse(event: SubmitEvent) {
   const action = event.submitter?.getAttribute('value') ?? 'course'
   if (action === 'move') computerTravel()
   else if (action === 'course') run(`computer course ${targetQuadrantX.value},${targetQuadrantY.value}/${targetSectorX.value},${targetSectorY.value}`)
+  else if (action === 'helm') {
+    const mission = game.value
+    if (!mission) throw new Error('No mission is active.')
+    if (mission.deviceRepairs.computer !== null && !mission.docked) {
+      targetNotice.value = 'Computer is damaged; manual helm settings were not changed.'
+      return
+    }
+    const result = calculateCourse(mission, [targetQuadrantX.value, targetQuadrantY.value], [targetSectorX.value, targetSectorY.value])
+    if (result.distance === 0) {
+      targetNotice.value = 'The target is the current position; manual helm settings were not changed.'
+      return
+    }
+    course.value = result.course
+    distance.value = result.distance
+    distanceElement.value?.setCustomValidity('')
+    targetNotice.value = `Manual helm set to course ${result.course}, distance ${result.distance.toFixed(3)} quadrants. The ship has not moved.`
+  }
   else throw new Error('Unknown computer navigation action.')
 }
 
@@ -741,7 +759,7 @@ function destruct() {
             <input v-model.number="course" type="number" min="0" max="360" step="1" required />
           </label>
           <label>Distance
-            <input v-model.number="distance" type="number" min="0" max="15" step="any" required @input="validatePositiveInput" />
+            <input ref="distanceElement" v-model.number="distance" type="number" min="0" max="15" step="any" required @input="validatePositiveInput" />
           </label>
           <button type="submit" value="move">Warp travel</button>
           <button type="submit" value="impulse">Impulse</button>
@@ -764,6 +782,7 @@ function destruct() {
           </label>
           <button type="button" @click="targetCurrentPosition(game)">Use current position</button>
           <button type="submit" value="course">Calculate course</button>
+          <button type="submit" value="helm">Set manual helm</button>
           <button type="submit" value="move">Warp to target</button>
         </form>
         <p class="feedback" role="status">{{ targetNotice }}</p>
