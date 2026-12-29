@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { command, newGame, startSeededMission } from '../src/game.ts'
+import { chartCell, command, newGame, startSeededMission } from '../src/game.ts'
 import { deleteSavedMission, hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from '../src/save.ts'
 
 class MemoryStorage implements Storage {
@@ -620,4 +620,32 @@ test('a mission remains saveable after a Klingon escapes to another quadrant', (
   }), /escapes to quadrant 2,3/)
   assert.equal(game.galaxy[qx]![qy]!.scanned, null)
   assert.deepEqual(parseMission(serializeMission(game)), game)
+})
+
+test('outdated charts remain saveable when an escaping Klingon raises the record above 1000', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const [qx, qy] = game.quadrant
+  const [sx, sy] = game.sector
+  game.sectors[sx]![sy] = '.'
+  game.sector = [4, 5]
+  game.sectors[4]![5] = 'E'
+  game.galaxy[1]![5]!.klingons--
+  game.galaxy[qx]![qy]!.klingons++
+  game.sectors[0]![0] = 'K'
+  game.enemies.push({ x: 0, y: 0, power: game.klingonPower })
+  game.galaxy[2]![3]!.scanned = 919
+  const rolls = [0, 0, 0.5, 0.5]
+  assert.match(command(game, 'visual 0', () => {
+    const roll = rolls.shift()
+    assert.notEqual(roll, undefined)
+    return roll
+  }), /escapes to quadrant 2,3/)
+  assert.equal(game.galaxy[2]![3]!.scanned, 1019)
+  assert.equal(chartCell(game, 2, 3), '.1.')
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+  game.galaxy[2]![3]!.scanned = 1099
+  assert.equal(chartCell(game, 2, 3), '.1.')
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+  game.galaxy[2]![3]!.scanned = 1100
+  assert.throws(() => serializeMission(game), SaveError)
 })

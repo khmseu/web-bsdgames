@@ -33,7 +33,7 @@ function isGame(value: unknown): value is Game {
         object(q) && integer(q.stars, -1, 9) && integer(q.holes, 0, 100) &&
         integer(q.klingons, 0, 9) && integer(q.bases, 0, 1) &&
         (q.system === null || typeof q.system === 'string') &&
-        (q.scanned === null || integer(q.scanned, 0, 1001)),
+        (q.scanned === null || integer(q.scanned, 0, 1099)),
       ))) return false
   if (!Array.isArray(value.sectors) || value.sectors.length !== 10 ||
       !value.sectors.every(row => Array.isArray(row) && row.length === 10 && row.every(cell => typeof cell === 'string' && sectors.has(cell)))) return false

@@ -456,7 +456,7 @@ export function chartCell(game: Game, x: number, y: number): string {
   const scanned = game.galaxy[x]![y]!.scanned
   if (scanned === null) return '...'
   if (scanned === 1000) return '///'
-  if (scanned === 1001) return '.1.'
+  if (scanned !== null && scanned > 1000) return '.1.'
   return String(scanned).padStart(3)
 }
 

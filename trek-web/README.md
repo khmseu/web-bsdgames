@@ -241,6 +241,8 @@ Text status includes warp-engine and torpedo-tube repair states.
 Other device effects and some docked radio messages are not implemented. Torpedoes can destroy starbases and
 inhabited systems, with score penalties; destroying the base while docked undocks
 the ship. A damaged radio prevents starbase destruction from updating the chart.
+As in the original, an escaping Klingon can push an outdated chart entry into
+the special supernova or known-base range; a new scan corrects the entry.
 Torpedo misfires increase course deviation and may damage the tubes,
 stopping a burst after the affected shot. A torpedo striking an isolated star can
 cause a nova, possibly leaving a black hole and incurring a score penalty. An
