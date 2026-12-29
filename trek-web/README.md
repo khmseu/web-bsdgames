@@ -102,6 +102,8 @@ quadrant. The scan uses the same keyboard controls as the galaxy chart;
 selecting a destination does not move the ship.
 On narrow screens the maps scroll horizontally; keyboard focus follows the
 selected grid cell as you navigate.
+After editing valid target coordinates, tabbing back to the chart starts at that
+quadrant; the sector map likewise follows targets in the current quadrant.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
 Automatic phaser targeting requires a working computer; manual fire remains available.

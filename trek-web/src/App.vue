@@ -404,6 +404,20 @@ function targetLocalSector(mission: Game, x: number, y: number) {
   sectorFocus.value = x * 10 + y
 }
 
+function syncTargetFocus() {
+  const qx = targetQuadrantX.value
+  const qy = targetQuadrantY.value
+  const sx = targetSectorX.value
+  const sy = targetSectorY.value
+  if (Number.isInteger(qx) && qx >= 0 && qx < 8 && Number.isInteger(qy) && qy >= 0 && qy < 8) {
+    chartFocus.value = qx * 8 + qy
+    if (game.value?.quadrant[0] === qx && game.value.quadrant[1] === qy &&
+        Number.isInteger(sx) && sx >= 0 && sx < 10 && Number.isInteger(sy) && sy >= 0 && sy < 10) {
+      sectorFocus.value = sx * 10 + sy
+    }
+  }
+}
+
 async function moveGridFocus(event: KeyboardEvent, x: number, y: number, grid: 'chart' | 'sector') {
   const size = grid === 'chart' ? 8 : 10
   const next = nextGridPosition(event, x, y, size)
@@ -724,16 +738,16 @@ function destruct() {
         </form>
         <form class="navigation-form" @submit.prevent="submitComputerCourse">
           <label>Target quadrant X
-            <input v-model.number="targetQuadrantX" type="number" min="0" max="7" step="1" required />
+            <input v-model.number="targetQuadrantX" type="number" min="0" max="7" step="1" required @change="syncTargetFocus" />
           </label>
           <label>Target quadrant Y
-            <input v-model.number="targetQuadrantY" type="number" min="0" max="7" step="1" required />
+            <input v-model.number="targetQuadrantY" type="number" min="0" max="7" step="1" required @change="syncTargetFocus" />
           </label>
           <label>Target sector X
-            <input v-model.number="targetSectorX" type="number" min="0" max="9" step="1" required />
+            <input v-model.number="targetSectorX" type="number" min="0" max="9" step="1" required @change="syncTargetFocus" />
           </label>
           <label>Target sector Y
-            <input v-model.number="targetSectorY" type="number" min="0" max="9" step="1" required />
+            <input v-model.number="targetSectorY" type="number" min="0" max="9" step="1" required @change="syncTargetFocus" />
           </label>
           <button type="button" @click="targetCurrentPosition(game)">Use current position</button>
           <button type="submit" value="course">Calculate course</button>
