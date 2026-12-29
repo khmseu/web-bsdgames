@@ -106,6 +106,9 @@ After editing valid target coordinates, tabbing back to the chart starts at that
 quadrant; the sector map likewise follows targets in the current quadrant.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
+When the computer and short-range scanners are available, **Aim at Klingon**
+fills the torpedo course using the computer trajectory without firing; a shot
+can still deviate from that course. Starbase equipment can substitute while docked.
 Automatic phaser targeting requires a working computer; manual fire remains available.
 Phaser hit reports omit target coordinates when short-range scanners are damaged.
 The original computer's phaser-effectiveness estimate is separate from the

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { chartCell, chartCellDescription, command, condition, longScan, newGame, shortScan, startMission, startSeededMission, status } from '../src/game.ts'
+import { calculateCourse, chartCell, chartCellDescription, command, condition, longScan, newGame, shortScan, startMission, startSeededMission, status } from '../src/game.ts'
 import type { Game, Length, Sector, Skill } from '../src/game.ts'
 
 function seeded(seed: number) {
@@ -2278,6 +2278,18 @@ test('computer trajectory reports local Klingons and rejects malformed coordinat
   ]) {
     assert.match(command(game, input), /Usage|must be/, input)
   }
+  assert.deepEqual(game, before)
+})
+
+test('computer course calculation provides a non-mutating torpedo bearing', () => {
+  const game = openSector()
+  const before = structuredClone(game)
+  const east = calculateCourse(game, game.quadrant, [4, 6])
+  const south = calculateCourse(game, game.quadrant, [6, 5])
+  assert.equal(east.course, 90)
+  assert.ok(Math.abs(east.distance - 0.1) < 1e-9)
+  assert.equal(south.course, 180)
+  assert.ok(Math.abs(south.distance - 0.2) < 1e-9)
   assert.deepEqual(game, before)
 })
 

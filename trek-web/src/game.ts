@@ -478,7 +478,7 @@ export function chart(game: Game): string {
   return ['Computer record of galaxy', header, ...rows, header].join('\n')
 }
 
-function calculateCourse(game: Game, quadrant: [number, number], sector: [number, number]): { course: number; distance: number } {
+export function calculateCourse(game: Game, quadrant: [number, number], sector: [number, number]): { course: number; distance: number } {
   const dx = game.quadrant[0] + game.sector[0] / 10 - (quadrant[0] + sector[0] / 10)
   const dy = quadrant[1] + sector[1] / 10 - (game.quadrant[1] + game.sector[1] / 10)
   let angle = Math.atan2(dy, dx)

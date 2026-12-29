@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { chartCell, chartCellDescription, command, condition, damageReport, exchangeCaptivesRequired, formatStardates, formatWarpFactor, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipLimits, shipName, shipSymbol, startMission, startSeededMission, status } from './game'
+import { calculateCourse, chartCell, chartCellDescription, command, condition, damageReport, exchangeCaptivesRequired, formatStardates, formatWarpFactor, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipLimits, shipName, shipSymbol, startMission, startSeededMission, status } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { nextGridPosition } from './gridNavigation'
 import { deleteSavedMission, hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
@@ -800,6 +800,15 @@ function destruct() {
           </div>
         </form>
         <p class="hint torpedo-hint">Misfires can damage torpedo tubes. A supernova stops the burst before emergency escape.</p>
+        <template v-if="game.enemies.length && (game.deviceRepairs.computer === null || game.docked) && (game.deviceRepairs.shortScan === null || game.docked)">
+          <p class="hint">Set a torpedo course from a Klingon trajectory; shots can still deviate.</p>
+          <div class="actions">
+            <button v-for="enemy in game.enemies" :key="`${enemy.x},${enemy.y}`" type="button"
+              @click="torpedoCourse = calculateCourse(game, game.quadrant, [enemy.x, enemy.y]).course">
+              Aim at Klingon {{ enemy.x }},{{ enemy.y }}
+            </button>
+          </div>
+        </template>
         <label class="risk-confirm"><input v-model="raiseOnTorpedo" type="checkbox" /> Raise shields during a torpedo-triggered emergency escape</label>
         <form class="navigation-form" @submit.prevent="torpedo(false)">
           <label>Torpedo course
