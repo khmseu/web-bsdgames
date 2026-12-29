@@ -2804,6 +2804,18 @@ test('damaged bridge devices reject their commands until repaired', () => {
   assert.match(command(game, 'cloak up'), /raised/)
 })
 
+test('final scores remain available with a damaged computer', () => {
+  for (const ending of ['won', 'lost', 'terminated'] as const) {
+    const game = openSector()
+    game.deviceRepairs.computer = game.stardate + 1
+    if (ending === 'lost') game.lost = 'time'
+    else game[ending] = true
+    const before = structuredClone(game)
+    assert.match(command(game, 'computer score'), /TOTAL:/, ending)
+    assert.deepEqual(game, before, ending)
+  }
+})
+
 test('damaged life support consumes reserves and fails only below zero', () => {
   const game = openSector()
   game.lifeSupportReserves = 1

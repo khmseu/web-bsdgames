@@ -514,7 +514,7 @@ function destruct() {
             <button :disabled="missionEnded" @click="run('lrscan')">Long scan</button>
             <button :disabled="missionEnded" @click="run('status')">Status</button>
             <button :disabled="missionEnded" @click="run('damages')">Damage report</button>
-            <button :disabled="game.deviceRepairs.computer !== null && !game.docked" @click="run('computer score')">Score</button>
+            <button :disabled="!missionEnded && game.deviceRepairs.computer !== null && !game.docked" @click="run('computer score')">Score</button>
             <button :disabled="missionEnded" @click="run('help')">Call starbase for help</button>
             <button :disabled="game.ship === 'fairie' || game.won || game.lost !== null || game.terminated" @click="abandonShip">Abandon ship</button>
             <button :disabled="game.won || game.lost !== null || game.terminated" @click="terminateMission">End mission</button>
