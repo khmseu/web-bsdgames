@@ -32,10 +32,10 @@ button:disabled:hover { background: #8cc4fa; }
 .mission-controls { border: 0; margin: 0; padding: 0; min-width: 0; }
 .dashboard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, .75fr); gap: 1rem; }
 .dashboard > .panel { min-width: 0; }
-.map-scroll { max-width: 480px; overflow-x: auto; }
+.map-scroll { max-width: 480px; overflow-x: auto; padding: 5px; }
 .sector-grid { display: grid; grid-template-columns: 1.5rem repeat(10, 1fr); gap: 2px; min-width: 16.5rem; }
 .sector-row { display: contents; }
-.sector { width: 100%; aspect-ratio: 1; padding: 0; border-radius: 0; background: #0b1525; display: grid; place-items: center; font: 700 clamp(.75rem, 2vw, 1.15rem) monospace; color: #c7d9ed; }
+.sector { width: 100%; aspect-ratio: 1; padding: 0; border-radius: 0; scroll-margin: 5px; background: #0b1525; display: grid; place-items: center; font: 700 clamp(.75rem, 2vw, 1.15rem) monospace; color: #c7d9ed; }
 .sector.ship { color: #8be6bf; background: #153d3c; }
 .sector.enemy { color: #ff9a94; background: #48282f; }
 .sector:not(:disabled):hover { background: #253c58; }
@@ -57,7 +57,7 @@ dt { color: #a7b5ca; } dd { margin: 0; font-variant-numeric: tabular-nums; }
 .chart .hint { margin: 0 0 1rem; font-size: .85rem; }
 .chart-grid { display: grid; grid-template-columns: 1.5rem repeat(8, 1fr); gap: 2px; min-width: 18rem; margin-bottom: 1rem; }
 .chart-heading { color: #a7b5ca; display: grid; place-items: center; font: .8rem ui-monospace, monospace; }
-.chart-cell { width: 100%; background: #0b1525; color: #bed4e8; text-align: center; padding: .5rem .1rem; font: .85rem ui-monospace, monospace; }
+.chart-cell { width: 100%; background: #0b1525; color: #bed4e8; text-align: center; padding: .5rem .1rem; scroll-margin: 5px; font: .85rem ui-monospace, monospace; }
 .chart-cell:hover { background: #253c58; }
 .chart-cell:disabled, .chart-cell:disabled:hover { opacity: 1; background: #0b1525; }
 [aria-selected="true"] .chart-cell { border-color: #8cc4fa; }
