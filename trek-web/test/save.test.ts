@@ -235,6 +235,20 @@ test('mission imports reject energy exceeding the current ship capacity', () => 
   assert.throws(() => parseMission(JSON.stringify(replacement)), SaveError)
 })
 
+test('mission imports reject impossible starting stardates', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const saved = JSON.parse(serializeMission(game))
+  for (const date of [0, 1999, 2001, 3901, 4000, 1e308]) {
+    saved.game.startDate = date
+    assert.throws(() => parseMission(JSON.stringify(saved)), SaveError)
+  }
+  for (const date of [2000, 3900]) {
+    const boundary = newGame('short', 'novice', () => date === 2000 ? 0 : 0.999)
+    assert.equal(boundary.startDate, date)
+    assert.equal(parseMission(serializeMission(boundary)).startDate, date)
+  }
+})
+
 test('active missions reject overdue events and repairs but allow boundary dates', () => {
   const game = newGame('short', 'novice', seeded(7))
   const saved = JSON.parse(serializeMission(game))

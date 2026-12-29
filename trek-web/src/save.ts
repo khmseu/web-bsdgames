@@ -106,7 +106,8 @@ function consistent(game: Game): boolean {
       ...game.baseAttacks.map(attack => attack.destroyAt), ...game.systemDistresses.map(call => call.nextAt)]
     if (dates.some(date => date !== null && date < game.stardate)) return false
   }
-  if (!Number.isSafeInteger(game.energy) || game.energy > limits.energy || game.lifeSupportReserves > lifeSupportCapacity(game.skill) ||
+  if (!integer(game.startDate, 2000, 3900) || game.startDate % 100 !== 0 ||
+      !Number.isSafeInteger(game.energy) || game.energy > limits.energy || game.lifeSupportReserves > lifeSupportCapacity(game.skill) ||
       !integer(game.shields, 0, limits.shields) ||
       game.stardate < game.startDate || game.klingons > 127 ||
       game.torpedoes > limits.torpedoes || game.brigSpace > 400 || game.crew > 387 ||

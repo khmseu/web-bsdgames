@@ -39,6 +39,8 @@ The `dump` command also starts a JSON export in the browser; it does not write
 the original Trek save format.
 Imports reject Klingon power values inconsistent with the mission difficulty.
 They also reject energy above the current ship's capacity.
+Starting stardates must match the original mission generator's 2000–3900 range
+in increments of 100.
 Inhabited systems and queued system-loss reports must use recognized names;
 inhabited systems cannot appear twice.
 Queued system-loss reports must refer to a destroyed system in a supernova quadrant.
