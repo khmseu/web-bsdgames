@@ -91,7 +91,7 @@ The original computer's phaser-effectiveness estimate is separate from the
 implemented phaser damage calculation. Warp-cost estimates include the original
 0.05-quadrant safety allowance and use the current warp factor if omitted or nonpositive.
 Travel estimates and status reports display very small positive durations as less
-than 0.01 stardates.
+than 0.01 stardates; small negative final balances display as greater than -0.01.
 Navigation warns when estimated energy or time use reaches 85% of what remains.
 Use `yes` (or the navigation checkbox) to confirm both warnings, or `no` to cancel.
 The checkbox resets after each travel attempt.

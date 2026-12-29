@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { chartCell, chartCellDescription, command, condition, longScan, newGame, shortScan, startMission, startSeededMission } from '../src/game.ts'
+import { chartCell, chartCellDescription, command, condition, longScan, newGame, shortScan, startMission, startSeededMission, status } from '../src/game.ts'
 import type { Game, Length, Sector, Skill } from '../src/game.ts'
 
 function seeded(seed: number) {
@@ -290,6 +290,18 @@ test('status distinguishes small remaining time and life support reserves from z
   game.lifeSupportReserves = 0.004
   assert.match(command(game, 'status'), /reserves <0\.01/)
   assert.match(command(game, 'status'), /Time left <0\.01/)
+})
+
+test('final status distinguishes small negative reserves and time from zero', () => {
+  const suffocated = openSector()
+  suffocated.lifeSupportReserves = 0.0004
+  suffocated.deviceRepairs.lifeSupport = suffocated.stardate + 1
+  assert.match(command(suffocated, 'rest 0.001'), /life support reserves exhausted/)
+  assert.match(status(suffocated), /reserves >-0\.01/)
+  const timedOut = openSector()
+  timedOut.timeLeft = 0.0004
+  assert.match(command(timedOut, 'rest 0.001 yes'), /ran out of time/)
+  assert.match(status(timedOut), /Time left >-0\.01/)
 })
 
 test('damage reports distinguish imminent repairs from repairs due now', () => {

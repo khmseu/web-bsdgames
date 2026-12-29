@@ -521,7 +521,8 @@ function formatEstimateInput(value: number): string {
 
 export function formatStardates(time: number): string {
   const formatted = time.toFixed(2)
-  return time > 0 && Number(formatted) === 0 ? '<0.01' : formatted
+  if (Number(formatted) === 0 && time !== 0) return time > 0 ? '<0.01' : '>-0.01'
+  return formatted
 }
 
 function computerEstimate(game: Game, mode: 'pheff' | 'warpcost' | 'impcost', args: string[]): string {
