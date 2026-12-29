@@ -64,6 +64,7 @@ const log = ref<string[]>([])
 const logNotice = ref('')
 const storageNotice = ref('')
 let importSequence = 0
+let importPending = false
 const logElement = ref<HTMLElement | null>(null)
 const commandElement = ref<HTMLInputElement | null>(null)
 const followLog = ref(true)
@@ -129,7 +130,15 @@ function generateSeed() {
   seedNotice.value = `Generated mission seed ${missionSeed.value}.`
 }
 
+function cancelPendingImport(): boolean {
+  if (!importPending) return false
+  importSequence++
+  importPending = false
+  return true
+}
+
 function installMission(mission: ReturnType<typeof startMission>) {
+  const cancelledImport = cancelPendingImport()
   game.value = mission.game
   resetControls(game.value)
   followLog.value = true
@@ -137,7 +146,7 @@ function installMission(mission: ReturnType<typeof startMission>) {
   logNotice.value = ''
   setupNotice.value = ''
   seedNotice.value = ''
-  storageNotice.value = ''
+  storageNotice.value = cancelledImport ? 'Pending import cancelled; the new mission was started.' : ''
 }
 
 function replayMission() {
@@ -171,6 +180,7 @@ function victoryNotice(mission: Game): string {
 }
 
 function restore(mission: Game, source: 'saved' | 'imported'): void {
+  const cancelledImport = source === 'saved' && cancelPendingImport()
   game.value = mission
   length.value = mission.length
   skill.value = mission.skill
@@ -186,7 +196,7 @@ function restore(mission: Game, source: 'saved' | 'imported'): void {
       mission.terminated ? 'Mission terminated.' : null
   log.value = [notice, ...(outcome ? [outcome] : []), status(mission), ...(outcome ? [score(mission)] : [])]
   logNotice.value = ''
-  storageNotice.value = notice
+  storageNotice.value = cancelledImport ? `${notice} Pending import cancelled.` : notice
 }
 
 function load() {
@@ -267,6 +277,7 @@ async function importMission(event: Event) {
   input.value = ''
   if (!file) return
   const sequence = ++importSequence
+  importPending = true
   try {
     if (file.size > 1000000) throw new SaveError('Mission file exceeds 1 MB.')
     const content = await file.text()
@@ -281,6 +292,8 @@ async function importMission(event: Event) {
     if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
     if (sequence !== importSequence) return
     storageNotice.value = `Unable to import mission: ${error.message}`
+  } finally {
+    if (sequence === importSequence) importPending = false
   }
 }
 

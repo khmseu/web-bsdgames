@@ -36,7 +36,7 @@ affecting the current mission or exported files.
 Export mission downloads a JSON backup; Import mission restores a compatible
 backup after validation and confirmation. Mission files are limited to 1 MB.
 If another file is selected while an import is reading, only the latest selection
-is imported.
+is imported. Starting, replaying, or loading a mission cancels a pending import.
 The `dump` command also starts a JSON export in the browser; it does not write
 the original Trek save format.
 Imports reject Klingon power values inconsistent with the mission difficulty.
