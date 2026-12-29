@@ -213,8 +213,8 @@ Klingons can attack and destroy starbases sharing their quadrant; the radio
 reports attacks when operational, and the computer distress list shows known
 attacks. Hidden attack and remote base-loss reports are delivered when the radio
 is repaired or the ship docks. Add `stop` to a rest command or select the
-corresponding checkbox to stop when a new starbase distress call arrives or
-radio repairs reveal an active call. The distress panel shows known calls and
+corresponding checkbox to stop when a new starbase or inhabited-system distress
+call arrives, or radio repairs reveal an active call. The distress panel shows known calls and
 can log them through the computer; it is unavailable while the computer is damaged.
 Inhabited systems can also come under attack and lose contact if Klingons remain;
 known system calls appear in the computer distress list and dashboard. Hidden calls are

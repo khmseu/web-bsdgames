@@ -551,7 +551,7 @@ function destruct() {
                 <input v-model.number="restDuration" type="number" min="0" step="any" required @input="validatePositiveInput" />
               </label>
               <label class="risk-confirm"><input v-model="confirmRest" type="checkbox" /> Confirm time warning</label>
-              <label class="risk-confirm"><input v-model="stopOnDistress" type="checkbox" /> Stop for new distress calls</label>
+              <label class="risk-confirm"><input v-model="stopOnDistress" type="checkbox" /> Stop for new or newly received distress calls</label>
               <label class="risk-confirm"><input v-model="raiseOnRest" type="checkbox" /> Raise shields if pulled into battle</label>
               <button type="submit">Rest</button>
             </form>
