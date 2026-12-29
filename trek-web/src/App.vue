@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { calculateCourse, chartCell, chartCellDescription, command, condition, damageReport, exchangeCaptivesRequired, formatStardates, formatWarpFactor, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipLimits, shipName, shipSymbol, startMission, startSeededMission, status } from './game'
+import { calculateCourse, chartCell, chartCellDescription, chartedStarbases, command, condition, damageReport, exchangeCaptivesRequired, formatStardates, formatWarpFactor, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipLimits, shipName, shipSymbol, startMission, startSeededMission, status } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { nextGridPosition } from './gridNavigation'
 import { deleteSavedMission, hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
@@ -14,6 +14,7 @@ const seedNotice = ref('')
 const game = ref<Game | null>(null)
 const distressCalls = computed(() => game.value ? knownBaseAttacks(game.value) : [])
 const systemCalls = computed(() => game.value ? knownSystemDistresses(game.value) : [])
+const chartBases = computed(() => game.value ? chartedStarbases(game.value) : [])
 const localSystem = computed(() => game.value ? localSystemStatus(game.value) : null)
 const missionEnded = computed(() => !!game.value && (game.value.won || game.value.lost !== null || game.value.terminated))
 const scoreText = computed(() => game.value && (missionEnded.value || game.value.deviceRepairs.computer === null || game.value.docked) ? score(game.value) : null)
@@ -716,6 +717,18 @@ function destruct() {
         <p id="chart-target-hint" class="hint">
           {{ missionEnded ? 'Quadrant targeting is unavailable after the mission ends.' : 'Use arrow keys, Home/End or Ctrl+Home/End to navigate; press Enter or Space to select a quadrant.' }}
         </p>
+        <template v-if="game.deviceRepairs.computer === null || game.docked">
+          <h3>Charted starbases in other quadrants</h3>
+          <p class="hint">Based on the chart; old reports can be out of date.</p>
+          <ul v-if="chartBases.length">
+            <li v-for="base in chartBases" :key="base.join(',')">
+              Quadrant {{ base.join(',') }}
+              <button type="button" :disabled="missionEnded" :aria-label="`Target charted starbase quadrant ${base.join(',')}`"
+                @click="targetQuadrant(...base)">Set target</button>
+            </li>
+          </ul>
+          <p v-else>No starbases are shown in other quadrants.</p>
+        </template>
         <button :disabled="missionEnded" @click="run('computer chart')">Log chart</button>
       </section>
 

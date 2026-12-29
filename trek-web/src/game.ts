@@ -473,6 +473,17 @@ export function chartCellDescription(game: Game, x: number, y: number): string {
   return `Last scan: ${Math.floor(value / 100)} Klingons, ${Math.floor(value / 10) % 10} starbases, ${value % 10} stars`
 }
 
+export function chartedStarbases(game: Game): [number, number][] {
+  const locations: [number, number][] = []
+  for (let x = 0; x < 8; x++) {
+    for (let y = 0; y < 8; y++) {
+      const cell = chartCell(game, x, y)
+      if (cell === '.1.' || /^\s*\d+$/.test(cell) && Math.floor(Number(cell) / 10) % 10 > 0) locations.push([x, y])
+    }
+  }
+  return locations
+}
+
 export function chart(game: Game): string {
   const header = `  ${Array.from({ length: 8 }, (_, i) => `-${i}-`).join(' ')}`
   const rows = game.galaxy.map((row, x) =>

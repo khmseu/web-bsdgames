@@ -95,6 +95,8 @@ Select a galaxy-chart quadrant to fill the target quadrant without changing
 the target sector or moving the ship. Use arrow keys to navigate the chart,
 Home and End for the first or last quadrant in a row, and Ctrl+Home or
 Ctrl+End for the corners; then Enter or Space to select a quadrant.
+The chart also lists reported starbases in other quadrants with **Set target**
+buttons. Like the chart, these reports may be out of date.
 Known distress calls also offer **Set target**, which selects their quadrant
 without changing the target sector or moving the ship.
 Target selection is announced; editing the coordinates clears that feedback.

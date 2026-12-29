@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { calculateCourse, chartCell, chartCellDescription, command, condition, longScan, newGame, shortScan, startMission, startSeededMission, status } from '../src/game.ts'
+import { calculateCourse, chartCell, chartCellDescription, chartedStarbases, command, condition, longScan, newGame, shortScan, startMission, startSeededMission, status } from '../src/game.ts'
 import type { Game, Length, Sector, Skill } from '../src/game.ts'
 
 function seeded(seed: number) {
@@ -2201,6 +2201,21 @@ test('galaxy chart reveals only previously scanned data and known bases', () => 
   longScan(game)
   assert.notEqual(chartCell(game, 2, 2), '...')
   assert.equal(chartCell(game, 7, 7), '...')
+})
+
+test('charted starbases use visible chart information rather than current galaxy contents', () => {
+  const game = openSector()
+  for (const q of game.galaxy.flat()) q.scanned = null
+  game.galaxy[0]![0]!.scanned = 1001
+  game.galaxy[0]![0]!.bases = 0
+  game.galaxy[0]![1]!.scanned = 213
+  game.galaxy[0]![2]!.scanned = 203
+  game.galaxy[0]![3]!.scanned = 1000
+  game.galaxy[0]![4]!.bases = 1
+  game.galaxy[3]![3]!.scanned = 1001
+  const before = structuredClone(game)
+  assert.deepEqual(chartedStarbases(game), [[0, 0], [0, 1]])
+  assert.deepEqual(game, before)
 })
 
 test('computer calculates courses to local and distant sectors without moving', () => {
