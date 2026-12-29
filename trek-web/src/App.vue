@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { chartCell, chartCellDescription, command, condition, damageReport, exchangeCaptivesRequired, formatStardates, formatWarpFactor, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipLimits, shipName, shipSymbol, startMission, startSeededMission, status } from './game'
 import type { Game, Length, Sector, Skill } from './game'
+import { nextGridPosition } from './gridNavigation'
 import { deleteSavedMission, hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
 const length = ref<Length>('short')
@@ -391,25 +392,13 @@ function targetLocalSector(mission: Game, x: number, y: number) {
 }
 
 async function moveGridFocus(event: KeyboardEvent, x: number, y: number, grid: 'chart' | 'sector') {
-  if (event.altKey || event.metaKey || event.shiftKey) return
   const size = grid === 'chart' ? 8 : 10
+  const next = nextGridPosition(event, x, y, size)
+  if (!next) return
   const focus = grid === 'chart' ? chartFocus : sectorFocus
   const element = grid === 'chart' ? chartElement : sectorElement
-  const directions: Record<string, [number, number]> = {
-    ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
-  }
-  const direction = directions[event.key]
-  let nextX = x
-  let nextY = y
-  if (event.key === 'Home' || event.key === 'End') {
-    nextY = event.key === 'Home' ? 0 : size - 1
-    if (event.ctrlKey) nextX = nextY
-  } else if (direction && !event.ctrlKey) {
-    nextX = Math.max(0, Math.min(size - 1, x + direction[0]))
-    nextY = Math.max(0, Math.min(size - 1, y + direction[1]))
-  } else return
   event.preventDefault()
-  focus.value = nextX * size + nextY
+  focus.value = next[0] * size + next[1]
   await nextTick()
   element.value?.querySelectorAll<HTMLButtonElement>('button')[focus.value]?.focus()
 }
