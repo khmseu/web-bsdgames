@@ -89,6 +89,8 @@ following it. The log can also be focused and scrolled with the keyboard.
 Multiple computer requests can be separated by semicolons, for example
 `computer score; chart`; processing stops if the mission ends.
 Courses are degrees (0 north, 90 east); distances are in quadrants.
+Use **Use current position** to fill the navigation target with the ship's
+current coordinates without moving it.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
 Automatic phaser targeting requires a working computer; manual fire remains available.

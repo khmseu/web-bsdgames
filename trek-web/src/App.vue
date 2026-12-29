@@ -364,6 +364,13 @@ function computerTravel() {
   raiseOnEntry.value = false
 }
 
+function targetCurrentPosition(mission: Game) {
+  targetQuadrantX.value = mission.quadrant[0]
+  targetQuadrantY.value = mission.quadrant[1]
+  targetSectorX.value = mission.sector[0]
+  targetSectorY.value = mission.sector[1]
+}
+
 function submitComputerCourse(event: SubmitEvent) {
   const action = event.submitter?.getAttribute('value') ?? 'course'
   if (action === 'move') computerTravel()
@@ -652,6 +659,7 @@ function destruct() {
           <label>Target sector Y
             <input v-model.number="targetSectorY" type="number" min="0" max="9" step="1" required />
           </label>
+          <button type="button" @click="targetCurrentPosition(game)">Use current position</button>
           <button type="submit" value="course">Calculate course</button>
           <button type="submit" value="move">Warp to target</button>
         </form>
