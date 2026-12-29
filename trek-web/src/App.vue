@@ -513,7 +513,7 @@ function destruct() {
           </div>
           <div v-if="game.deviceRepairs.shortScan === null || game.docked" class="map-scroll" role="region"
             aria-label="Sector map scroll area" :tabindex="missionEnded ? 0 : -1">
-            <div ref="sectorElement" class="sector-grid" role="grid" aria-label="Sector map">
+            <div ref="sectorElement" class="sector-grid" role="grid" aria-label="Sector map" aria-describedby="sector-target-hint">
               <div role="row" class="sector-row">
                 <span role="columnheader" class="chart-heading" aria-label="Sector row"></span>
                 <span v-for="(_, y) in game.sectors[0]" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
@@ -535,7 +535,9 @@ function destruct() {
           <p v-else class="notice">Short-range scanners are damaged. Use a visual scan to inspect adjacent sectors.</p>
           <p v-if="(game.deviceRepairs.shortScan === null || game.docked) && localSystem">{{ localSystem }}</p>
           <p class="legend">{{ shipSymbol(game) }} {{ shipName(game) }} &nbsp; K Klingon &nbsp; # Starbase &nbsp; @ System &nbsp; * Star &nbsp; ○ Black hole &nbsp; . Empty sector</p>
-          <p class="hint">Select a sector to set the navigation target in this quadrant.</p>
+          <p id="sector-target-hint" class="hint">
+            {{ missionEnded ? 'Sector targeting is unavailable after the mission ends.' : 'Select a sector to target it in this quadrant. Use arrow keys, Home/End or Ctrl+Home/End to navigate; press Enter or Space to select.' }}
+          </p>
           <fieldset class="mission-controls" :disabled="missionEnded">
             <form class="navigation-form" @submit.prevent="visual">
               <label>Visual scan direction
@@ -620,7 +622,7 @@ function destruct() {
         <p class="hint">Scans show Klingons, bases, and stars. ... unknown; .1. known base; /// supernova; $$$ current quadrant. Select a quadrant to set the navigation target.</p>
         <div v-if="game.deviceRepairs.computer === null || game.docked" class="map-scroll" role="region"
           aria-label="Galaxy chart scroll area" :tabindex="missionEnded ? 0 : -1">
-          <div ref="chartElement" class="chart-grid" role="grid" aria-label="Galaxy chart">
+          <div ref="chartElement" class="chart-grid" role="grid" aria-label="Galaxy chart" aria-describedby="chart-target-hint">
             <div role="row" class="sector-row">
               <span role="columnheader" class="chart-heading" aria-label="Quadrant row"></span>
               <span v-for="(_, y) in game.galaxy" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
@@ -638,6 +640,9 @@ function destruct() {
           </div>
         </div>
         <p v-else class="notice">Computer is damaged; the galaxy chart is unavailable.</p>
+        <p id="chart-target-hint" class="hint">
+          {{ missionEnded ? 'Quadrant targeting is unavailable after the mission ends.' : 'Use arrow keys, Home/End or Ctrl+Home/End to navigate; press Enter or Space to select a quadrant.' }}
+        </p>
         <button :disabled="missionEnded" @click="run('computer chart')">Log chart</button>
       </section>
 
