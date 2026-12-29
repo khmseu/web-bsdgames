@@ -473,7 +473,12 @@ function destruct() {
             <span :class="['condition', condition(game).toLowerCase()]">{{ condition(game) }}</span>
           </div>
           <div v-if="game.deviceRepairs.shortScan === null || game.docked" class="sector-grid" role="table" aria-label="Sector map">
+            <div role="row" class="sector-row">
+              <span role="columnheader" class="chart-heading" aria-label="Sector row"></span>
+              <span v-for="(_, y) in game.sectors[0]" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
+            </div>
             <div v-for="(row, x) in game.sectors" :key="x" role="row" class="sector-row">
+              <span role="rowheader" class="chart-heading">{{ x }}</span>
               <span v-for="(cell, y) in row" :key="y" role="cell" :class="['sector', { ship: cell === 'E', enemy: cell === 'K' }]" :aria-label="`${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`" :title="`${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`">{{ cell === 'E' ? shipSymbol(game) : cell === ' ' ? '○' : cell }}</span>
             </div>
           </div>
