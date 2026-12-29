@@ -491,7 +491,7 @@ function destruct() {
           </div>
           <p v-else class="notice">Short-range scanners are damaged. Use a visual scan to inspect adjacent sectors.</p>
           <p v-if="(game.deviceRepairs.shortScan === null || game.docked) && localSystem">{{ localSystem }}</p>
-          <p class="legend">{{ shipSymbol(game) }} {{ shipName(game) }} &nbsp; K Klingon &nbsp; # Starbase &nbsp; @ System &nbsp; * Star &nbsp; ○ Black hole</p>
+          <p class="legend">{{ shipSymbol(game) }} {{ shipName(game) }} &nbsp; K Klingon &nbsp; # Starbase &nbsp; @ System &nbsp; * Star &nbsp; ○ Black hole &nbsp; . Empty sector</p>
           <fieldset class="mission-controls" :disabled="missionEnded">
             <form class="navigation-form" @submit.prevent="visual">
               <label>Visual scan direction
@@ -573,7 +573,7 @@ function destruct() {
       <section class="panel chart" aria-labelledby="chart-title">
         <p class="eyebrow">ONBOARD COMPUTER</p>
         <h2 id="chart-title">Galaxy chart</h2>
-        <p class="hint">Scans show Klingons, bases, and stars. ... unknown; .1. known base; $$$ current quadrant.</p>
+        <p class="hint">Scans show Klingons, bases, and stars. ... unknown; .1. known base; /// supernova; $$$ current quadrant.</p>
         <div v-if="game.deviceRepairs.computer === null || game.docked" class="chart-grid" role="table" aria-label="Galaxy chart">
           <div role="row" class="sector-row">
             <span role="columnheader" class="chart-heading" aria-label="Quadrant row"></span>
