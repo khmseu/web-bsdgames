@@ -60,6 +60,7 @@ const manualPhaserForm = ref<HTMLFormElement | null>(null)
 const torpedoCourse = ref(90)
 const torpedoSpread = ref(5)
 const raiseOnTorpedo = ref(false)
+const torpedoAimNotice = ref('')
 const log = ref<string[]>([])
 const logNotice = ref('')
 const storageNotice = ref('')
@@ -98,6 +99,7 @@ function resetControls(mission: Game) {
   raiseOnVisual.value = false
   raiseOnCapture.value = false
   raiseOnTorpedo.value = false
+  torpedoAimNotice.value = ''
   targetQuadrantX.value = mission.quadrant[0]
   targetQuadrantY.value = mission.quadrant[1]
   targetSectorX.value = mission.sector[0]
@@ -299,6 +301,7 @@ async function importMission(event: Event) {
 
 function run(value: string) {
   if (!game.value) return
+  torpedoAimNotice.value = ''
   const previousWarp = game.value.warp
   const result = value.trim().toLowerCase() === 'dump' ? exportMission() : command(game.value, value)
   log.value.push(`> ${value}`, result)
@@ -456,6 +459,11 @@ function capture() {
 function torpedo(burst: boolean) {
   run(`torpedo ${torpedoCourse.value} ${burst ? torpedoSpread.value : 'no'}${raiseOnTorpedo.value ? ' raise' : ''}`)
   raiseOnTorpedo.value = false
+}
+
+function aimTorpedo(mission: Game, x: number, y: number) {
+  torpedoCourse.value = calculateCourse(mission, mission.quadrant, [x, y]).course
+  torpedoAimNotice.value = `Torpedo course set to ${torpedoCourse.value} degrees for Klingon at ${x},${y}.`
 }
 
 async function addManualBank() {
@@ -804,21 +812,22 @@ function destruct() {
           <p class="hint">Set a torpedo course from a Klingon trajectory; shots can still deviate.</p>
           <div class="actions">
             <button v-for="enemy in game.enemies" :key="`${enemy.x},${enemy.y}`" type="button"
-              @click="torpedoCourse = calculateCourse(game, game.quadrant, [enemy.x, enemy.y]).course">
+              @click="aimTorpedo(game, enemy.x, enemy.y)">
               Aim at Klingon {{ enemy.x }},{{ enemy.y }}
             </button>
           </div>
         </template>
+        <p class="aim-notice" role="status">{{ torpedoAimNotice }}</p>
         <label class="risk-confirm"><input v-model="raiseOnTorpedo" type="checkbox" /> Raise shields during a torpedo-triggered emergency escape</label>
         <form class="navigation-form" @submit.prevent="torpedo(false)">
           <label>Torpedo course
-            <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required />
+            <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required @input="torpedoAimNotice = ''" />
           </label>
           <button type="submit">Fire torpedo</button>
         </form>
         <form class="navigation-form" @submit.prevent="torpedo(true)">
           <label>Burst course
-            <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required />
+            <input v-model.number="torpedoCourse" type="number" min="0" max="360" step="1" required @input="torpedoAimNotice = ''" />
           </label>
           <label>Burst angle
             <input v-model.number="torpedoSpread" type="number" min="1" max="15" step="1" required />
