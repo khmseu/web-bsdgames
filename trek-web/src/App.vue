@@ -39,6 +39,7 @@ const raiseOnVisual = ref(false)
 const raiseOnCapture = ref(false)
 const distance = ref(0.1)
 const distanceElement = ref<HTMLInputElement | null>(null)
+const helmNotice = ref('')
 const warpFactor = ref(5)
 const confirmRisk = ref(false)
 const raiseOnEntry = ref(false)
@@ -102,6 +103,7 @@ function resetControls(mission: Game) {
   raiseOnCapture.value = false
   raiseOnTorpedo.value = false
   torpedoAimNotice.value = ''
+  helmNotice.value = ''
   targetQuadrantX.value = mission.quadrant[0]
   targetQuadrantY.value = mission.quadrant[1]
   targetSectorX.value = mission.sector[0]
@@ -305,6 +307,7 @@ async function importMission(event: Event) {
 function run(value: string) {
   if (!game.value) return
   torpedoAimNotice.value = ''
+  helmNotice.value = ''
   const previousWarp = game.value.warp
   const result = value.trim().toLowerCase() === 'dump' ? exportMission() : command(game.value, value)
   log.value.push(`> ${value}`, result)
@@ -402,6 +405,7 @@ function targetQuadrant(x: number, y: number) {
   targetQuadrantX.value = x
   targetQuadrantY.value = y
   chartFocus.value = x * 8 + y
+  helmNotice.value = ''
   targetNotice.value = `Target quadrant set to ${x},${y}; target sector unchanged.`
 }
 
@@ -447,18 +451,18 @@ function submitComputerCourse(event: SubmitEvent) {
     const mission = game.value
     if (!mission) throw new Error('No mission is active.')
     if (mission.deviceRepairs.computer !== null && !mission.docked) {
-      targetNotice.value = 'Computer is damaged; manual helm settings were not changed.'
+      helmNotice.value = 'Computer is damaged; manual helm settings were not changed.'
       return
     }
     const result = calculateCourse(mission, [targetQuadrantX.value, targetQuadrantY.value], [targetSectorX.value, targetSectorY.value])
     if (result.distance === 0) {
-      targetNotice.value = 'The target is the current position; manual helm settings were not changed.'
+      helmNotice.value = 'The target is the current position; manual helm settings were not changed.'
       return
     }
     course.value = result.course
     distance.value = result.distance
     distanceElement.value?.setCustomValidity('')
-    targetNotice.value = `Manual helm set to course ${result.course}, distance ${result.distance.toFixed(3)} quadrants. The ship has not moved.`
+    helmNotice.value = `Manual helm set to course ${result.course}, distance ${result.distance.toFixed(3)} quadrants. The ship has not moved.`
   }
   else throw new Error('Unknown computer navigation action.')
 }
@@ -756,10 +760,10 @@ function destruct() {
         </form>
         <form class="navigation-form" @submit.prevent="submitTravel">
           <label>Course
-            <input v-model.number="course" type="number" min="0" max="360" step="1" required />
+            <input v-model.number="course" type="number" min="0" max="360" step="1" required @input="helmNotice = ''" />
           </label>
           <label>Distance
-            <input ref="distanceElement" v-model.number="distance" type="number" min="0" max="15" step="any" required @input="validatePositiveInput" />
+            <input ref="distanceElement" v-model.number="distance" type="number" min="0" max="15" step="any" required @input="validatePositiveInput($event); helmNotice = ''" />
           </label>
           <button type="submit" value="move">Warp travel</button>
           <button type="submit" value="impulse">Impulse</button>
@@ -767,18 +771,19 @@ function destruct() {
           <button type="button" @click="run(`computer warpcost ${distance}`)">Estimate warp cost</button>
           <button type="button" @click="run(`computer impcost ${distance}`)">Estimate impulse cost</button>
         </form>
+        <p class="feedback" role="status">{{ helmNotice }}</p>
         <form class="navigation-form" @submit.prevent="submitComputerCourse">
           <label>Target quadrant X
-            <input v-model.number="targetQuadrantX" type="number" min="0" max="7" step="1" required @input="targetNotice = ''" @change="syncTargetFocus" />
+            <input v-model.number="targetQuadrantX" type="number" min="0" max="7" step="1" required @input="targetNotice = ''; helmNotice = ''" @change="syncTargetFocus" />
           </label>
           <label>Target quadrant Y
-            <input v-model.number="targetQuadrantY" type="number" min="0" max="7" step="1" required @input="targetNotice = ''" @change="syncTargetFocus" />
+            <input v-model.number="targetQuadrantY" type="number" min="0" max="7" step="1" required @input="targetNotice = ''; helmNotice = ''" @change="syncTargetFocus" />
           </label>
           <label>Target sector X
-            <input v-model.number="targetSectorX" type="number" min="0" max="9" step="1" required @input="targetNotice = ''" @change="syncTargetFocus" />
+            <input v-model.number="targetSectorX" type="number" min="0" max="9" step="1" required @input="targetNotice = ''; helmNotice = ''" @change="syncTargetFocus" />
           </label>
           <label>Target sector Y
-            <input v-model.number="targetSectorY" type="number" min="0" max="9" step="1" required @input="targetNotice = ''" @change="syncTargetFocus" />
+            <input v-model.number="targetSectorY" type="number" min="0" max="9" step="1" required @input="targetNotice = ''; helmNotice = ''" @change="syncTargetFocus" />
           </label>
           <button type="button" @click="targetCurrentPosition(game)">Use current position</button>
           <button type="submit" value="course">Calculate course</button>
