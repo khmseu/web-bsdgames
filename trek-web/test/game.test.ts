@@ -270,6 +270,12 @@ test('computer estimates phaser effectiveness and travel costs without changing 
   assert.deepEqual(game, before)
 })
 
+test('warp estimates use the original multiplication order at integer boundaries', () => {
+  const game = openSector()
+  assert.match(command(game, 'computer warpcost 2.19 2.5'), /35 energy units \(70 with shields up\)/)
+  assert.match(command(game, 'computer warpcost 2.18 2.5'), /34 energy units \(68 with shields up\)/)
+})
+
 test('travel estimates retain precise distance and warp inputs', () => {
   const game = newGame('short', 'novice', seeded(7))
   assert.match(command(game, 'computer warpcost 0.001 6.001'), /Warp 6\.001 distance 0\.001 costs/)
@@ -2286,6 +2292,44 @@ test('computer moves can cross into a target quadrant', () => {
   assert.deepEqual(game.sector, [4, 1])
 })
 
+test('cross-quadrant travel matches original arithmetic at rounding boundaries', () => {
+  function emptyTravel(quadrant: [number, number], sector: [number, number]): Game {
+    const game = openSector()
+    for (const cell of game.galaxy.flat()) {
+      Object.assign(cell, { klingons: 0, stars: 0, bases: 0, system: null, holes: 0 })
+    }
+    game.galaxy[7]![7]!.klingons = 1
+    game.quadrant = quadrant
+    game.sector = sector
+    game.sectors = Array.from({ length: 10 }, () => Array<Sector>(10).fill('.'))
+    game.sectors[sector[0]]![sector[1]] = 'E'
+    game.skill = 'impossible'
+    game.klingons = 1
+    game.timeLeft = 100
+    game.energy = 5000
+    game.shieldsUp = true
+    return game
+  }
+
+  const course = emptyTravel([0, 0], [0, 0])
+  assert.match(command(course, 'computer move 6,6/0,3 yes'), /arrived/)
+  assert.deepEqual(course.quadrant, [6, 6])
+  assert.deepEqual(course.sector, [0, 3])
+  assert.equal(course.energy, 2825)
+
+  const warp = emptyTravel([6, 4], [4, 5])
+  warp.warp = 5.0449
+  assert.match(command(warp, 'move 0 4.077171687971579 yes'), /arrived/)
+  assert.deepEqual(warp.quadrant, [2, 4])
+  assert.deepEqual(warp.sector, [3, 5])
+  assert.equal(warp.energy, 3953)
+
+  const boundary = emptyTravel([6, 1], [0, 0])
+  assert.match(command(boundary, 'move 6 3.3483702855390436 yes'), /arrived/)
+  assert.deepEqual(boundary.quadrant, [2, 1])
+  assert.deepEqual(boundary.sector, [7, 3])
+})
+
 test('computer trajectory reports local Klingons and rejects malformed coordinates', () => {
   const game = openSector()
   assert.match(command(game, 'c t'), /No Klingons/)
@@ -2315,6 +2359,15 @@ test('computer course calculation provides a non-mutating torpedo bearing', () =
   assert.equal(south.course, 180)
   assert.ok(Math.abs(south.distance - 0.2) < 1e-9)
   assert.deepEqual(game, before)
+})
+
+test('computer course distance uses the original square-root calculation', () => {
+  const game = openSector()
+  game.quadrant = [0, 0]
+  game.sector = [0, 0]
+  const { distance } = calculateCourse(game, [6, 6], [0, 3])
+  assert.equal(distance, Math.sqrt(6 * 6 + 6.3 * 6.3))
+  assert.notEqual(distance, Math.hypot(6, 6.3))
 })
 
 test('computer score applies original rounding, elapsed time, and delivered captives', () => {
@@ -2433,6 +2486,21 @@ test('automatic phasers preserve damage and update counts and remaining time aft
   assert.equal(game.klingonsKilled, 1)
   assert.equal(game.timeLeft, 16)
   assert.equal(game.won, false)
+})
+
+test('automatic phasers preserve enemy order for equal squared distances', () => {
+  const game = openSector()
+  game.sectors[4]![5] = '.'
+  game.sector = [0, 0]
+  game.sectors[0]![0] = 'E'
+  game.enemies = [{ x: 2, y: 9, power: 10000 }, { x: 6, y: 7, power: 10000 }]
+  game.sectors[2]![9] = 'K'
+  game.sectors[6]![7] = 'K'
+  game.galaxy[3]![3]!.klingons = 2
+  game.klingons = 3
+  game.shieldsUp = false
+  const output = command(game, 'phasers automatic 1', () => 0.5)
+  assert.match(output, /Phaser bank 0 fires:\n0 unit hit on Klingon at 2,9\./)
 })
 
 test('automatic banks can destroy multiple Klingons and the last kill ends the mission', () => {

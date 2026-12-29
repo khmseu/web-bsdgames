@@ -230,7 +230,11 @@ function forgetKlingon(q: Quadrant): void {
 }
 
 function sortEnemies(enemies: Klingon[], sector: [number, number]): void {
-  const distance = (enemy: Klingon) => Math.hypot(sector[0] - enemy.x, sector[1] - enemy.y)
+  const distance = (enemy: Klingon) => {
+    const dx = sector[0] - enemy.x
+    const dy = sector[1] - enemy.y
+    return Math.sqrt(dx * dx + dy * dy)
+  }
   enemies.sort((a, b) => distance(a) - distance(b))
 }
 
@@ -500,7 +504,7 @@ export function calculateCourse(game: Game, quadrant: [number, number], sector: 
   let angle = Math.atan2(dy, dx)
   if (angle < 0) angle += 6.283185307
   const course = Math.floor(angle * 57.29577951 + 0.5)
-  return { course, distance: Math.hypot(dx, dy) }
+  return { course, distance: Math.sqrt(dx * dx + dy * dy) }
 }
 
 function courseTo(game: Game, quadrant: [number, number], sector: [number, number]): string {
@@ -566,7 +570,7 @@ function computerEstimate(game: Game, mode: 'pheff' | 'warpcost' | 'impcost', ar
   const requestedWarp = args[1] === undefined ? game.warp : Number(args[1])
   if (!Number.isFinite(requestedWarp)) return 'Warp factor must be a number.'
   const warp = requestedWarp <= 0 ? game.warp : requestedWarp
-  const cost = Math.trunc((distance + 0.05) * warp ** 3)
+  const cost = Math.trunc((distance + 0.05) * warp * warp * warp)
   const time = 10 * distance / (warp ** 2)
   if (!Number.isSafeInteger(cost) || !Number.isSafeInteger(cost * 2) || !Number.isFinite(time)) return 'Distance or warp factor is too large or small to estimate.'
   return `Warp ${formatEstimateInput(warp)} distance ${formatEstimateInput(distance)} costs ${formatStardates(time)} stardates and ${cost} energy units (${cost * 2} with shields up).`
@@ -777,9 +781,11 @@ const damageOrder: (Device | 'warpRepairAt' | 'torpedoRepairAt' | null)[] = [
 function damageDevice(game: Game, device: typeof damageOrder[number], duration: number): void {
   if (device === null || game.ship === 'fairie' && (device === 'cloak' || device === 'shuttle')) return
   if (device === 'warpRepairAt' || device === 'torpedoRepairAt') {
-    game[device] = (game[device] ?? game.stardate) + duration
+    const previous = game[device]
+    game[device] = previous === null ? game.stardate + duration : game.stardate + (previous - game.stardate + duration)
   } else {
-    game.deviceRepairs[device] = (game.deviceRepairs[device] ?? game.stardate) + duration
+    const previous = game.deviceRepairs[device]
+    game.deviceRepairs[device] = previous === null ? game.stardate + duration : game.stardate + (previous - game.stardate + duration)
   }
 }
 
@@ -863,26 +869,26 @@ export function lossDescription(reason: NonNullable<Game['lost']>): string {
   return `ran out of ${reason}`
 }
 
-function scoreReport(game: Game): { text: string; total: number } {
+function scoreReport(game: Game): { text: string; total: bigint } {
   const lines = ['*** Your score:']
-  let total = 0
-  function add(label: string, value: number) {
-    if (value !== 0) lines.push(`${label}: ${value}`)
+  let total = 0n
+  function add(label: string, value: bigint) {
+    if (value !== 0n) lines.push(`${label}: ${value}`)
     total += value
   }
   const rate = game.klingonsKilled / Math.max(1, game.stardate - game.startDate)
-  add(`${game.klingonsKilled} Klingons killed`, Math.trunc(game.klingonPower / 4) * game.klingonsKilled)
-  add(`Kill rate ${rate.toFixed(2)} Klingons/stardate`, Math.trunc(400 * rate))
-  add(`Penalty for ${game.klingons} Klingons remaining`, Math.trunc(-400 * (game.klingons / (game.klingonsKilled + 1))))
-  if (game.won) add(`Bonus for winning a ${game.skill} game`, 100 * (skills.indexOf(game.skill) + 1))
-  if (game.selfDestructed || game.lost !== null && game.lost !== 'time') add('Penalty for getting killed', -500)
-  add(`${game.basesDestroyed} starbases destroyed`, -100 * game.basesDestroyed)
-  add(`${game.helpCalls} calls for help`, -100 * game.helpCalls)
-  add(`${game.starsDestroyed} stars destroyed`, -5 * game.starsDestroyed)
-  add(`${game.systemsDestroyed} inhabited starsystems destroyed`, -150 * game.systemsDestroyed)
-  if (game.ship === 'fairie') add('Penalty for abandoning ship', -200)
-  add(`${game.captivesDelivered} Klingons captured`, 3 * game.captivesDelivered)
-  add(`${game.casualties} casualties`, -game.casualties)
+  add(`${game.klingonsKilled} Klingons killed`, BigInt(Math.trunc(game.klingonPower / 4)) * BigInt(game.klingonsKilled))
+  add(`Kill rate ${rate.toFixed(2)} Klingons/stardate`, BigInt(Math.trunc(400 * rate)))
+  add(`Penalty for ${game.klingons} Klingons remaining`, BigInt(Math.trunc(-400 * (game.klingons / (game.klingonsKilled + 1)))))
+  if (game.won) add(`Bonus for winning a ${game.skill} game`, 100n * BigInt(skills.indexOf(game.skill) + 1))
+  if (game.selfDestructed || game.lost !== null && game.lost !== 'time') add('Penalty for getting killed', -500n)
+  add(`${game.basesDestroyed} starbases destroyed`, -100n * BigInt(game.basesDestroyed))
+  add(`${game.helpCalls} calls for help`, -100n * BigInt(game.helpCalls))
+  add(`${game.starsDestroyed} stars destroyed`, -5n * BigInt(game.starsDestroyed))
+  add(`${game.systemsDestroyed} inhabited starsystems destroyed`, -150n * BigInt(game.systemsDestroyed))
+  if (game.ship === 'fairie') add('Penalty for abandoning ship', -200n)
+  add(`${game.captivesDelivered} Klingons captured`, 3n * BigInt(game.captivesDelivered))
+  add(`${game.casualties} casualties`, -BigInt(game.casualties))
   lines.push(`TOTAL: ${total}`)
   return { text: lines.join('\n'), total }
 }
@@ -895,7 +901,7 @@ function win(game: Game): string[] {
   game.won = true
   const report = scoreReport(game)
   const messages = ['Mission accomplished: all Klingons destroyed.', report.text]
-  if (game.ship === 'enterprise' && game.helpCalls === 0 && game.basesDestroyed === 0 && game.systemsDestroyed === 0 && 5 * game.starsDestroyed + game.casualties < 100 && report.total >= 1000) {
+  if (game.ship === 'enterprise' && game.helpCalls === 0 && game.basesDestroyed === 0 && game.systemsDestroyed === 0 && 5 * game.starsDestroyed + game.casualties < 100 && report.total >= 1000n) {
     game.promotion = promotionForSkill(game.skill)
     messages.push(game.promotion)
   }
@@ -1685,11 +1691,17 @@ interface PhaserBank {
   spread: number
 }
 
-function firePhasers(game: Game, mode: 'automatic' | 'manual', units: number, banks: PhaserBank[], random: () => number): string {
+function phaserGuard(game: Game): string | null {
   if (game.docked) return 'Phasers cannot fire through starbase shields.'
+  if (game.deviceRepairs.phasers !== null) return 'Phasers are damaged.'
   if (game.shieldsUp) return 'Phasers cannot fire through raised shields.'
   if (game.cloaked) return 'Phasers cannot fire while cloaked.'
-  if (game.deviceRepairs.phasers !== null) return 'Phasers are damaged.'
+  return null
+}
+
+function firePhasers(game: Game, mode: 'automatic' | 'manual', units: number, banks: PhaserBank[], random: () => number): string {
+  const guard = phaserGuard(game)
+  if (guard !== null) return guard
   if (mode === 'automatic' && game.deviceRepairs.computer !== null) return 'Computer is damaged; use manual phasers.'
   if (mode === 'automatic' && game.enemies.length === 0) return 'There are no Klingons in this quadrant.'
   if (!Number.isSafeInteger(units) || units <= 0) return 'Phaser units must be a positive integer.'
@@ -1761,6 +1773,8 @@ function firePhasers(game: Game, mode: 'automatic' | 'manual', units: number, ba
 }
 
 function fireManualPhasers(game: Game, args: string[], random: () => number): string {
+  const guard = phaserGuard(game)
+  if (guard !== null) return guard
   if (args.length === 0 || args.length % 3 !== 0 || args.length > 18) {
     return 'Usage: phasers manual units course spread [units course spread ...] (up to 6 banks)'
   }
@@ -1848,11 +1862,11 @@ function fireTorpedo(game: Game, course: number, random: () => number): string {
 function fireTorpedoes(game: Game, course: number, spread: number | null, random: () => number, raiseOnEntry = false): string {
   if (game.cloaked) return 'Federation regulations do not permit attack while cloaked.'
   if (game.torpedoRepairAt !== null && !game.docked) return 'Torpedo tubes are damaged.'
+  if (game.torpedoes <= 0) return 'All photon torpedoes expended.'
   if (!Number.isInteger(course) || course < 0 || course > 360) return 'Torpedo course must be an integer from 0 to 360.'
   if (spread !== null && (!Number.isInteger(spread) || spread < 1 || spread > 15)) {
     return 'Torpedo burst angle must be an integer from 1 to 15.'
   }
-  if (game.torpedoes <= 0) return 'All photon torpedoes expended.'
   const usingStarbase = game.docked && game.torpedoRepairAt !== null
   function finish(messages: string[]): string {
     if (usingStarbase) messages.unshift('Using starbase torpedo tubes.')
@@ -1897,9 +1911,11 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   }
   if (engine === 'warp' && game.warpRepairAt !== null) return 'Warp engines are damaged.'
   if (engine === 'impulse' && game.deviceRepairs.impulse !== null) return 'Impulse engines are damaged.'
-  const speed = engine === 'warp' ? game.warp ** 2 / 10 : 0.095
+  const warpSquared = game.warp * game.warp
+  const warpCubed = warpSquared * game.warp
+  const speed = engine === 'warp' ? warpSquared / 10 : 0.095
   if (!emergency && game.stardate + distance / speed === game.stardate) return 'Travel distance is too small to advance the stardate.'
-  const estimatedPower = engine === 'warp' ? (distance + 0.05) * game.warp ** 3 : Math.trunc(20 + 100 * distance)
+  const estimatedPower = engine === 'warp' ? (distance + 0.05) * warpCubed : Math.trunc(20 + 100 * distance)
   const energyPercent = Math.floor(100 * estimatedPower / game.energy + 0.5)
   const timePercent = Math.floor(100 * distance / speed / game.timeLeft + 0.5)
   if (!confirmed && (energyPercent >= 85 || timePercent >= 85)) {
@@ -1910,19 +1926,20 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     return `Warning: this course would use ${warnings.join(' and ')}. Add yes to confirm or no to cancel.`
   }
 
+  let travelTime = distance / speed
   let warpDamage = 0
   if (engine === 'warp' && game.warp > 6 && randomInt(random, 100) < 20 + 15 * (game.warp - 6)) {
     const fraction = randomValue(random)
-    distance *= fraction
+    travelTime *= fraction
     warpDamage = (fraction + 1) * game.warp * (randomValue(random) + 0.25) * 0.2
   }
   if (warpDamage > 0) game.warpRepairAt = game.stardate + warpDamage
   const messages = warpDamage > 0 ? ['Warp engines damaged; travel shortened.'] : []
   if (!emergency && game.tractorAt === null) game.tractorAt = scheduleTractor(game.stardate, game.length, game.klingons, random)
   let tractorTravelTime: number | null = null
-  if (game.tractorAt !== null && game.enemies.length < 3 && distance / speed > game.tractorAt - game.stardate) {
+  if (game.tractorAt !== null && game.enemies.length < 3 && travelTime > game.tractorAt - game.stardate) {
     tractorTravelTime = Math.max(0, game.tractorAt - game.stardate) + 0.005
-    distance = tractorTravelTime * speed
+    travelTime = tractorTravelTime
   }
   let angle = course * 0.0174532925
   if (game.deviceRepairs.navigation !== null) angle += 0.75 * (randomValue(random) - 0.5)
@@ -1932,7 +1949,9 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   const bigger = Math.max(Math.abs(dx), Math.abs(dy))
   dx /= bigger
   dy /= bigger
-  const steps = Math.floor(10 * distance * bigger + 0.5)
+  const movementDistance = travelTime * speed
+  const displacement = 10 * movementDistance * bigger
+  const steps = Math.floor(displacement + 0.5)
   const [startX, startY] = game.sector
   let x = startX + 0.5
   let y = startY + 0.5
@@ -1965,8 +1984,8 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
         return messages.join('\n')
       }
       messages.push(...clearLocalDistress(game))
-      const targetX = game.quadrant[0] * 10 + startX + dx * 10 * distance * bigger
-      const targetY = game.quadrant[1] * 10 + startY + dy * 10 * distance * bigger
+      const targetX = game.quadrant[0] * 10 + startX + dx * displacement
+      const targetY = game.quadrant[1] * 10 + startY + dy * displacement
       const absoluteX = targetX < 0 ? -1 : Math.floor(targetX + 0.5)
       const absoluteY = targetY < 0 ? -1 : Math.floor(targetY + 0.5)
       if (absoluteX < 0 || absoluteX >= 80 || absoluteY < 0 || absoluteY >= 80) {
@@ -2019,9 +2038,11 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
     sector = [ix, iy]
   }
 
-  let traveled = crossed || steps === 0 ? distance : Math.hypot(sector[0] - startX, sector[1] - startY) / 10
-  if (!crossed && tractorTravelTime !== null) traveled = Math.max(traveled, tractorTravelTime * speed)
-  const elapsed = traveled / speed
+  const deltaX = sector[0] - startX
+  const deltaY = sector[1] - startY
+  let elapsed = crossed || steps === 0 ? travelTime : Math.sqrt(deltaX * deltaX + deltaY * deltaY) / 10 / speed
+  if (!crossed && tractorTravelTime !== null) elapsed = Math.max(elapsed, tractorTravelTime)
+  const traveled = elapsed * speed
   if (crossed) {
     const destination = game.galaxy[quadrant[0]]![quadrant[1]]!
     const { sectors, enemies } = destination.stars < 0
@@ -2047,7 +2068,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   sortEnemies(game.enemies, sector)
   let energyBeforeTravel = stopped ? Math.trunc(game.energy - 50 * speed) : game.energy
   const travelEnergy = () => engine === 'warp'
-    ? Math.trunc(energyBeforeTravel - traveled * game.warp ** 3 * (game.shieldsUp ? 2 : 1))
+    ? Math.trunc(energyBeforeTravel - traveled * warpCubed * (game.shieldsUp ? 2 : 1))
     : Math.trunc(energyBeforeTravel - (20 + 100 * traveled))
   let energy = travelEnergy()
   if (spaceWarpDelay !== null) {

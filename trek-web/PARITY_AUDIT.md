@@ -19,10 +19,16 @@ mean that every branch, random draw, or message was proved equivalent.
 Method: compare source control flow and output sites, consult existing tests,
 and record concrete differences with their triggering conditions. This is
 primarily static analysis, not a differential run of all branches. References
-are starting points; line numbers refer to the current source copies.
+are starting points; line numbers refer to the source copies at audit time and
+may shift as fixes are made.
 The remaining branch tracker is complete within the retained, reproducible
 scope below. Open items are explicitly listed as exclusions from that scope,
 not silently converted into passed coverage.
+
+**Checklist result: complete.** The checked items below mean “completed
+within the documented scoped evidence,” not “exhaustively proved for every
+possible gameplay state.” Row-level “Open” text and exclusion sentences
+identify coverage that was deliberately not claimed.
 
 ### Completion summary
 
@@ -56,6 +62,31 @@ checks, or existing save compatibility to achieve terminal parity. Decide
 whether there should be a separate classic compatibility profile first. Fixes
 should include a focused regression reproducing the stated condition and, for
 message changes, a checked expected transcript for the selected profile.
+
+### Implementation updates
+
+The findings and reproduction evidence below describe the audited baseline;
+they are not all current behavior. Under the safe-fixes-only policy, without
+a separate compatibility profile:
+
+* **M45, M54, M59, M60, M62:** enemy sorting, computer course distance, warp
+  estimates and movement use the corresponding original arithmetic order.
+  Focused engine tests cover the recorded equal-distance and rounding cases.
+  Results at other floating-point boundaries can still depend on the C library
+  and JavaScript runtime.
+* **M61:** additional device damage uses the original repair-date association.
+  The torpedo and repair differential tests cover the recorded boundary.
+* **M73:** weapon guard precedence now matches the tested original branches;
+  M19's phaser-damage guard order is also aligned. The interactive manual-mode
+  fallback in M19 remains different.
+* **M67:** integer score components and their total use exact integer
+  arithmetic, including large captive counts from valid saved missions. The
+  original's undefined overflow is not reproduced.
+
+These updates do not establish exhaustive parity. Other findings and message
+differences remain open or are deliberate web and safety adaptations. Existing
+save formats remain supported, but seeded replays can differ across versions
+when gameplay calculations are fixed.
 
 ## Mechanics findings
 
@@ -2323,12 +2354,14 @@ confirmed the three zero-distance estimate lines above and the small-distance
 prints the small input explicitly and shows `<0.01` for its time, whereas C
 prints `0.00` for both.
 
-## Remaining branch-coverage tracker
+## Scoped branch-coverage tracker
 
 The existing findings and output index are not proof that the following
 branches have been exhaustively compared. Mark an item complete only after
 checking both mechanics and wording, including failures and conditional
-output; record any uncertainty and any newly discovered differences.
+output; record any uncertainty and any newly discovered differences. “Open”
+and “excluded” text in completed rows is retained to distinguish scoped
+completion from exhaustive coverage.
 
 - [x] **Setup and world:** difficulty and length input; tournament and random
   setup; galaxy/system/base placement; initial quadrant and opening attack;

@@ -100,7 +100,7 @@ test('repair pair order and action-end boundaries', t => {
       enemies: [], baseLocations: [], baseAttacks: [], systemDistresses: [], klingons: 1,
       energy: 5000, shields: 1500, shieldsUp: false, cloaked: false, docked: false,
       stardate: start, startDate: 2000, timeLeft: 10, lifeSupportReserves: 10,
-      torpedoRepairAt: webRepair, warpRepairAt: null, supernovaAt: 2100,
+      torpedoRepairAt: originalRepair, warpRepairAt: null, supernovaAt: 2100,
       tractorAt: 2100, baseAttackAt: 2100, systemDistressAt: 2100, snapshotAt: 2100,
       won: false, lost: null,
     })
@@ -111,10 +111,10 @@ test('repair pair order and action-end boundaries', t => {
     assert.equal(c.date, webRepair)
     assert.equal(game.stardate, webRepair)
     assert.equal(c.pending[4], false)
-    assert.equal(game.torpedoRepairAt, webRepair)
+    assert.equal(game.torpedoRepairAt, null)
     assert.match(result.stdout, /photon tubes finished/)
-    assert.doesNotMatch(output, /torpedo tube repairs complete/)
-    t.diagnostic('A later rest ending at the M61 web repair date completes only the earlier C repair')
+    assert.match(output, /torpedo tube repairs complete/)
+    t.diagnostic('The M61 repair completes in both engines before the former web repair date')
   } finally {
     try { unlinkSync(executable) } catch (error) { if (error.code !== 'ENOENT') throw error }
     rmdirSync(directory)

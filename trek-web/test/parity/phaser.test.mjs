@@ -39,7 +39,7 @@ function klingonAttack(..._args: unknown[]): string[] { auditAttackCalled = true
     writeFileSync(instrumented, source.slice(0, start) + replacement + source.slice(end))
     const engine = await import(pathToFileURL(instrumented).href)
     let cases = 0, wins = 0, shots = 0, timeDifferences = 0, maxTimeDifference = 0
-    let guardDifferences = 0, manualFallbacks = 0
+    let manualFallbacks = 0
 
     function compare({ manual, local, remote, units, course, spread, sample, scanner, docked, damaged, shields, cloak, computer = 0, banks = [] }) {
       const key = JSON.stringify({ manual, local, remote, units, course, spread, sample, scanner, docked, damaged, shields, cloak, computer, banks })
@@ -83,7 +83,6 @@ function klingonAttack(..._args: unknown[]): string[] { auditAttackCalled = true
       }
       if (docked || damaged || shields || cloak) {
         const cReason = docked ? 'dock' : damaged ? 'damaged' : shields ? 'shields' : 'cloak'
-        const webReason = docked ? 'dock' : shields ? 'shields' : cloak ? 'cloak' : 'damaged'
         const cMessages = {
           dock: /Phasers cannot fire through starbase shields/,
           damaged: /Sulu reports phasers are damaged/,
@@ -97,8 +96,7 @@ function klingonAttack(..._args: unknown[]): string[] { auditAttackCalled = true
           cloak: 'Phasers cannot fire while cloaked.',
         }
         assert.match(result.stdout, cMessages[cReason], key)
-        assert.equal(output, webMessages[webReason], key)
-        if (cReason !== webReason) guardDifferences++
+        assert.equal(output, webMessages[cReason], key)
       }
       const web = {
         won: game.won, free: !engine.auditAttackCalled && !game.won,
@@ -127,10 +125,10 @@ function klingonAttack(..._args: unknown[]): string[] { auditAttackCalled = true
           scanner, computer, docked: flags & 1, damaged: flags >> 1 & 1, shields: flags >> 2 & 1, cloak: flags >> 3 & 1 })
 
     let invalidGuardCases = 0
-    for (let flags = 1; flags < 16; flags++) for (const [units, course, spread, expected] of [
-      [0, 90, 0.5, 'Phaser bank units must be a positive integer.'],
-      [100, 361, 0.5, 'Phaser course must be an integer from 0 to 360.'],
-      [100, 90, 2, 'Phaser spread must be between 0 and 1.'],
+    for (let flags = 1; flags < 16; flags++) for (const [units, course, spread] of [
+      [0, 90, 0.5],
+      [100, 361, 0.5],
+      [100, 90, 2],
     ]) {
       const key = `flags=${flags},units=${units},course=${course},spread=${spread}`
       const docked = flags & 1, damaged = flags >> 1 & 1, shields = flags >> 2 & 1, cloak = flags >> 3 & 1
@@ -146,7 +144,10 @@ function klingonAttack(..._args: unknown[]): string[] { auditAttackCalled = true
         damaged ? /Sulu reports phasers are damaged/ :
           shields ? /we cannot fire through shields/ : /phasers with the cloaking device up/
       assert.match(result.stdout, originalGuard, key)
-      assert.equal(output, expected, key)
+      const expectedGuard = docked ? 'Phasers cannot fire through starbase shields.' :
+        damaged ? 'Phasers are damaged.' :
+          shields ? 'Phasers cannot fire through raised shields.' : 'Phasers cannot fire while cloaked.'
+      assert.equal(output, expectedGuard, key)
       assert.equal(c.free, true, key)
       assert.equal(c.energy, 5000, key)
       assert.equal(c.draws, 0, key)
@@ -201,12 +202,11 @@ function klingonAttack(..._args: unknown[]): string[] { auditAttackCalled = true
       for (const sample of [0, 0.5, 0.9999]) for (const scanner of [0, 1])
         compare({ manual: 1, local, remote, units: 0, course: 0, spread: 0, sample, scanner,
           docked: 0, damaged: 0, shields: 0, cloak: 0, banks })
-    assert.equal(guardDifferences, 48)
     assert.equal(manualFallbacks, 4)
     t.diagnostic(`${cases} synthetic cases: ${shots} firing actions, ${wins} wins; ` +
       `${timeDifferences} time-rounding differences, maximum ${maxTimeDifference}; ` +
-      `${guardDifferences} guard-priority differences, ${manualFallbacks} computer fallback differences ` +
-      `and ${invalidGuardCases} invalid-input/guard differences; four zero/retry comparisons, two with original retaliation`)
+      `${manualFallbacks} computer fallback differences and ${invalidGuardCases} invalid-input/guard matches; ` +
+      'four zero/retry comparisons, two with original retaliation')
   } finally {
     for (const file of [executable, instrumented]) {
       try { unlinkSync(file) } catch (error) { if (error.code !== 'ENOENT') throw error }

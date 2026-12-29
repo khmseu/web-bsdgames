@@ -142,10 +142,10 @@ function klingonAttack(..._args: unknown[]): string[] { auditAttackCalled = true
           cloak: flags >> 2 & 1, shields: flags >> 3 & 1 })
     for (const course of [-1, 361]) for (const burst of [0, 1]) compare({ course, burst })
     for (const torpedoes of [1, 2]) compare({ torpedoes, burst: 16 })
-    for (const [course, burst, expected] of [
-      [-1, 0, 'Torpedo course must be an integer from 0 to 360.'],
-      [361, 0, 'Torpedo course must be an integer from 0 to 360.'],
-      [90, 16, 'Torpedo burst angle must be an integer from 1 to 15.'],
+    for (const [course, burst] of [
+      [-1, 0],
+      [361, 0],
+      [90, 16],
     ]) {
       const result = execute(executable, ['empty', 1, 700, 0, burst, course, 0, 0, 0, 0, 0.5].map(String))
       const c = JSON.parse(result.stderr)
@@ -157,7 +157,7 @@ function klingonAttack(..._args: unknown[]): string[] { auditAttackCalled = true
       const output = engine.command(game, `torpedo ${course} ${burst || 'no'}`,
         () => { throw new Error('Unexpected random draw') })
       assert.match(result.stdout, /All photon torpedos expended/)
-      assert.equal(output, expected)
+      assert.equal(output, 'All photon torpedoes expended.')
       assert.equal(c.free, true)
       assert.equal(c.draws, 0)
       assert.equal(game.torpedoes, 0)
@@ -166,7 +166,7 @@ function klingonAttack(..._args: unknown[]): string[] { auditAttackCalled = true
     const rounding = compare({ docked: 1, damaged: 1, date: 2000, initialRepair: 2030.7518248175184,
       draws: [0.85, 0.82, 0.9, 45 / 32767, 0.5] })
     assert.equal(rounding.originalRepair, 2032.0536101503226)
-    assert.equal(rounding.webRepair, 2032.0536101503228)
+    assert.equal(rounding.webRepair, rounding.originalRepair)
     t.diagnostic(`${cases} synthetic cases: ${shots} trajectories, ${wins} wins, ${damagedShots} repair changes; ` +
       `${timeDifferences} time-rounding differences, ${knownInputDifferences} known M22 input differences; ` +
       'three additional zero-ammunition/input-priority comparisons')

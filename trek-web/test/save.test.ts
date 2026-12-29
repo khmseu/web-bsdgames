@@ -34,6 +34,18 @@ test('a saved mission round-trips and remains playable', () => {
   assert.ok(loaded.stardate > game.stardate)
 })
 
+test('large captive counts remain exact in saved mission scores', () => {
+  const game = newGame('short', 'novice', seeded(7))
+  const baseScore = BigInt(/TOTAL: (-?\d+)/.exec(command(game, 'computer score'))![1]!)
+  for (const captives of [715827882, 715827883, Number.MAX_SAFE_INTEGER]) {
+    game.captivesDelivered = captives
+    const restored = parseMission(serializeMission(game))
+    const score = command(restored, 'computer score')
+    assert.match(score, new RegExp(`${captives} Klingons captured: ${3n * BigInt(captives)}\\n`))
+    assert.match(score, new RegExp(`TOTAL: ${baseScore + 3n * BigInt(captives)}$`))
+  }
+})
+
 test('a galactic barrier defeat after departure remains saveable', () => {
   const game = startSeededMission('short', 'novice', 9).game
   assert.equal(game.quadrant[0], 0)
