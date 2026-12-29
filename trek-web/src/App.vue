@@ -147,7 +147,10 @@ function replayMission() {
 function save() {
   if (!game.value) return
   try {
-    if (hasSavedMission(window.localStorage) && !window.confirm('Replace the saved mission?')) return
+    if (hasSavedMission(window.localStorage) && !window.confirm('Replace the saved mission?')) {
+      storageNotice.value = 'Save cancelled; the existing save was kept.'
+      return
+    }
     saveMission(window.localStorage, game.value)
     storageNotice.value = 'Mission saved in this browser.'
   } catch (error) {
@@ -182,7 +185,10 @@ function restore(mission: Game, source: 'saved' | 'imported'): void {
 function load() {
   try {
     const mission = loadMission(window.localStorage)
-    if (game.value && !window.confirm('Replace the current mission with the saved mission?')) return
+    if (game.value && !window.confirm('Replace the current mission with the saved mission?')) {
+      storageNotice.value = 'Load cancelled; the current mission was kept.'
+      return
+    }
     restore(mission, 'saved')
   } catch (error) {
     if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error
@@ -193,7 +199,10 @@ function load() {
 function deleteSave() {
   try {
     if (!hasSavedMission(window.localStorage)) throw new SaveError('No saved mission was found.')
-    if (!window.confirm('Delete the saved mission from this browser?')) return
+    if (!window.confirm('Delete the saved mission from this browser?')) {
+      storageNotice.value = 'Deletion cancelled; the saved mission was kept.'
+      return
+    }
     deleteSavedMission(window.localStorage)
     storageNotice.value = 'Saved mission deleted.'
   } catch (error) {
@@ -256,7 +265,10 @@ async function importMission(event: Event) {
     const content = await file.text()
     if (sequence !== importSequence) return
     const mission = parseMission(content)
-    if (game.value && !window.confirm('Replace the current mission with the imported mission?')) return
+    if (game.value && !window.confirm('Replace the current mission with the imported mission?')) {
+      storageNotice.value = 'Import cancelled; the current mission was kept.'
+      return
+    }
     restore(mission, 'imported')
   } catch (error) {
     if (!(error instanceof SaveError) && !(error instanceof DOMException)) throw error

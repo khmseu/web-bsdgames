@@ -28,6 +28,7 @@ Open the URL printed by Vite. Run `npm test` for engine tests and `npm run build
 for a production build. Use Save mission and Load saved mission to store one
 mission in browser-local storage; unsaved progress is lost on reload. Saving and
 loading require confirmation before replacing an existing mission.
+Cancelled save, load, delete, and import actions report that the existing data was kept.
 Delete saved mission removes that browser-local save after confirmation without
 affecting the current mission or exported files.
 Export mission downloads a JSON backup; Import mission restores a compatible
