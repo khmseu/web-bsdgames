@@ -60,6 +60,7 @@ const phaserUnits = ref(250)
 const phaserRange = ref(0.5)
 const manualBanks = ref([{ units: 250, course: 90, spread: 0 }])
 const manualPhaserForm = ref<HTMLFormElement | null>(null)
+const phaserAimNotice = ref('')
 const torpedoCourse = ref(90)
 const torpedoSpread = ref(5)
 const raiseOnTorpedo = ref(false)
@@ -104,6 +105,7 @@ function resetControls(mission: Game) {
   raiseOnTorpedo.value = false
   torpedoAimNotice.value = ''
   helmNotice.value = ''
+  phaserAimNotice.value = ''
   targetQuadrantX.value = mission.quadrant[0]
   targetQuadrantY.value = mission.quadrant[1]
   targetSectorX.value = mission.sector[0]
@@ -308,6 +310,7 @@ function run(value: string) {
   if (!game.value) return
   torpedoAimNotice.value = ''
   helmNotice.value = ''
+  phaserAimNotice.value = ''
   const previousWarp = game.value.warp
   const result = value.trim().toLowerCase() === 'dump' ? exportMission() : command(game.value, value)
   log.value.push(`> ${value}`, result)
@@ -493,6 +496,13 @@ function aimTorpedo(mission: Game, x: number, y: number) {
   torpedoAimNotice.value = `Torpedo course set to ${torpedoCourse.value} degrees for Klingon at ${x},${y}.`
 }
 
+function aimPhaserBank(mission: Game, index: number, x: number, y: number) {
+  const bank = manualBanks.value[index]
+  if (!bank) throw new Error('Phaser bank is unavailable.')
+  bank.course = calculateCourse(mission, mission.quadrant, [x, y]).course
+  phaserAimNotice.value = `Bank ${index} course set to ${bank.course} degrees for Klingon at ${x},${y}.`
+}
+
 async function addManualBank() {
   manualBanks.value.push({ units: 250, course: 90, spread: 0 })
   await nextTick()
@@ -501,6 +511,7 @@ async function addManualBank() {
 
 async function removeManualBank(index: number) {
   manualBanks.value.splice(index, 1)
+  phaserAimNotice.value = ''
   await nextTick()
   manualPhaserForm.value?.querySelectorAll('fieldset')[Math.min(index, manualBanks.value.length - 1)]?.querySelector('input')?.focus()
 }
@@ -825,13 +836,20 @@ function destruct() {
               <input v-model.number="bank.units" type="number" min="1" step="1" required />
             </label>
             <label>Course
-              <input v-model.number="bank.course" type="number" min="0" max="360" step="1" required :aria-label="`Bank ${index} course`" />
+              <input v-model.number="bank.course" type="number" min="0" max="360" step="1" required :aria-label="`Bank ${index} course`" @input="phaserAimNotice = ''" />
             </label>
             <label>Spread
               <input v-model.number="bank.spread" type="number" min="0" max="1" step="any" required :aria-label="`Bank ${index} spread`" />
             </label>
             <button v-if="manualBanks.length > 1" type="button" @click="removeManualBank(index)">Remove bank {{ index }}</button>
+            <div v-if="game.enemies.length && (game.deviceRepairs.computer === null || game.docked) && (game.deviceRepairs.shortScan === null || game.docked)" class="actions">
+              <button v-for="enemy in game.enemies" :key="`${enemy.x},${enemy.y}`" type="button"
+                @click="aimPhaserBank(game, index, enemy.x, enemy.y)">
+                Aim bank {{ index }} at Klingon {{ enemy.x }},{{ enemy.y }}
+              </button>
+            </div>
           </fieldset>
+          <p class="feedback" role="status">{{ phaserAimNotice }}</p>
           <div class="actions">
             <button v-if="manualBanks.length < 6" type="button" @click="addManualBank">Add bank</button>
             <button type="submit">Fire manual phasers</button>

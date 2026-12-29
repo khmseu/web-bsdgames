@@ -111,6 +111,8 @@ starbase computer while docked) and leaves the controls unchanged if the target
 is the current position. Rounded courses or obstacles may prevent exact arrival.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
+When computer trajectories are available, **Aim bank at Klingon** fills that
+bank's course without firing or changing its energy and spread.
 When the computer and short-range scanners are available, **Aim at Klingon**
 fills the torpedo course using the computer trajectory without firing; a shot
 can still deviate from that course. Starbase equipment can substitute while docked.
