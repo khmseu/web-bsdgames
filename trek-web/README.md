@@ -175,6 +175,7 @@ Commands report when they use starbase equipment in place of a damaged device.
 The dashboard also lists available starbase substitutes while docked.
 The ship status panel and text reports show the current ship, crew, casualties,
 and delivered captives, including after an exchange.
+Text status also shows exact shield units alongside the percentage.
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
 the last Klingon surrenders. Reports distinguish crew available for capture from
 captives taken, who are limited by brig space and score only after delivery.

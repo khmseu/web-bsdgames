@@ -464,6 +464,14 @@ test('text status retains casualty and delivered-captive counts after ship excha
   assert.doesNotMatch(report, /required for exchange/)
 })
 
+test('text status shows exact shield reserves when percentages round down', () => {
+  const game = openSector()
+  game.shields = 1
+  assert.match(command(game, 'status'), /Shields up, 0% \(1\/1500 units\)/)
+  game.ship = 'fairie'
+  assert.match(command(game, 'status'), /Shields up, 0% \(1\/1250 units\)/)
+})
+
 test('abandonment requires a shuttle and a prisoner exchange', () => {
   const blocked = openSector()
   blocked.deviceRepairs.shuttle = blocked.stardate + 1
