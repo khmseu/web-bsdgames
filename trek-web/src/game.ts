@@ -1919,6 +1919,17 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
   let spaceWarpDelay: number | null = null
   let throughHole = false
   let shieldsChanging = alreadyChangingShields
+  function restoreDepartingShip() {
+    let sx = startX
+    let sy = startY
+    if (game.sectors[sx]![sy] !== '.') {
+      sx = game.sectors.findIndex(row => row.includes('.'))
+      if (sx < 0) throw new Error('No free sector remains for the destroyed ship.')
+      sy = game.sectors[sx]!.indexOf('.')
+    }
+    game.sector = [sx, sy]
+    game.sectors[sx]![sy] = 'E'
+  }
   for (let i = 0; i < steps; i++) {
     x += dx
     y += dy
@@ -1926,7 +1937,7 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
       game.sectors[startX]![startY] = '.'
       messages.push(...klingonAttack(game, random, false, [Math.trunc(x), Math.trunc(y)]))
       if (game.lost) {
-        game.sectors[startX]![startY] = 'E'
+        restoreDepartingShip()
         return messages.join('\n')
       }
       messages.push(...clearLocalDistress(game))
@@ -1935,7 +1946,10 @@ function navigateResolved(game: Game, engine: 'warp' | 'impulse', course: number
       const absoluteX = targetX < 0 ? -1 : Math.floor(targetX + 0.5)
       const absoluteY = targetY < 0 ? -1 : Math.floor(targetY + 0.5)
       if (absoluteX < 0 || absoluteX >= 80 || absoluteY < 0 || absoluteY >= 80) {
-        if (game.deviceRepairs.computer !== null) return [...messages, lose(game, 'barrier')].join('\n')
+        if (game.deviceRepairs.computer !== null) {
+          restoreDepartingShip()
+          return [...messages, lose(game, 'barrier')].join('\n')
+        }
         quadrant = [randomInt(random, 8), randomInt(random, 8)]
         sector = [randomInt(random, 10), randomInt(random, 10)]
         spaceWarpDelay = 1.5 * randomValue(random)

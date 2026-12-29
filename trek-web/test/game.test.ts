@@ -2674,6 +2674,22 @@ test('a fatal departure attack retains the ship position in the final map', () =
   assert.equal(game.sectors[4]![5], 'E')
 })
 
+test('barrier defeat preserves a Klingon that enters the previous ship sector', () => {
+  const game = combatSector()
+  game.quadrant = [0, 3]
+  game.sectors[4]![5] = '.'
+  game.sectors[4]![6] = '.'
+  game.sector = [0, 5]
+  game.sectors[0]![5] = 'E'
+  game.sectors[1]![5] = 'K'
+  Object.assign(game.enemies[0]!, { x: 1, y: 5 })
+  game.deviceRepairs.computer = game.stardate + 1
+  const output = command(game, 'move 0 0.2 yes', values(0.99, 0.5, 0.5, 0, 0, 0.41, 0.5, 0.5))
+  assert.match(output, /Klingon at 1,5 moves to 0,5[\s\S]*destroyed crossing the galactic barrier/)
+  assert.equal(game.sectors[0]![5], 'K')
+  assert.equal(game.sectors[game.sector[0]]![game.sector[1]], 'E')
+})
+
 test('single torpedoes damage and destroy Klingons with shared kill accounting', () => {
   const game = combatSector()
   game.enemies[0]!.power = 800

@@ -34,6 +34,15 @@ test('a saved mission round-trips and remains playable', () => {
   assert.ok(loaded.stardate > game.stardate)
 })
 
+test('a galactic barrier defeat after departure remains saveable', () => {
+  const game = startSeededMission('short', 'novice', 9).game
+  assert.equal(game.quadrant[0], 0)
+  assert.equal(game.sector[0], 0)
+  game.deviceRepairs.computer = game.stardate + 10
+  assert.match(command(game, 'move 0 0.1 yes'), /destroyed crossing the galactic barrier/)
+  assert.deepEqual(parseMission(serializeMission(game)), game)
+})
+
 test('mission saves reject unknown or duplicated inhabited systems', () => {
   const game = newGame('short', 'novice', seeded(7))
   const saved = JSON.parse(serializeMission(game))
