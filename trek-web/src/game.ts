@@ -2195,11 +2195,11 @@ function executeCommand(game: Game, input: string, random: () => number): string
   if (matches('da', 'damages')) return args.length ? 'Usage: damages' : damageReport(game)
   if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0]) &&
       (game.won || game.lost !== null || game.terminated)) return score(game)
-  if (matches('c', 'computer') && game.deviceRepairs.computer !== null && !game.docked) return 'Computer is damaged.'
-  if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (game.won) return 'Mission complete. Start a new mission to continue.'
   if (game.lost) return 'Mission failed. Start a new mission to continue.'
   if (game.terminated) return 'Mission terminated. Start a new mission to continue.'
+  if (matches('c', 'computer') && game.deviceRepairs.computer !== null && !game.docked) return 'Computer is damaged.'
+  if (matches('c', 'computer') && args.length === 1 && args[0] && 'score'.startsWith(args[0])) return score(game)
   if (word === 'terminate') {
     if (args.length !== 1 || !['yes', 'y', 'no', 'n'].includes(args[0]!)) return 'Usage: terminate yes|no (confirmation required)'
     if (args[0]!.startsWith('n')) return 'Mission termination cancelled.'

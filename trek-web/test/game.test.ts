@@ -2908,6 +2908,18 @@ test('final scores remain available with a damaged computer', () => {
   }
 })
 
+test('ended computer commands report the mission outcome before device damage', () => {
+  for (const [ending, expected] of [['won', /Mission complete/], ['lost', /Mission failed/], ['terminated', /Mission terminated/]] as const) {
+    const game = openSector()
+    game.deviceRepairs.computer = game.stardate + 1
+    if (ending === 'lost') game.lost = 'time'
+    else game[ending] = true
+    const before = structuredClone(game)
+    assert.match(command(game, 'computer chart'), expected)
+    assert.deepEqual(game, before)
+  }
+})
+
 test('ended missions allow read-only status and damage reports', () => {
   for (const ending of ['won', 'lost', 'terminated'] as const) {
     const game = openSector()
