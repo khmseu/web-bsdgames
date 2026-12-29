@@ -38,6 +38,9 @@ button:disabled:hover { background: #8cc4fa; }
 .sector { width: 100%; aspect-ratio: 1; padding: 0; border-radius: 0; background: #0b1525; display: grid; place-items: center; font: 700 clamp(.75rem, 2vw, 1.15rem) monospace; color: #c7d9ed; }
 .sector.ship { color: #8be6bf; background: #153d3c; }
 .sector.enemy { color: #ff9a94; background: #48282f; }
+.sector:not(:disabled):hover { background: #253c58; }
+.sector.ship:not(:disabled):hover { background: #1d5351; }
+.sector.enemy:not(:disabled):hover { background: #62343c; }
 .sector:hover:not(:focus-visible) { outline: 1px solid #8cc4fa; }
 .sector:disabled { opacity: 1; }
 .sector:disabled:hover { outline: none; background: #0b1525; }
