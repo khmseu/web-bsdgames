@@ -2637,6 +2637,28 @@ test('departure clears local distress when the last Klingon escapes during the a
   assert.deepEqual(game.quadrant, [3, 4])
 })
 
+test('departing ships leave their old sector free for Klingon movement', () => {
+  const game = combatSector()
+  game.sectors[4]![6] = '.'
+  game.sectors[4]![4] = 'K'
+  game.enemies[0]!.y = 4
+  Object.assign(game.galaxy[3]![4]!, { klingons: 0, stars: 0, bases: 0, system: null, holes: 0 })
+  const output = command(game, 'move 90 0.6', values(0.99, 0.5, 0.5, 0, 0, 0.35, 0.5, 0.5))
+  assert.match(output, /Klingon at 4,4 moves to 4,5/)
+  assert.deepEqual(game.quadrant, [3, 4])
+})
+
+test('a fatal departure attack retains the ship position in the final map', () => {
+  const game = combatSector()
+  game.energy = 1
+  game.shieldsUp = false
+  const output = command(game, 'move 270 0.6 yes', values(0.99, 0.5, 0.5, 0))
+  assert.match(output, /destroyed by Klingon attack/)
+  assert.deepEqual(game.quadrant, [3, 3])
+  assert.deepEqual(game.sector, [4, 5])
+  assert.equal(game.sectors[4]![5], 'E')
+})
+
 test('single torpedoes damage and destroy Klingons with shared kill accounting', () => {
   const game = combatSector()
   game.enemies[0]!.power = 800
