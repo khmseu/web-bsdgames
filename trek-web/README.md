@@ -100,6 +100,8 @@ without changing the target sector or moving the ship.
 Select a sector in the short-range scan to target that sector in the current
 quadrant. The scan uses the same keyboard controls as the galaxy chart;
 selecting a destination does not move the ship.
+On narrow screens the maps scroll horizontally; keyboard focus follows the
+selected grid cell as you navigate.
 Manual phasers accept one to six banks, each with a positive integer energy
 allocation, integer course, and spread from 0 to 1.
 Automatic phaser targeting requires a working computer; manual fire remains available.

@@ -511,22 +511,25 @@ function destruct() {
             <div><p class="eyebrow">QUADRANT {{ game.quadrant.join(',') }}</p><h2 id="scan-title">Short-range scan</h2></div>
             <span :class="['condition', condition(game).toLowerCase()]">{{ condition(game) }}</span>
           </div>
-          <div v-if="game.deviceRepairs.shortScan === null || game.docked" ref="sectorElement" class="sector-grid" role="grid" aria-label="Sector map">
-            <div role="row" class="sector-row">
-              <span role="columnheader" class="chart-heading" aria-label="Sector row"></span>
-              <span v-for="(_, y) in game.sectors[0]" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
-            </div>
-            <div v-for="(row, x) in game.sectors" :key="x" role="row" class="sector-row">
-              <span role="rowheader" class="chart-heading">{{ x }}</span>
-              <span v-for="(cell, y) in row" :key="y" role="gridcell"
-                :aria-selected="targetQuadrantX === game.quadrant[0] && targetQuadrantY === game.quadrant[1] && targetSectorX === x && targetSectorY === y">
-                <button type="button" :class="['sector', { ship: cell === 'E', enemy: cell === 'K' }]"
-                  :disabled="missionEnded" :tabindex="sectorFocus === x * 10 + y ? 0 : -1"
-                  :aria-label="`Select sector ${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`"
-                  :title="`${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`"
-                  @focus="sectorFocus = x * 10 + y" @keydown="moveGridFocus($event, x, y, 'sector')"
-                  @click="targetLocalSector(game, x, y)">{{ cell === 'E' ? shipSymbol(game) : cell === ' ' ? '○' : cell }}</button>
-              </span>
+          <div v-if="game.deviceRepairs.shortScan === null || game.docked" class="map-scroll" role="region"
+            aria-label="Sector map scroll area" :tabindex="missionEnded ? 0 : -1">
+            <div ref="sectorElement" class="sector-grid" role="grid" aria-label="Sector map">
+              <div role="row" class="sector-row">
+                <span role="columnheader" class="chart-heading" aria-label="Sector row"></span>
+                <span v-for="(_, y) in game.sectors[0]" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
+              </div>
+              <div v-for="(row, x) in game.sectors" :key="x" role="row" class="sector-row">
+                <span role="rowheader" class="chart-heading">{{ x }}</span>
+                <span v-for="(cell, y) in row" :key="y" role="gridcell"
+                  :aria-selected="targetQuadrantX === game.quadrant[0] && targetQuadrantY === game.quadrant[1] && targetSectorX === x && targetSectorY === y">
+                  <button type="button" :class="['sector', { ship: cell === 'E', enemy: cell === 'K' }]"
+                    :disabled="missionEnded" :tabindex="sectorFocus === x * 10 + y ? 0 : -1"
+                    :aria-label="`Select sector ${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`"
+                    :title="`${x},${y}: ${cell === 'E' ? shipName(game) : labels[cell]}`"
+                    @focus="sectorFocus = x * 10 + y" @keydown="moveGridFocus($event, x, y, 'sector')"
+                    @click="targetLocalSector(game, x, y)">{{ cell === 'E' ? shipSymbol(game) : cell === ' ' ? '○' : cell }}</button>
+                </span>
+              </div>
             </div>
           </div>
           <p v-else class="notice">Short-range scanners are damaged. Use a visual scan to inspect adjacent sectors.</p>
@@ -615,20 +618,23 @@ function destruct() {
         <p class="eyebrow">ONBOARD COMPUTER</p>
         <h2 id="chart-title">Galaxy chart</h2>
         <p class="hint">Scans show Klingons, bases, and stars. ... unknown; .1. known base; /// supernova; $$$ current quadrant. Select a quadrant to set the navigation target.</p>
-        <div v-if="game.deviceRepairs.computer === null || game.docked" ref="chartElement" class="chart-grid" role="grid" aria-label="Galaxy chart">
-          <div role="row" class="sector-row">
-            <span role="columnheader" class="chart-heading" aria-label="Quadrant row"></span>
-            <span v-for="(_, y) in game.galaxy" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
-          </div>
-          <div v-for="(_, x) in game.galaxy" :key="x" role="row" class="sector-row">
-            <span role="rowheader" class="chart-heading">{{ x }}</span>
-            <span v-for="(_, y) in game.galaxy[x]" :key="y" role="gridcell"
-              :aria-selected="targetQuadrantX === x && targetQuadrantY === y">
-              <button type="button" class="chart-cell" :disabled="missionEnded" :tabindex="chartFocus === x * 8 + y ? 0 : -1"
-                :aria-label="`Select quadrant ${x},${y}: ${chartCellDescription(game, x, y)}`"
-                @focus="chartFocus = x * 8 + y" @keydown="moveGridFocus($event, x, y, 'chart')"
-                @click="targetQuadrant(x, y)">{{ chartCell(game, x, y) }}</button>
-            </span>
+        <div v-if="game.deviceRepairs.computer === null || game.docked" class="map-scroll" role="region"
+          aria-label="Galaxy chart scroll area" :tabindex="missionEnded ? 0 : -1">
+          <div ref="chartElement" class="chart-grid" role="grid" aria-label="Galaxy chart">
+            <div role="row" class="sector-row">
+              <span role="columnheader" class="chart-heading" aria-label="Quadrant row"></span>
+              <span v-for="(_, y) in game.galaxy" :key="y" role="columnheader" class="chart-heading">{{ y }}</span>
+            </div>
+            <div v-for="(_, x) in game.galaxy" :key="x" role="row" class="sector-row">
+              <span role="rowheader" class="chart-heading">{{ x }}</span>
+              <span v-for="(_, y) in game.galaxy[x]" :key="y" role="gridcell"
+                :aria-selected="targetQuadrantX === x && targetQuadrantY === y">
+                <button type="button" class="chart-cell" :disabled="missionEnded" :tabindex="chartFocus === x * 8 + y ? 0 : -1"
+                  :aria-label="`Select quadrant ${x},${y}: ${chartCellDescription(game, x, y)}`"
+                  @focus="chartFocus = x * 8 + y" @keydown="moveGridFocus($event, x, y, 'chart')"
+                  @click="targetQuadrant(x, y)">{{ chartCell(game, x, y) }}</button>
+              </span>
+            </div>
           </div>
         </div>
         <p v-else class="notice">Computer is damaged; the galaxy chart is unavailable.</p>

@@ -26,12 +26,14 @@ select, input, button { font: inherit; border-radius: .35rem; padding: .65rem .8
 select, input { color: #e6eefb; background: #0a1424; border: 1px solid #476078; }
 button { cursor: pointer; color: #071323; background: #8cc4fa; border: 1px solid transparent; font-weight: 700; }
 button:hover { background: #b2d9ff; }
-button:focus-visible, input:focus-visible, select:focus-visible, .log:focus-visible { outline: 3px solid #f5cd7c; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible, .log:focus-visible, .map-scroll:focus-visible { outline: 3px solid #f5cd7c; outline-offset: 2px; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 button:disabled:hover { background: #8cc4fa; }
 .mission-controls { border: 0; margin: 0; padding: 0; min-width: 0; }
 .dashboard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, .75fr); gap: 1rem; }
-.sector-grid { display: grid; grid-template-columns: 1.5rem repeat(10, 1fr); gap: 2px; max-width: 480px; }
+.dashboard > .panel { min-width: 0; }
+.map-scroll { max-width: 480px; overflow-x: auto; }
+.sector-grid { display: grid; grid-template-columns: 1.5rem repeat(10, 1fr); gap: 2px; min-width: 16.5rem; }
 .sector-row { display: contents; }
 .sector { width: 100%; aspect-ratio: 1; padding: 0; border-radius: 0; background: #0b1525; display: grid; place-items: center; font: 700 clamp(.75rem, 2vw, 1.15rem) monospace; color: #c7d9ed; }
 .sector.ship { color: #8be6bf; background: #153d3c; }
@@ -50,7 +52,7 @@ dt { color: #a7b5ca; } dd { margin: 0; font-variant-numeric: tabular-nums; }
 .actions button { font-size: .8rem; }
 .chart { margin-top: 1rem; }
 .chart .hint { margin: 0 0 1rem; font-size: .85rem; }
-.chart-grid { display: grid; grid-template-columns: 1.5rem repeat(8, 1fr); gap: 2px; max-width: 480px; margin-bottom: 1rem; }
+.chart-grid { display: grid; grid-template-columns: 1.5rem repeat(8, 1fr); gap: 2px; min-width: 18rem; margin-bottom: 1rem; }
 .chart-heading { color: #a7b5ca; display: grid; place-items: center; font: .8rem ui-monospace, monospace; }
 .chart-cell { width: 100%; background: #0b1525; color: #bed4e8; text-align: center; padding: .5rem .1rem; font: .85rem ui-monospace, monospace; }
 .chart-cell:hover { background: #253c58; }
