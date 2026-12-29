@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { chartCell, chartCellDescription, command, condition, damageReport, exchangeCaptivesRequired, formatStardates, formatWarpFactor, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipName, shipSymbol, startMission, startSeededMission, status } from './game'
+import { chartCell, chartCellDescription, command, condition, damageReport, exchangeCaptivesRequired, formatStardates, formatWarpFactor, knownBaseAttacks, knownSystemDistresses, localSystemStatus, lossDescription, score, shipLimits, shipName, shipSymbol, startMission, startSeededMission, status } from './game'
 import type { Game, Length, Sector, Skill } from './game'
 import { deleteSavedMission, hasSavedMission, loadMission, parseMission, saveMission, SaveError, serializeMission } from './save'
 
@@ -508,11 +508,11 @@ function destruct() {
           <dl>
             <div><dt>Stardate</dt><dd>{{ game.stardate.toFixed(2) }}</dd></div>
             <div><dt>Position</dt><dd>{{ game.quadrant.join(',') }} / {{ game.sector.join(',') }}</dd></div>
-            <div><dt>Energy</dt><dd>{{ game.energy }}</dd></div>
-            <div><dt>Shields</dt><dd>{{ game.deviceRepairs.shields !== null ? 'Damaged' : game.shieldsUp ? 'Up' : 'Down' }} / {{ game.shields }}</dd></div>
+            <div><dt>Energy</dt><dd>{{ game.energy }} / {{ shipLimits(game).energy }}</dd></div>
+            <div><dt>Shields</dt><dd>{{ game.deviceRepairs.shields !== null ? 'Damaged' : game.shieldsUp ? 'Up' : 'Down' }}, {{ game.shields }} / {{ shipLimits(game).shields }}</dd></div>
             <div><dt>Cloak</dt><dd>{{ game.ship === 'fairie' ? 'Unavailable' : `${game.cloaked ? 'Up' : 'Down'}${game.cloaked && !game.cloakReady ? ' (engaging)' : ''}${game.deviceRepairs.cloak !== null ? ' (damaged)' : ''}` }}</dd></div>
             <div><dt>Life support</dt><dd>{{ game.deviceRepairs.lifeSupport === null ? 'Active' : `Damaged / ${formatStardates(game.lifeSupportReserves)} stardates` }}</dd></div>
-            <div><dt>Torpedoes</dt><dd>{{ game.torpedoes }}</dd></div>
+            <div><dt>Torpedoes</dt><dd>{{ game.torpedoes }} / {{ shipLimits(game).torpedoes }}</dd></div>
             <div><dt>Torpedo tubes</dt><dd>{{ game.torpedoRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
             <div><dt>Warp engines</dt><dd>{{ game.warpRepairAt === null ? 'Operational' : 'Damaged' }}</dd></div>
             <div><dt>Navigation</dt><dd>{{ game.deviceRepairs.navigation !== null ? `Damaged${game.navigationUncalibrated ? ' / needs calibration' : ''}` : game.navigationUncalibrated ? 'Needs calibration' : 'Operational' }}</dd></div>
