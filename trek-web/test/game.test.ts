@@ -446,6 +446,13 @@ test('short-range scans identify the replacement ship with its original symbol',
   assert.equal(game.sectors[4]![5], 'E')
 })
 
+test('status identifies the current ship in text reports', () => {
+  const game = openSector()
+  assert.match(command(game, 'status'), /Ship Enterprise/)
+  game.ship = 'fairie'
+  assert.match(command(game, 'status'), /Ship Fairie Queene/)
+})
+
 test('abandonment requires a shuttle and a prisoner exchange', () => {
   const blocked = openSector()
   blocked.deviceRepairs.shuttle = blocked.stardate + 1
