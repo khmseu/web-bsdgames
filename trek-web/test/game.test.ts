@@ -482,6 +482,15 @@ test('status shows whether a damaged cloak is up or down', () => {
   assert.match(command(game, 'status'), /Cloaking device unavailable/)
 })
 
+test('text status reports navigation damage and calibration separately', () => {
+  const game = openSector()
+  assert.match(command(game, 'status'), /Navigation operational/)
+  game.navigationUncalibrated = true
+  assert.match(command(game, 'status'), /Navigation operational, requires calibration/)
+  game.deviceRepairs.navigation = game.stardate + 1
+  assert.match(command(game, 'status'), /Navigation damaged, requires calibration/)
+})
+
 test('abandonment requires a shuttle and a prisoner exchange', () => {
   const blocked = openSector()
   blocked.deviceRepairs.shuttle = blocked.stardate + 1
