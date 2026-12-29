@@ -2124,11 +2124,16 @@ function clearLocalDistress(game: Game): string[] {
 }
 
 export function command(game: Game, input: string, random?: () => number): string {
-  const source = random ?? (game.randomState === null ? Math.random : () => {
+  const generator = random ?? (game.randomState === null ? Math.random : () => {
     if (game.randomState === null) throw new Error('Seeded mission random state is unavailable.')
     game.randomState = nextRandomState(game.randomState)
     return game.randomState / 0x100000000
   })
+  let randomDrawn = false
+  const source = () => {
+    randomDrawn = true
+    return generator()
+  }
   const [x, y] = game.quadrant
   const [sx, sy] = game.sector
   const klingons = game.galaxy[x]![y]!.klingons
@@ -2142,7 +2147,8 @@ export function command(game: Game, input: string, random?: () => number): strin
   const result = executeCommand(game, input, source)
   const output = usingStarbaseComputer ? `Using starbase computer.\n${result}` : result
   if (game.won || game.lost || game.terminated) return output
-  if (game.quadrant[0] === x && game.quadrant[1] === y &&
+  // A docked torpedo shot can consume randomness without changing supplies.
+  if (!randomDrawn && game.quadrant[0] === x && game.quadrant[1] === y &&
       game.sector[0] === sx && game.sector[1] === sy &&
       game.galaxy[x]![y]!.klingons === klingons && game.stardate === stardate && game.docked === docked &&
       game.energy === energy && game.torpedoes === torpedoes && game.shieldsUp === shieldsUp && game.cloaked === cloaked && game.warp === warp) return output

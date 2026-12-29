@@ -647,6 +647,20 @@ test('changing warp factor clears a resolved local distress call', () => {
   assert.equal(game.systemDistresses.length, 0)
 })
 
+test('a docked torpedo shot clears resolved local distress even without consuming supplies', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[3]![3]!, { system: 'Rigel III', klingons: 0, bases: 1 })
+  game.sectors[4]![6] = '#'
+  addCurrentBase(game)
+  game.docked = true
+  game.shieldsUp = false
+  game.systemDistresses.push({ quadrant: [3, 3], system: 'Rigel III', nextAt: game.stardate + 1, occupied: false, reported: true })
+  const torpedoes = game.torpedoes
+  assert.match(command(game, 'torpedo 270', values(0.5, 0.5)), /Rigel III in quadrant 3,3 nullified/)
+  assert.equal(game.torpedoes, torpedoes)
+  assert.equal(game.systemDistresses.length, 0)
+})
+
 test('docking clears newly reported local distress when no Klingons remain', () => {
   const game = openSector()
   Object.assign(game.galaxy[3]![3]!, { stars: 1, system: 'Rigel III', klingons: 0, bases: 1, holes: 0 })
