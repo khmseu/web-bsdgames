@@ -519,6 +519,8 @@ test('abandonment requires a shuttle and a prisoner exchange', () => {
   captured.galaxy[3]![3]!.system = null
   assert.match(command(captured, 'abandon'), /Entire crew of 387[\s\S]*captured by Klingons/)
   assert.equal(captured.casualties, 387)
+  assert.equal(captured.crew, 0)
+  assert.match(command(captured, 'status'), /Crew 0\s+Casualties 387/)
   assert.equal(captured.lost, 'captured')
 })
 
@@ -531,6 +533,7 @@ test('abandonment assigns a repaired replacement at a starbase', () => {
   assert.match(result, /Fairie Queene docked/)
   assert.equal(game.ship, 'fairie')
   assert.equal(game.docked, true)
+  assert.equal(game.crew, 387)
   assert.equal(game.warp, 5)
   assert.equal(game.energy, 3000)
   assert.equal(game.torpedoes, 6)

@@ -669,6 +669,7 @@ function abandon(game: Game, random: () => number): string {
     if (system === null || game.deviceRepairs.transporter !== null) {
       game.casualties += game.crew
       messages.push(`Entire crew of ${game.crew} left in space.`)
+      game.crew = 0
     } else {
       messages.push(`Crew beams down to ${system}.`)
     }

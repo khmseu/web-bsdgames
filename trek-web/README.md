@@ -146,7 +146,8 @@ rematerialization up to three times, and docks on success. Each call costs 100
 points and disqualifies promotion; failure to rematerialize ends the mission.
 Abandoning the Enterprise in flight requires a working shuttlecraft. The crew
 survives only if there is an inhabited system in the quadrant and the transporter
-works. An exchange requires a surviving starbase and at least 20 delivered
+works. If the crew is lost, final status shows zero crew; a replacement ship
+receives a new crew. An exchange requires a surviving starbase and at least 20 delivered
 captives per skill level; otherwise the captain is captured and the mission ends.
 An exchange supplies the Fairie Queene at a randomly selected starbase, with
 3,000 energy, 1,250 shields and six torpedoes. It has no cloak or shuttlecraft,
