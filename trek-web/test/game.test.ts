@@ -627,6 +627,14 @@ test('defense changes and weapons fire clear resolved local distress', () => {
   }
 })
 
+test('changing warp factor clears a resolved local distress call', () => {
+  const game = openSector()
+  Object.assign(game.galaxy[3]![3]!, { system: 'Rigel III', klingons: 0 })
+  game.systemDistresses.push({ quadrant: [3, 3], system: 'Rigel III', nextAt: game.stardate + 1, occupied: false, reported: true })
+  assert.match(command(game, 'warp 6'), /Rigel III in quadrant 3,3 nullified/)
+  assert.equal(game.systemDistresses.length, 0)
+})
+
 test('docking clears newly reported local distress when no Klingons remain', () => {
   const game = openSector()
   Object.assign(game.galaxy[3]![3]!, { stars: 1, system: 'Rigel III', klingons: 0, bases: 1, holes: 0 })
