@@ -200,7 +200,8 @@ The dashboard also lists available starbase substitutes while docked.
 The ship status panel and text reports show the current ship, crew, casualties,
 and delivered captives, including after an exchange.
 The panel shows energy, shield, and torpedo reserves alongside the current
-ship's capacities.
+ship's capacities, and also shows crew and available brig space against their
+capacities.
 Text status also shows exact shield units alongside the percentage.
 Surrender requests choose a local Klingon at random and take 0.05 stardates unless
 the last Klingon surrenders. Reports distinguish crew available for capture from

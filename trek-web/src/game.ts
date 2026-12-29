@@ -137,10 +137,13 @@ export function shipSymbol(game: Game): 'E' | 'Q' {
   return game.ship === 'fairie' ? 'Q' : 'E'
 }
 
-export function shipLimits(game: Game): { energy: number; shields: number; torpedoes: number } {
+const crewCapacity = 387
+const brigCapacity = 400
+
+export function shipLimits(game: Game): { energy: number; shields: number; torpedoes: number; crew: number; brig: number } {
   return game.ship === 'fairie'
-    ? { energy: 3000, shields: 1250, torpedoes: 6 }
-    : { energy: 5000, shields: 1500, torpedoes: 10 }
+    ? { energy: 3000, shields: 1250, torpedoes: 6, crew: crewCapacity, brig: brigCapacity }
+    : { energy: 5000, shields: 1500, torpedoes: 10, crew: crewCapacity, brig: brigCapacity }
 }
 
 const lengths: Record<Length, number> = { short: 1, medium: 2, long: 4 }
@@ -341,7 +344,7 @@ export function newGame(length: Length, skill: Skill, random = Math.random): Gam
     timeLeft: 6 * lengthValue + 2, klingons, klingonsKilled: 0, basesDestroyed: 0, systemsDestroyed: 0, starsDestroyed: 0, helpCalls: 0, casualties: 0,
     klingonPower,
     energy: 5000, torpedoes: 10, torpedoRepairAt: null, warpRepairAt: null, deviceRepairs: newDeviceRepairs(), lifeSupportReserves: lifeSupportCapacity(skill), navigationUncalibrated: false, shields: 1500, shieldsUp: true, cloaked: false, cloakReady: true, docked: false,
-    crew: 387, brigSpace: 400, captivesDelivered: 0, won: false, terminated: false, selfDestructed: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
+    crew: crewCapacity, brigSpace: brigCapacity, captivesDelivered: 0, won: false, terminated: false, selfDestructed: false, promotion: null, lost: null, warp: 5, showScanStatus: true,
   }
 }
 
@@ -567,11 +570,11 @@ function dock(game: Game): string {
   game.energy = limits.energy
   game.torpedoes = limits.torpedoes
   game.shields = limits.shields
-  game.crew = 387
+  game.crew = limits.crew
   game.lifeSupportReserves = lifeSupportCapacity(game.skill)
   game.navigationUncalibrated = false
-  game.captivesDelivered += 400 - game.brigSpace
-  game.brigSpace = 400
+  game.captivesDelivered += limits.brig - game.brigSpace
+  game.brigSpace = limits.brig
   game.shieldsUp = false
   game.cloaked = false
   setDocked(game, true)

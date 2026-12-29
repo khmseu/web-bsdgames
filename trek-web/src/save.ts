@@ -110,7 +110,7 @@ function consistent(game: Game): boolean {
       !Number.isSafeInteger(game.energy) || game.energy > limits.energy || game.lifeSupportReserves > lifeSupportCapacity(game.skill) ||
       !integer(game.shields, 0, limits.shields) ||
       game.stardate < game.startDate || game.klingons > 127 ||
-      game.torpedoes > limits.torpedoes || game.brigSpace > 400 || game.crew > 387 ||
+      game.torpedoes > limits.torpedoes || game.brigSpace > limits.brig || game.crew > limits.crew ||
       game.ship === 'fairie' && (game.cloaked || game.deviceRepairs.cloak !== null || game.deviceRepairs.shuttle !== null)) return false
   if (game.galaxy.flat().some(q =>
     q.stars < 0

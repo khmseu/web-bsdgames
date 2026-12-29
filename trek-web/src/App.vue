@@ -600,9 +600,9 @@ function destruct() {
             <div><dt>Warp factor</dt><dd>{{ formatWarpFactor(game.warp) }}</dd></div>
             <div><dt>Klingons left</dt><dd>{{ game.klingons }}</dd></div>
             <div><dt>Initial Klingon power</dt><dd>{{ game.klingonPower }}</dd></div>
-            <div><dt>Crew</dt><dd>{{ game.crew }}</dd></div>
+            <div><dt>Crew</dt><dd>{{ game.crew }} / {{ shipLimits(game).crew }}</dd></div>
             <div><dt>Casualties</dt><dd>{{ game.casualties }}</dd></div>
-            <div><dt>Brig space</dt><dd>{{ game.brigSpace }}</dd></div>
+            <div><dt>Brig space</dt><dd>{{ game.brigSpace }} / {{ shipLimits(game).brig }}</dd></div>
             <div><dt>Captives delivered</dt><dd>{{ game.captivesDelivered }}</dd></div>
             <template v-if="game.ship === 'enterprise'">
               <div><dt>Exchange requires</dt><dd>{{ exchangeCaptivesRequired(game) }} delivered captives</dd></div>
