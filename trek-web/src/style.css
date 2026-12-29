@@ -33,9 +33,15 @@ button:disabled:hover { background: #8cc4fa; }
 .dashboard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, .75fr); gap: 1rem; }
 .sector-grid { display: grid; grid-template-columns: 1.5rem repeat(10, 1fr); gap: 2px; max-width: 480px; }
 .sector-row { display: contents; }
-.sector { aspect-ratio: 1; background: #0b1525; display: grid; place-items: center; font: 700 clamp(.75rem, 2vw, 1.15rem) monospace; color: #c7d9ed; }
+.sector { width: 100%; aspect-ratio: 1; padding: 0; border-radius: 0; background: #0b1525; display: grid; place-items: center; font: 700 clamp(.75rem, 2vw, 1.15rem) monospace; color: #c7d9ed; }
 .sector.ship { color: #8be6bf; background: #153d3c; }
 .sector.enemy { color: #ff9a94; background: #48282f; }
+.sector:hover:not(:focus-visible) { outline: 1px solid #8cc4fa; }
+.sector:disabled { opacity: 1; }
+.sector:disabled:hover { outline: none; background: #0b1525; }
+.sector.ship:disabled:hover { background: #153d3c; }
+.sector.enemy:disabled:hover { background: #48282f; }
+[aria-selected="true"] .sector { border-color: #8cc4fa; }
 .legend { font-size: .75rem; line-height: 1.5; margin: 1rem 0 0; }
 dl { margin: 0; }
 dl div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #293b53; padding: .55rem 0; }
