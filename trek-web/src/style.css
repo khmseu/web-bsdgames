@@ -63,7 +63,8 @@ dt { color: #a7b5ca; } dd { margin: 0; font-variant-numeric: tabular-nums; }
 .risk-confirm { display: flex; align-items: center; margin-top: .75rem; }
 .risk-confirm input { flex: none; }
 .navigation-form { flex-wrap: wrap; align-items: end; }
-.navigation-form input { width: 9rem; }
+.navigation-form label { grid-template-columns: minmax(0, 1fr); }
+.navigation-form input:not([type="checkbox"]) { width: 9rem; max-width: 100%; }
 .weapons { margin-top: 1rem; }
 .weapons .hint { margin: 0; font-size: .85rem; }
 .manual-phasers { display: block; margin-top: 1.25rem; }
@@ -81,4 +82,9 @@ input { flex: 1; min-width: 0; }
   .setup h2 { width: 100%; }
   .console form { flex-wrap: wrap; }
   .console form input { flex-basis: 100%; }
+}
+@media (max-width: 400px) {
+  .section-heading, dl div { flex-wrap: wrap; }
+  dl div { gap: .25rem; }
+  .navigation-form > * { min-width: 0; max-width: 100%; }
 }
