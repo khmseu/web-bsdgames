@@ -133,6 +133,10 @@ export function shipName(game: Game): string {
   return game.ship === 'fairie' ? 'Fairie Queene' : 'Enterprise'
 }
 
+export function shipSymbol(game: Game): 'E' | 'Q' {
+  return game.ship === 'fairie' ? 'Q' : 'E'
+}
+
 export function shipLimits(game: Game): { energy: number; shields: number; torpedoes: number } {
   return game.ship === 'fairie'
     ? { energy: 3000, shields: 1250, torpedoes: 6 }
@@ -415,7 +419,7 @@ export function shortScan(game: Game): string {
     ...(game.docked && game.deviceRepairs.shortScan !== null ? ['Using starbase short-range scanners.'] : []),
     'Short range sensor scan',
     '  0 1 2 3 4 5 6 7 8 9',
-    ...game.sectors.map((row, i) => `${i} ${row.join(' ')}`),
+    ...game.sectors.map((row, i) => `${i} ${row.map(cell => cell === 'E' ? shipSymbol(game) : cell).join(' ')}`),
     ...(system ? [system] : []),
     ...(game.showScanStatus ? [status(game)] : []),
   ].join('\n')

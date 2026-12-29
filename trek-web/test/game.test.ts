@@ -438,6 +438,14 @@ test('the replacement ship uses its own supply and regeneration limits', () => {
   assert.match(command(game, 'undock'), /Fairie Queene undocked/)
 })
 
+test('short-range scans identify the replacement ship with its original symbol', () => {
+  const game = openSector()
+  assert.match(shortScan(game).split('\n').find(line => line.startsWith('4 '))!, /E/)
+  game.ship = 'fairie'
+  assert.match(shortScan(game).split('\n').find(line => line.startsWith('4 '))!, /Q/)
+  assert.equal(game.sectors[4]![5], 'E')
+})
+
 test('abandonment requires a shuttle and a prisoner exchange', () => {
   const blocked = openSector()
   blocked.deviceRepairs.shuttle = blocked.stardate + 1
