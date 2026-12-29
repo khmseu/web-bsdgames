@@ -482,6 +482,14 @@ test('status shows whether a damaged cloak is up or down', () => {
   assert.match(command(game, 'status'), /Cloaking device unavailable/)
 })
 
+test('status shows when a newly raised cloak is not yet effective', () => {
+  const game = openSector()
+  assert.match(command(game, 'cloak up'), /raised/)
+  assert.match(command(game, 'status'), /Cloaking device up, engaging/)
+  command(game, 'rest 0.1')
+  assert.match(command(game, 'status'), /Cloaking device up(?:\n|$)/)
+})
+
 test('text status reports navigation damage and calibration separately', () => {
   const game = openSector()
   assert.match(command(game, 'status'), /Navigation operational/)

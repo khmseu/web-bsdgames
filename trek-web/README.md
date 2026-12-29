@@ -122,7 +122,7 @@ Energy and shields regenerate on timed actions at a rate determined by skill.
 Cloaking consumes 1,000 energy per stardate before regeneration and prevents
 weapon fire and surrender requests. Docking lowers the cloak. It currently
 protects against enemy attacks after time has passed; raising it does not
-provide immediate protection.
+provide immediate protection. Status shows "engaging" until it is effective.
 Regeneration happens before the energy-depletion check; time depletion still ends
 the mission first. Resting warns when it would use 70% or more of the remaining
 time; add `yes` or use the confirmation checkbox to proceed.
